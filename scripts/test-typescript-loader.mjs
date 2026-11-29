@@ -9,7 +9,7 @@ registerHooks({
   resolve(specifier, context, next) {
     if (specifier.startsWith('@/') || specifier.startsWith('.')) {
       const base = specifier.startsWith('@/') ? path.join(root, 'src', specifier.slice(2)) : fileURLToPath(new URL(specifier, context.parentURL));
-      for (const candidate of [base + '.ts', path.join(base, 'index.ts')]) if (existsSync(candidate)) return { url: pathToFileURL(candidate).href, shortCircuit: true };
+      for (const candidate of [base, base + '.ts', path.join(base, 'index.ts')]) if (existsSync(candidate) && (candidate.endsWith('.ts') || candidate.endsWith('.json'))) return { url: pathToFileURL(candidate).href, shortCircuit: true };
     }
     return next(specifier, context);
   },
