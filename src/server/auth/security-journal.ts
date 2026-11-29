@@ -117,7 +117,7 @@ export function createSecurityJournal(connection: ReturnType<typeof openDatabase
     recordStaffReviewDecision(sourceOperationId: string, disposition: 'reviewed-no-automatic-retry' | 'follow-up-required') {
       const context = securityOperation.getStore();
       if (!context?.actorId || context.action !== 'POST admin/security-operation-review' ||
-          !db.prepare('SELECT 1 FROM site_administrators WHERE user_id = ?').get(context.actorId)) {
+          !isAuthorized(resolveAuthorizationPrincipal(connection, context.actorId), 'site.manage')) {
         throw new Error('An authenticated Site Administrator review is required.');
       }
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sourceOperationId)) throw new Error('Invalid operation identifier.');

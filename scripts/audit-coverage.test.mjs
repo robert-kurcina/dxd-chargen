@@ -24,6 +24,8 @@ test('authoritative table mutations have transaction-coupled audit or explicit i
       campaign_invitation_joins: ['insert'],
       characters: ['insert', 'update'],
       character_versions: ['insert'],
+      character_deletion_records: ['insert', 'update'],
+      character_deletion_versions: ['insert'],
     };
     for (const [table, actions] of Object.entries(auditMutations)) {
       for (const action of actions) {
@@ -40,6 +42,7 @@ test('authoritative table mutations have transaction-coupled audit or explicit i
       ['account_access', 'delete'], ['campaigns', 'delete'], ['campaign_memberships', 'delete'],
       ['campaign_invitations', 'delete'], ['campaign_invitation_joins', 'update'], ['campaign_invitation_joins', 'delete'],
       ['characters', 'delete'], ['character_versions', 'update'], ['character_versions', 'delete'],
+      ['character_deletion_records', 'delete'], ['character_deletion_versions', 'update'], ['character_deletion_versions', 'delete'],
     ];
     for (const [table, action] of immutableMutations) {
       const trigger = triggers.find(row => row.tbl_name === table && row.sql.includes(`before ${action} on`));

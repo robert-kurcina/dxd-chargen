@@ -136,7 +136,7 @@ Validation: account-key isolation and storage round trips pass; `test:browser:ac
 
 The local database backup harness now seeds campaign membership, a private character, an immutable character version, and trigger-generated audit events before backup. Restore verification checks SQLite integrity, foreign-key consistency, and exact row preservation for auth, campaign, character, version, and audit tables, then safely reruns migrations.
 
-Validation: `npm run test:db` passes with all fourteen migrations, rollback, backup, integrity, foreign-key, representative domain-row and audit-row restore checks.
+Validation: `npm run test:db` passes with all fifteen migrations, rollback, backup, integrity, foreign-key, representative domain-row and audit-row restore checks.
 
 ## DONE — H03 transaction-attributed mutation evidence
 

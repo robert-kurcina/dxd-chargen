@@ -1,5 +1,5 @@
 import { user } from './auth-schema';
-import { sqliteTable, text, integer, uniqueIndex, index, check } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, uniqueIndex, index, check, primaryKey } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 export const securityEvents = sqliteTable('security_events', {
   id: text('id').primaryKey(),
@@ -125,6 +125,61 @@ export const characterVersions = sqliteTable('character_versions', {
   check('character_version_json_valid', sql`json_valid(${table.draftJson})`),
 ]);
 
+
+export const characterDeletionRecords = sqliteTable('character_deletion_records', {
+  id: text('id').primaryKey(),
+  characterId: text('character_id').notNull(),
+  ownerId: text('owner_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  campaignId: text('campaign_id'),
+  isPrivate: integer('is_private', { mode: 'boolean' }).notNull(),
+  isLocked: integer('is_locked', { mode: 'boolean' }).notNull(),
+  currentVersion: integer('current_version').notNull(),
+  createIdempotencyKey: text('create_idempotency_key').notNull(),
+  characterCreatedAt: integer('character_created_at').notNull(),
+  characterUpdatedAt: integer('character_updated_at').notNull(),
+  deletedBy: text('deleted_by').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  deletedAt: integer('deleted_at').notNull(),
+  reason: text('reason').notNull(),
+  compressAfter: integer('compress_after').notNull(),
+  notifyAfter: integer('notify_after').notNull(),
+  purgeAfter: integer('purge_after').notNull(),
+  versionCount: integer('version_count').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  status: text('status', { enum: ['active', 'recovered'] }).notNull().default('active'),
+  restoredAt: integer('restored_at'),
+  restoredBy: text('restored_by').references(() => user.id, { onDelete: 'restrict' }),
+  restoredCampaignId: text('restored_campaign_id'),
+  restoreReason: text('restore_reason'),
+  restoreIdempotencyKey: text('restore_idempotency_key'),
+}, table => [
+  uniqueIndex('character_deletion_idempotency').on(table.characterId, table.deletedBy, table.idempotencyKey),
+  uniqueIndex('character_deletion_one_active').on(table.characterId).where(sql`${table.status} = 'active'`),
+  uniqueIndex('character_deletion_restore_idempotency').on(table.restoreIdempotencyKey).where(sql`${table.restoreIdempotencyKey} IS NOT NULL`),
+  index('character_deletion_retention').on(table.status, table.compressAfter, table.notifyAfter, table.purgeAfter),
+  check('character_deletion_private_valid', sql`${table.isPrivate} IN (0, 1)`),
+  check('character_deletion_locked_valid', sql`${table.isLocked} IN (0, 1)`),
+  check('character_deletion_version_positive', sql`${table.currentVersion} > 0`),
+  check('character_deletion_reason_valid', sql`length(trim(${table.reason})) BETWEEN 1 AND 500`),
+  check('character_deletion_schedule_valid', sql`${table.deletedAt} < ${table.compressAfter} AND ${table.compressAfter} < ${table.notifyAfter} AND ${table.notifyAfter} < ${table.purgeAfter}`),
+  check('character_deletion_count_valid', sql`${table.versionCount} > 0`),
+  check('character_deletion_status_valid', sql`${table.status} IN ('active', 'recovered')`),
+  check('character_deletion_recovery_state_valid', sql`(${table.status} = 'active' AND ${table.restoredAt} IS NULL AND ${table.restoredBy} IS NULL AND ${table.restoreReason} IS NULL AND ${table.restoreIdempotencyKey} IS NULL) OR (${table.status} = 'recovered' AND ${table.restoredAt} IS NOT NULL AND ${table.restoredBy} IS NOT NULL AND length(trim(${table.restoreReason})) BETWEEN 1 AND 500 AND ${table.restoreIdempotencyKey} IS NOT NULL)`),
+]);
+
+export const characterDeletionVersions = sqliteTable('character_deletion_versions', {
+  deletionId: text('deletion_id').notNull().references(() => characterDeletionRecords.id, { onDelete: 'restrict' }),
+  version: integer('version').notNull(),
+  draftJson: text('draft_json').notNull(),
+  schemaVersion: integer('schema_version').notNull(),
+  editedBy: text('edited_by').notNull().references(() => user.id, { onDelete: 'restrict' }),
+  idempotencyKey: text('idempotency_key').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, table => [
+  primaryKey({ columns: [table.deletionId, table.version] }),
+  check('character_deletion_version_positive', sql`${table.version} > 0`),
+  check('character_deletion_version_schema_valid', sql`${table.schemaVersion} BETWEEN 1 AND 11`),
+  check('character_deletion_version_json_valid', sql`json_valid(${table.draftJson})`),
+]);
 
 export const campaignInvitations = sqliteTable('campaign_invitations', {
   id: text('id').primaryKey(),

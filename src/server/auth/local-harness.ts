@@ -9,34 +9,12 @@ import * as schema from '../db/auth-schema';
 
 import { createRateLimitStore } from './rate-limit-store';
 import { createSecurityJournal } from './security-journal';
+import { readBoundedJson } from './read-bounded-json';
+import { createAdminReviewHandler } from './admin-review-handler';
 import { createLocalMailStore, type LocalAccountMail } from './local-mail-store';
 import { createCharacterService } from './character-service';
 import { createCampaignService } from './campaign-service';
 import { createCampaignInvitationService } from './campaign-invitation-service';
-
-async function readBoundedJson(request: Request, maximumBytes: number): Promise<{ value?: unknown; error?: Response }> {
-  const declaredLength = Number(request.headers.get('content-length'));
-  if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) return { error: Response.json({ error: 'Request too large.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) };
-  if (!request.body) return { error: Response.json({ error: 'Invalid JSON.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } }) };
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > maximumBytes) { await reader.cancel(); return { error: Response.json({ error: 'Request too large.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) }; }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return { value: JSON.parse(new TextDecoder().decode(bytes)) };
-  } catch {
-    return { error: Response.json({ error: 'Invalid JSON.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } }) };
-  }
-}
 
 // Test/development harness only. No HTTP route or external mail transport.
 export function createLocalAccountHarness(connection: ReturnType<typeof openDatabase>, baseURL: string, secret: string, options: { disableRateLimitsForTests?: boolean } = {}) {
@@ -66,6 +44,7 @@ export function createLocalAccountHarness(connection: ReturnType<typeof openData
     advanced: { database: { generateId: 'uuid' }, ipAddress: { ipAddressHeaders: [] } },
   });
   const journal = createSecurityJournal(connection);
+  const adminReview = createAdminReviewHandler(journal, origin.origin);
   const characters = createCharacterService(connection);
   const campaigns = createCampaignService(connection);
   const invitations = createCampaignInvitationService(connection, origin.origin);
@@ -141,8 +120,8 @@ export function createLocalAccountHarness(connection: ReturnType<typeof openData
       return session?.user.id ?? null;
     }, async incoming => {
       const route = new URL(incoming.url).pathname;
-      const adminActor = securityOperation.getStore()?.actorId ?? null;
-      const reviewListPath = '/api/auth/admin/security-operations';
+      const adminResponse = await adminReview(incoming);
+      if (adminResponse) return adminResponse;
       const campaignRoot = '/api/auth/campaigns';
       const inviteTokenMatch = route.match(/^\/api\/auth\/invitations\/([A-Za-z0-9_-]{43})(\/accept)?$/);
       if (inviteTokenMatch && incoming.method === 'GET' && !inviteTokenMatch[2]) return invitations.preview(inviteTokenMatch[1]);
@@ -206,31 +185,6 @@ export function createLocalAccountHarness(connection: ReturnType<typeof openData
           return characters.update(actorId, characterMatch[1], parsed.value);
         }
         return Response.json({ error: 'Not found.' }, { status: 404, headers: noStore });
-      }
-      const reviewMatch = route.match(/^\/api\/auth\/admin\/security-operations\/([0-9a-f-]{36})\/review$/i);
-      if (incoming.method === 'GET' && route === reviewListPath) {
-        if (!journal.isSiteAdministrator(adminActor)) return Response.json({ error: 'Forbidden.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
-        const rawLimit = new URL(incoming.url).searchParams.get('limit') ?? '100';
-        if (!/^\d{1,3}$/.test(rawLimit) || Number(rawLimit) < 1 || Number(rawLimit) > 100) return Response.json({ error: 'Invalid limit.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-        return Response.json(journal.reviewCandidates({ limit: Number(rawLimit) }), { headers: { 'Cache-Control': 'no-store' } });
-      }
-      if (incoming.method === 'POST' && reviewMatch) {
-        if (!journal.isSiteAdministrator(adminActor)) return Response.json({ error: 'Forbidden.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
-        if (incoming.headers.get('origin') !== origin.origin) return Response.json({ error: 'Untrusted origin.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
-        if (!incoming.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return Response.json({ error: 'JSON required.' }, { status: 415, headers: { 'Cache-Control': 'no-store' } });
-        const parsed = await readBoundedJson(incoming, 1024);
-        if (parsed.error) return parsed.error;
-        if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return Response.json({ error: 'Invalid review disposition.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-        const body = parsed.value as Record<string, unknown>;
-        const disposition = body.disposition;
-        if (Object.keys(body).length !== 1 || typeof disposition !== 'string' || !['reviewed-no-automatic-retry', 'follow-up-required'].includes(disposition)) return Response.json({ error: 'Invalid review disposition.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-        try {
-          const decision = journal.recordStaffReviewDecision(reviewMatch[1], disposition as 'reviewed-no-automatic-retry' | 'follow-up-required');
-          return Response.json(decision, { headers: { 'Cache-Control': 'no-store' } });
-        } catch (error) {
-          const message = error instanceof Error ? error.message : 'Review could not be recorded.';
-          return Response.json({ error: message }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
-        }
       }
       if (incoming.method === 'POST' && route === '/api/auth/sign-up/email') {
         let body: unknown;

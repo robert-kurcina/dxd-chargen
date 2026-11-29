@@ -4,6 +4,8 @@ Web character generator for the Sarna Len roleplaying game and DXD rules system.
 
 ## Repository responsibilities
 
+The separate [dxd-admin](../dxd-admin/README.md) repository owns the platform administrator client and admin BFFE. Extraction is planned in the [administrator separation inventory](META/guidance/ADMIN_SEPARATION.md); the current local Admin screens remain available during migration.
+
 This repository owns the Web client and its backend service: UI, API routes, accounts and permissions, persistence, migrations, application catalogues, tests, and deployment. Application plans and execution status live in [META/guidance](META/guidance/README.md).
 
 [meta-dxd](../meta-dxd/README.md) owns shared DXD/Sarna Len guidance and cross-repository coordination. See its [repository boundaries](../meta-dxd/coordination/REPOSITORIES.md) for placement and handoff rules. These sibling links assume adjacent checkouts; the application does not require `meta-dxd` at runtime.

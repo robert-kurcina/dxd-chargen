@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 const { openDatabase, migrateDatabase } = await import('../src/server/db/connection.ts');
 const { createLocalAccountHarness } = await import('../src/server/auth/local-harness.ts');
 const { bootstrapVerifiedUsername } = await import('../src/server/auth/site-admin.ts');
+const { createSecurityJournal } = await import('../src/server/auth/security-journal.ts');
+const { securityOperation } = await import('../src/server/auth/operation-context.ts');
 
 const origin = 'http://127.0.0.1:3000';
 const cookies = response => response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
@@ -74,6 +76,18 @@ test('only Site Administrators can inspect bounded candidates and append a revie
 
     assert.equal((await api.request('admin/security-operations')).status, 403);
     assert.equal((await api.request('admin/security-operations', undefined, player.cookie)).status, 403);
+    const forged = await api.handle(new Request(`${origin}/api/auth/admin/security-operations?actorId=${staff.id}`, {
+      headers: { cookie: player.cookie, 'x-actor-id': staff.id, 'x-user-role': 'site-administrator' },
+    }));
+    assert.equal(forged.status, 403, 'browser headers and query parameters cannot impersonate staff');
+    connection.sqlite.prepare("INSERT INTO campaign_memberships (campaign_id,user_id,role,state,joined_at) VALUES (?,?, 'gm','active',?)")
+      .run('7841aa01-33f4-4a90-8d13-000000000002', player.id, Date.now());
+    assert.equal((await api.request('admin/security-operations', undefined, player.cookie)).status, 403, 'campaign GM does not imply Site Administrator');
+    for (const [method, route] of [['DELETE', 'admin/security-operations'], ['GET', 'admin/unknown']]) {
+      const response = await api.handle(new Request(`${origin}/api/auth/${route}`, { method, headers: { cookie: staff.cookie } }));
+      assert.equal(response.status, 404, 'unhandled admin operations cannot fall through to the auth library');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
     const report = await api.request('admin/security-operations?limit=1', undefined, staff.cookie);
     assert.equal(report.status, 200);
     assert.equal(report.headers.get('cache-control'), 'no-store');
@@ -119,8 +133,18 @@ test('only Site Administrators can inspect bounded candidates and append a revie
       .run(staff.id, Date.now(), staff.id);
     assert.equal((await api.request('admin/security-operations', undefined, staff.cookie)).status, 403, 'disabled Site Administrators lose recovery-report access immediately');
     assert.equal((await api.request(`admin/security-operations/${sourceOperationId}/review`, { disposition: 'reviewed-no-automatic-retry' }, staff.cookie)).status, 403, 'disabled Site Administrators cannot append review decisions');
+    const journal = createSecurityJournal(connection);
+    const decisionsBefore = connection.sqlite.prepare('SELECT count(*) AS n FROM security_review_decisions').get().n;
+    const reviewDirectly = () => securityOperation.run({ operationId: randomUUID(), action: 'POST admin/security-operation-review', actorId: staff.id }, () =>
+      journal.recordStaffReviewDecision(sourceOperationId, 'follow-up-required'));
+    assert.throws(reviewDirectly, /authenticated Site Administrator/, 'the domain operation itself rejects disabled staff');
     connection.sqlite.prepare('UPDATE user SET email_verified=0 WHERE id=?').run(staff.id);
     connection.sqlite.prepare("UPDATE account_access SET status='active', changed_at=? WHERE user_id=?").run(Date.now(), staff.id);
     assert.equal((await api.request('admin/security-operations', undefined, staff.cookie)).status, 403, 'unverified Site Administrators lose recovery-report access immediately');
+    assert.throws(reviewDirectly, /authenticated Site Administrator/, 'the domain operation itself rejects unverified staff');
+    assert.equal(connection.sqlite.prepare('SELECT count(*) AS n FROM security_review_decisions').get().n, decisionsBefore);
+    connection.sqlite.prepare('UPDATE user SET email_verified=1 WHERE id=?').run(staff.id);
+    connection.sqlite.prepare('DELETE FROM session WHERE user_id=?').run(staff.id);
+    assert.equal((await api.request('admin/security-operations', undefined, staff.cookie)).status, 403, 'revoked sessions cannot read the report');
   } finally { connection.close(); await rm(root, { recursive: true, force: true }); }
 });

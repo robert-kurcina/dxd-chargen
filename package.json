@@ -58,6 +58,7 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
+    "@better-auth/oauth-provider": "1.7.6",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "^20",
     "@types/react": "^19.2.1",

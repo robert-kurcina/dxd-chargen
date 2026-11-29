@@ -20,8 +20,8 @@ test('SQLite migrations, adapter, constraints, rollback and consistent backup re
   try {
     migrateDatabase(connection, migrationsFolder);
     const count = () => connection.sqlite.prepare('SELECT count(*) AS n FROM __drizzle_migrations').get().n;
-    assert.equal(count(), 14);
-    migrateDatabase(connection, migrationsFolder); assert.equal(count(), 14);
+    assert.equal(count(), 15);
+    migrateDatabase(connection, migrationsFolder); assert.equal(count(), 15);
     assert.equal(connection.sqlite.pragma('foreign_keys', { simple: true }), 1);
     assert.equal(connection.sqlite.pragma('journal_mode', { simple: true }), 'wal');
     assert.equal(connection.sqlite.pragma('busy_timeout', { simple: true }), 5000);
@@ -49,14 +49,23 @@ test('SQLite migrations, adapter, constraints, rollback and consistent backup re
     connection.sqlite.prepare('INSERT INTO campaign_memberships (campaign_id, user_id, role, state, joined_at) VALUES (?, ?, ?, ?, ?)').run(campaignId, response.user.id, 'gm', 'active', Date.now());
     connection.sqlite.prepare('INSERT INTO characters (id, owner_id, campaign_id, is_private, is_locked, current_version, create_idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(characterId, response.user.id, campaignId, 1, 0, 1, randomUUID(), Date.now(), Date.now());
     connection.sqlite.prepare('INSERT INTO character_versions (id, character_id, version, draft_json, schema_version, edited_by, idempotency_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(randomUUID(), characterId, 1, JSON.stringify({ fixture: 'recoverable character version' }), 11, response.user.id, randomUUID(), Date.now());
-    const auditBeforeBackup = connection.sqlite.prepare("SELECT entity, entity_id, change FROM security_changes WHERE entity IN ('campaign', 'campaign_membership', 'character', 'character_version') ORDER BY entity, entity_id, change").all();
+    const deletedAt = Date.now(); const deletionId = randomUUID();
+    connection.sqlite.prepare(`INSERT INTO character_deletion_records
+      (id, character_id, owner_id, campaign_id, is_private, is_locked, current_version, create_idempotency_key, character_created_at, character_updated_at,
+       deleted_by, deleted_at, reason, compress_after, notify_after, purge_after, version_count, idempotency_key)
+      SELECT ?, c.id, c.owner_id, c.campaign_id, c.is_private, c.is_locked, c.current_version, c.create_idempotency_key, c.created_at, c.updated_at,
+       ?, ?, 'Backup recovery fixture', ?, ?, ?, 1, ? FROM characters c WHERE c.id=?`)
+      .run(deletionId, response.user.id, deletedAt, deletedAt + 1000, deletedAt + 2000, deletedAt + 3000, randomUUID(), characterId);
+    connection.sqlite.prepare(`INSERT INTO character_deletion_versions (deletion_id, version, draft_json, schema_version, edited_by, idempotency_key, created_at)
+      SELECT ?, version, draft_json, schema_version, edited_by, idempotency_key, created_at FROM character_versions WHERE character_id=?`).run(deletionId, characterId);
+    const auditBeforeBackup = connection.sqlite.prepare("SELECT entity, entity_id, change FROM security_changes WHERE entity IN ('campaign', 'campaign_membership', 'character', 'character_version', 'character_deletion', 'character_deletion_version') ORDER BY entity, entity_id, change").all();
     assert.ok(auditBeforeBackup.length >= 4, 'domain fixtures produced audit evidence');
     // A deliberately broken second migration must roll back its DDL and journal entry.
     const badFolder = path.join(root, 'bad-migrations'); await mkdir(path.join(badFolder, 'meta'), { recursive: true });
     await writeFile(path.join(badFolder, 'meta/_journal.json'), JSON.stringify({ version: '7', dialect: 'sqlite', entries: [{ idx: 0, version: '6', when: Date.now() + 10000, tag: 'broken', breakpoints: true }] }));
     await writeFile(path.join(badFolder, 'broken.sql'), 'CREATE TABLE rollback_probe (id TEXT);\n--> statement-breakpoint\nINSERT INTO nonexistent_table VALUES (1);');
     assert.throws(() => migrateDatabase(connection, badFolder));
-    assert.equal(count(), 14);
+    assert.equal(count(), 15);
     assert.equal(connection.sqlite.prepare("SELECT name FROM sqlite_master WHERE name = 'rollback_probe'").get(), undefined);
     const backup = path.join(root, 'backup.sqlite');
     await connection.sqlite.backup(backup);
@@ -65,13 +74,13 @@ test('SQLite migrations, adapter, constraints, rollback and consistent backup re
     assert.deepEqual(restored.sqlite.pragma('foreign_key_check'), []);
     assert.deepEqual(restored.db.select().from(schema.user).all(), connection.db.select().from(schema.user).all());
     assert.deepEqual(restored.db.select().from(schema.account).all(), connection.db.select().from(schema.account).all());
-    for (const table of ['campaigns', 'campaign_memberships', 'characters', 'character_versions', 'security_changes']) {
+    for (const table of ['campaigns', 'campaign_memberships', 'characters', 'character_versions', 'character_deletion_records', 'character_deletion_versions', 'security_changes']) {
       const sourceRows = connection.sqlite.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all();
       const restoredRows = restored.sqlite.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all();
       assert.deepEqual(restoredRows, sourceRows, `backup restore preserves ${table}`);
     }
-    assert.deepEqual(restored.sqlite.prepare("SELECT entity, entity_id, change FROM security_changes WHERE entity IN ('campaign', 'campaign_membership', 'character', 'character_version') ORDER BY entity, entity_id, change").all(), auditBeforeBackup);
+    assert.deepEqual(restored.sqlite.prepare("SELECT entity, entity_id, change FROM security_changes WHERE entity IN ('campaign', 'campaign_membership', 'character', 'character_version', 'character_deletion', 'character_deletion_version') ORDER BY entity, entity_id, change").all(), auditBeforeBackup);
     migrateDatabase(restored, migrationsFolder);
-    assert.equal(restored.sqlite.prepare('SELECT count(*) AS n FROM __drizzle_migrations').get().n, 14);
+    assert.equal(restored.sqlite.prepare('SELECT count(*) AS n FROM __drizzle_migrations').get().n, 15);
   } finally { restored?.close(); connection.close(); await rm(root, { recursive: true, force: true }); }
 });

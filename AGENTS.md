@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Repository responsibilities
 
+`dxd-admin` owns the separate platform administrator client and admin BFFE. Follow the [administrator separation plan](META/guidance/ADMIN_SEPARATION.md); player/GM workflows and the character/campaign domain services remain here. Existing local Admin utilities are classified individually and are not all platform administration.
+
 `dxd-chargen` owns the Web client and its backend service, including API routes, authentication, authorization, persistence, migrations, tests, deployment, and application-specific plans under `META/guidance/`.
 
 `meta-dxd` owns shared DXD/Sarna Len guidance and cross-repository coordination. Read its [shared guidance](../meta-dxd/guidance/DXD_SARNA_LEN.md) and [coordination policy](../meta-dxd/coordination/REPOSITORIES.md) when work affects shared rules, terminology, source interpretation, or multiple repositories. Sibling links assume both repositories are checked out beside each other; if unavailable, identify the missing guidance before making shared-rule decisions.

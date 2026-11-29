@@ -18,9 +18,23 @@ function canonicalDraft(value: unknown) {
   return normalizeCharacterDraftForStorage(migrateCharacterDraft(parsed));
 }
 function readDraft(raw: string) { return canonicalDraft(JSON.parse(raw)); }
-function record(connection: Connection, id: string): CharacterRow | undefined {
+function rawRecord(connection: Connection, id: string): CharacterRow | undefined {
   return connection.sqlite.prepare(`SELECT c.id, c.owner_id, c.campaign_id, c.is_private, c.is_locked, c.current_version, p.lifecycle, p.is_default AS campaign_is_default
     FROM characters c LEFT JOIN campaigns p ON p.id=c.campaign_id WHERE c.id=?`).get(id) as CharacterRow | undefined;
+}
+function record(connection: Connection, id: string): CharacterRow | undefined {
+  const row = rawRecord(connection, id);
+  if (!row || connection.sqlite.prepare("SELECT 1 FROM character_deletion_records WHERE character_id=? AND status='active'").get(id)) return undefined;
+  return row;
+}
+function utcMonthsAfter(timestamp: number, months: number) {
+  const date = new Date(timestamp);
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  const finalDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(day, finalDay));
+  return date.getTime();
 }
 function canRead(connection: Connection, actorId: string, row: CharacterRow) {
   const principal = resolveAuthorizationPrincipal(connection, actorId);
@@ -38,7 +52,7 @@ function insertVersion(connection: Connection, input: { id: string; version: num
     VALUES (?, ?, ?, ?, 11, ?, ?, ?)`).run(randomUUID(), input.id, input.version, JSON.stringify(input.draft), input.actorId, input.idempotencyKey, input.now);
 }
 
-export function createCharacterService(connection: Connection) {
+export function createCharacterService(connection: Connection, clock: () => number = Date.now) {
   const db = connection.sqlite;
   return {
     list(actorId: string | null, campaignId: string | null) {
@@ -53,7 +67,7 @@ export function createCharacterService(connection: Connection) {
         v.draft_json, v.created_at AS version_created_at FROM characters c
         LEFT JOIN campaigns p ON p.id=c.campaign_id
         JOIN character_versions v ON v.character_id=c.id AND v.version=c.current_version
-        WHERE (? IS NULL OR c.campaign_id=?) ORDER BY c.updated_at DESC, c.id`).all(campaignId, campaignId) as Array<CharacterRow & { draft_json: string; version_created_at: number; campaign_name: string | null }>;
+        WHERE (? IS NULL OR c.campaign_id=?) AND NOT EXISTS (SELECT 1 FROM character_deletion_records d WHERE d.character_id=c.id AND d.status='active') ORDER BY c.updated_at DESC, c.id`).all(campaignId, campaignId) as Array<CharacterRow & { draft_json: string; version_created_at: number; campaign_name: string | null }>;
       const items = rows.filter(row => canRead(connection, actorId, row)).map(row => {
         let name = '';
         let libraryTags: string[] = [];
@@ -121,6 +135,68 @@ export function createCharacterService(connection: Connection) {
       if (!row || !canRead(connection, actorId, row)) return response({ error: 'Not found.' }, 404);
       const versions = db.prepare('SELECT version, created_at AS editedAt, edited_by AS editedBy FROM character_versions WHERE character_id=? ORDER BY version DESC').all(id);
       return response({ id, currentVersion: row.current_version, versions });
+    },
+    archive(actorId: string | null, id: string, input: { expectedVersion: number; idempotencyKey: string; reason: string }) {
+      if (!actorId) return response({ error: 'Authentication required.' }, 401);
+      if (!uuid.test(id) || !input || !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1 || !uuid.test(input.idempotencyKey ?? '') || typeof input.reason !== 'string' || input.reason.trim().length < 1 || input.reason.trim().length > 500) return response({ error: 'Invalid recovery request.' }, 400);
+      try {
+        const result = db.transaction(() => {
+          const replay = db.prepare('SELECT id, status, deleted_at, compress_after, notify_after, purge_after FROM character_deletion_records WHERE character_id=? AND deleted_by=? AND idempotency_key=?').get(id, actorId, input.idempotencyKey) as { id: string; status: string; deleted_at: number; compress_after: number; notify_after: number; purge_after: number } | undefined;
+          if (replay) return response({ deletionId: replay.id, status: replay.status, deletedAt: replay.deleted_at, compressAfter: replay.compress_after, notifyAfter: replay.notify_after, purgeAfter: replay.purge_after, replayed: true });
+          const row = rawRecord(connection, id);
+          if (!row) return response({ error: 'Not found.' }, 404);
+          if (!canEdit(connection, actorId, row)) return response({ error: 'Forbidden.' }, 403);
+          if (record(connection, id)) {
+            if (row.current_version !== input.expectedVersion) return response({ error: 'Version conflict.', currentVersion: row.current_version }, 409);
+          } else return response({ error: 'Character is already in recoverable deletion.' }, 409);
+          const character = db.prepare('SELECT create_idempotency_key, created_at, updated_at FROM characters WHERE id=?').get(id) as { create_idempotency_key: string; created_at: number; updated_at: number };
+          const versionCount = (db.prepare('SELECT count(*) AS count FROM character_versions WHERE character_id=?').get(id) as { count: number }).count;
+          const now = clock();
+          const compressAfter = utcMonthsAfter(now, 6);
+          const notifyAfter = utcMonthsAfter(now, 18);
+          const purgeAfter = utcMonthsAfter(now, 24);
+          const deletionId = randomUUID();
+          db.prepare(`INSERT INTO character_deletion_records
+            (id, character_id, owner_id, campaign_id, is_private, is_locked, current_version, create_idempotency_key, character_created_at, character_updated_at,
+             deleted_by, deleted_at, reason, compress_after, notify_after, purge_after, version_count, idempotency_key)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(deletionId, id, row.owner_id, row.campaign_id, row.is_private, row.is_locked, row.current_version, character.create_idempotency_key,
+              character.created_at, character.updated_at, actorId, now, input.reason.trim(), compressAfter, notifyAfter, purgeAfter, versionCount, input.idempotencyKey);
+          db.prepare(`INSERT INTO character_deletion_versions (deletion_id, version, draft_json, schema_version, edited_by, idempotency_key, created_at)
+            SELECT ?, version, draft_json, schema_version, edited_by, idempotency_key, created_at FROM character_versions WHERE character_id=? ORDER BY version`).run(deletionId, id);
+          return response({ deletionId, status: 'active', deletedAt: now, compressAfter, notifyAfter, purgeAfter, versionCount, replayed: false }, 201);
+        }).immediate();
+        return result;
+      } catch (error) {
+        if (String(error).includes('character_deletion_one_active')) return response({ error: 'Character is already in recoverable deletion.' }, 409);
+        throw error;
+      }
+    },
+    restore(actorId: string | null, deletionId: string, input: { idempotencyKey: string; reason: string }) {
+      if (!actorId) return response({ error: 'Authentication required.' }, 401);
+      if (!uuid.test(deletionId) || !input || !uuid.test(input.idempotencyKey ?? '') || typeof input.reason !== 'string' || input.reason.trim().length < 1 || input.reason.trim().length > 500) return response({ error: 'Invalid recovery request.' }, 400);
+      return db.transaction(() => {
+        const deletion = db.prepare('SELECT * FROM character_deletion_records WHERE id=?').get(deletionId) as {
+          id: string; character_id: string; owner_id: string; campaign_id: string | null; is_private: number; is_locked: number;
+          current_version: number; create_idempotency_key: string; character_created_at: number; character_updated_at: number;
+          deleted_at: number; restored_by: string | null; purge_after: number; version_count: number; status: string; restore_idempotency_key: string | null;
+        } | undefined;
+        if (!deletion) return response({ error: 'Not found.' }, 404);
+        if (deletion.status === 'recovered') return deletion.restored_by === actorId && deletion.restore_idempotency_key === input.idempotencyKey
+          ? response({ deletionId, status: 'recovered', replayed: true })
+          : response({ error: 'Deletion has already been resolved.' }, 409);
+        const row = rawRecord(connection, deletion.character_id);
+        if (!row || !canEdit(connection, actorId, row)) return response({ error: 'Not found.' }, 404);
+        const now = clock();
+        if (now >= deletion.purge_after) return response({ error: 'The recovery period has expired.' }, 410);
+        if (row.current_version !== deletion.current_version || row.owner_id !== deletion.owner_id || row.campaign_id !== deletion.campaign_id || row.is_private !== deletion.is_private || row.is_locked !== deletion.is_locked) return response({ error: 'Stored character no longer matches the recoverable snapshot.' }, 409);
+        const versionCount = (db.prepare('SELECT count(*) AS count FROM character_deletion_versions WHERE deletion_id=?').get(deletionId) as { count: number }).count;
+        if (versionCount !== deletion.version_count) return response({ error: 'Stored version history is incomplete.' }, 409);
+        const restored = db.prepare(`UPDATE character_deletion_records SET status='recovered', restored_at=?, restored_by=?, restored_campaign_id=?, restore_reason=?, restore_idempotency_key=? WHERE id=? AND status='active'`)
+          .run(now, actorId, deletion.campaign_id, input.reason.trim(), input.idempotencyKey, deletionId);
+        if (restored.changes !== 1) return response({ error: 'Deletion has already been resolved.' }, 409);
+        return response({ deletionId, status: 'recovered', recoveredAt: now, campaignId: deletion.campaign_id, replayed: false });
+      }).immediate();
     },
     update(actorId: string | null, id: string, body: any) {
       if (!actorId) return response({ error: 'Authentication required.' }, 401);

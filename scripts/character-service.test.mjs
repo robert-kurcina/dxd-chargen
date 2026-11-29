@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 const { openDatabase, migrateDatabase } = await import('../src/server/db/connection.ts');
 const { createLocalAccountHarness } = await import('../src/server/auth/local-harness.ts');
 const { createEmptyCharacterDraft } = await import('../src/lib/character-draft.ts');
+const { createCharacterService } = await import('../src/server/auth/character-service.ts');
+const { securityOperation } = await import('../src/server/auth/operation-context.ts');
 
 const origin = 'http://127.0.0.1:3000';
 const cookies = response => response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
@@ -116,6 +118,49 @@ test('development character API enforces ownership, privacy, campaign scope and 
     const sharedDetail = await auth(`characters/${sharedId}`, { cookie: bob.cookie });
     assert.equal(sharedDetail.status, 200);
     assert.equal((await sharedDetail.json()).canEdit, false);
+    let now = Date.now();
+    const recovery = createCharacterService(connection, () => now);
+    const archiveOperationId = randomUUID();
+    const archived = await securityOperation.run({ operationId: archiveOperationId, action: 'TEST character archive', actorId: alice.id }, () =>
+      recovery.archive(alice.id, sharedId, { expectedVersion: 1, idempotencyKey: randomUUID(), reason: 'Player requested character retirement.' }));
+    assert.equal(archived.status, 201, await archived.clone().text());
+    const archivedBody = await archived.json();
+    assert.equal(archivedBody.versionCount, 1);
+    const deletion = connection.sqlite.prepare('SELECT * FROM character_deletion_records WHERE id=?').get(archivedBody.deletionId);
+    assert.equal(new Date(deletion.compress_after).getUTCMonth(), (new Date(deletion.deleted_at).getUTCMonth() + 6) % 12);
+    const addUtcMonths = (timestamp, months) => {
+      const date = new Date(timestamp); const day = date.getUTCDate(); date.setUTCDate(1); date.setUTCMonth(date.getUTCMonth() + months);
+      date.setUTCDate(Math.min(day, new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate())); return date.getTime();
+    };
+    assert.equal(deletion.compress_after, addUtcMonths(deletion.deleted_at, 6));
+    assert.equal(deletion.notify_after, addUtcMonths(deletion.deleted_at, 18));
+    assert.equal(deletion.purge_after, addUtcMonths(deletion.deleted_at, 24));
+    assert.equal(connection.sqlite.prepare('SELECT count(*) AS count FROM character_deletion_versions WHERE deletion_id=?').get(deletion.id).count, 1);
+    assert.equal((await recovery.archive(bob.id, sharedId, { expectedVersion: 1, idempotencyKey: randomUUID(), reason: 'Unauthorized.' })).status, 403, 'only an authorized editor can archive a character');
+    assert.equal((await recovery.restore(bob.id, archivedBody.deletionId, { idempotencyKey: randomUUID(), reason: 'Unauthorized.' })).status, 404, 'unauthorized recovery does not reveal archived content');
+    assert.equal((await auth(`characters/${sharedId}`, { cookie: alice.cookie })).status, 404, 'active deletion hides the original record from normal reads');
+    const afterArchiveList = await (await auth('characters', { cookie: alice.cookie })).json();
+    assert.equal(afterArchiveList.characters.some(item => item.id === sharedId), false, 'active deletion hides the character from the normal Library list');
+    assert.equal((await auth(`characters/${sharedId}/recovery`, { method: 'POST', cookie: alice.cookie, body: {} })).status, 404, 'archive and restore are not exposed as public routes');
+    assert.ok(connection.sqlite.prepare("SELECT 1 FROM security_changes WHERE operation_id=? AND actor_id=? AND entity='character_deletion' AND entity_id=?").get(archiveOperationId, alice.id, archivedBody.deletionId));
+    const restoreOperationId = randomUUID(), restoreKey = randomUUID();
+    const restored = await securityOperation.run({ operationId: restoreOperationId, action: 'TEST character restore', actorId: alice.id }, () =>
+      recovery.restore(alice.id, archivedBody.deletionId, { idempotencyKey: restoreKey, reason: 'Restore requested by the owner.' }));
+    assert.equal(restored.status, 200, await restored.clone().text());
+    assert.equal(connection.sqlite.prepare('SELECT restore_reason FROM character_deletion_records WHERE id=?').get(archivedBody.deletionId).restore_reason, 'Restore requested by the owner.');
+    assert.equal((await auth(`characters/${sharedId}`, { cookie: alice.cookie })).status, 200, 'restoring makes the retained character available again');
+    const restoreReplay = await recovery.restore(alice.id, archivedBody.deletionId, { idempotencyKey: restoreKey, reason: 'Restore requested by the owner.' });
+    assert.equal((await restoreReplay.json()).replayed, true, 'the same restore request is idempotent');
+    assert.equal((await recovery.restore(alice.id, archivedBody.deletionId, { idempotencyKey: randomUUID(), reason: 'Second attempt.' })).status, 409, 'a deletion record resolves only once');
+
+    const expiredArchive = await recovery.archive(alice.id, sharedId, { expectedVersion: 1, idempotencyKey: randomUUID(), reason: 'Second retirement for expiry test.' });
+    assert.equal(expiredArchive.status, 201);
+    const expiredId = (await expiredArchive.json()).deletionId;
+    const expiredRecord = connection.sqlite.prepare('SELECT purge_after FROM character_deletion_records WHERE id=?').get(expiredId);
+    now = expiredRecord.purge_after;
+    assert.equal((await recovery.restore(alice.id, expiredId, { idempotencyKey: randomUUID(), reason: 'Too late.' })).status, 410, 'restore closes exactly at the 24-month expiry boundary');
+    assert.throws(() => connection.sqlite.prepare('DELETE FROM character_deletion_versions WHERE deletion_id=?').run(expiredId), /reviewed expiry/);
+    assert.throws(() => connection.sqlite.prepare('DELETE FROM character_deletion_records WHERE id=?').run(expiredId), /reviewed expiry/);
     const wrongOrigin = await auth('characters', { method: 'POST', cookie: alice.cookie, requestOrigin: 'https://untrusted.example', body: { draft: shared, private: false, idempotencyKey: randomUUID() } });
     assert.equal(wrongOrigin.status, 403);
     const oversized = await handle(new Request(`${origin}/api/auth/characters`, { method: 'POST', headers: { origin, 'content-type': 'application/json', cookie: alice.cookie }, body: ' '.repeat(6 * 1024 * 1024 + 1) }));

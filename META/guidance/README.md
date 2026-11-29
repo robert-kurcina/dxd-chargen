@@ -10,6 +10,7 @@ These documents govern the `dxd-chargen` Web client and backend service. [Shared
 
 ## Development instructions and architecture
 
+- [Administrator separation](ADMIN_SEPARATION.md) — existing capability inventory, domain-service ownership, and staged extraction into `dxd-admin`.
 - [Mobile campaign execution plan](MOBILE_CAMPAIGN_PLAN.md) — prioritized TODO/WIP/DONE/REJECTED/DEFERRED board, dependencies, acceptance gates, and open questions.
 - [Mobile campaign specification](MOBILE_CAMPAIGN_SPEC.md) — agreed product behavior and supporting source inventory.
 
