@@ -206,7 +206,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
       <section className="space-y-3">
         <div>
           <h3 className="font-semibold">Creation Skillpoint budget</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Age, starting PML above 1, starting Trade Rank above 1, and selected Disability compensation fund this pool. Attribute/ZED purchases already made in Intrinsics are charged against the same pool.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Age, starting PML above 1, starting Trade Rank above 1, and selected Disability compensation fund this pool. Heritage, Ancestry, Trade and Profession Talents are granted separately. Their Skillpoint equivalences (#) do not change this pool. Attribute/ZED purchases already made in Intrinsics are charged against the same pool.</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <Card><CardContent className="p-3"><div className="text-xs text-muted-foreground">Age</div><div className="text-xl font-semibold">{budget.age ?? '—'}</div></CardContent></Card>
