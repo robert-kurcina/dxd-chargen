@@ -25,6 +25,7 @@ import {
   additionalSkillCost,
   ageRankValue,
   combinedGrantedTraits,
+  grantedTalentLimitIssues,
   compressedCapabilities,
   capabilityAllowsLevels,
   canAcquireAdditionalTrait,
@@ -170,6 +171,7 @@ function SpecializationControls({ selection, data, draft, onQualifierChange, onC
 
 function GrantedTraitsStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
   const combined = combinedGrantedTraits(draft, data);
+  const limitIssues = grantedTalentLimitIssues(draft, data);
   const milestones = pmlVirtuosityMilestones(draft.proficiencies.pml);
   const virtuosity = data.traits.filter((trait) => trait.isVirtuosity && !trait.isDisability);
   const grants = [...draft.proficiencies.granted].sort((a,b) => a.name.localeCompare(b.name) || (a.sourceDetail ?? '').localeCompare(b.sourceDetail ?? ''));
@@ -178,6 +180,7 @@ function GrantedTraitsStep({ data, draft, setDraft }: Omit<ProficienciesStepProp
     {milestones.length > 0 && <section className="space-y-3"><div><h3 className="font-semibold">PML Virtuosity choices</h3><p className="mt-1 text-xs text-muted-foreground">Choose one Virtuosity trait at each reached milestone.</p></div><div className="grid gap-3 md:grid-cols-2">{milestones.map((milestone) => { const current = draft.proficiencies.pmlVirtuosityChoices.find((choice) => choice.milestone === milestone); return <div key={milestone} className="space-y-2 rounded-lg border p-3"><Label>PML {milestone}</Label><Select value={current?.traitId ?? ''} onValueChange={(value) => setDraft((state) => setPmlVirtuosityChoice(state, milestone, value, data))}><SelectTrigger><SelectValue placeholder="Choose Virtuosity" /></SelectTrigger><SelectContent>{virtuosity.map((trait) => <SelectItem key={trait.catalogId} value={trait.catalogId}>{trait.trait}</SelectItem>)}</SelectContent></Select></div>; })}</div></section>}
     <PersistentAccordionSection id="granted-skills-traits-talents" title={<span>Granted Skills, Traits, and Talents <Badge variant="outline" className="ml-2">{combined.length} compressed • {grants.length} sourced</Badge></span>}>
       <div className="space-y-3">
+        {limitIssues.length > 0 && <div className="space-y-2 rounded-lg border p-3" role="status"><h4 className="text-sm font-medium">Granted Talent review</h4>{limitIssues.map(issue => <p key={issue.key} className="text-sm">{issue.message}</p>)}</div>}
         <p className="text-xs text-muted-foreground">Specialization controls live on the capability row. Duplicate sources remain visible here and compress later.</p>
         <div className="space-y-2">{grants.map((selection) => { const unresolved = unresolvedIds.has(selection.id); return <div key={selection.id} className={cn('grid gap-3 rounded-lg border p-3 lg:grid-cols-[minmax(180px,1fr)_minmax(260px,1.5fr)]', unresolved && 'border-yellow-400 bg-yellow-100')}><div><div className="flex items-center gap-2 font-medium">{unresolved && <AlertTriangle className="h-4 w-4 text-black" />}{selection.name.split(' > ')[0].replace(/\s+X$/, '')} {(selection.level ?? 1) > 1 ? selection.level : ''}</div><div className="text-xs text-muted-foreground">{selection.sourceDetail ?? selection.source}</div>{unresolved && <div className="mt-[2px] text-xs font-medium text-black">Warning — {specializationIssue(selection, draft, data)}</div>}</div><SpecializationControls selection={selection} data={data} draft={draft} onQualifierChange={(value) => setDraft((current) => setGrantSpecialization(current, selection.id, value))} onChange={(ranks) => setDraft((current) => setGrantSpecializationRanks(current, selection.id, ranks))} /></div>; })}{!grants.length && <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">Complete Heritage, Species/Group/Lineage, and Trade to load grants.</div>}</div>
       </div>
