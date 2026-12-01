@@ -662,6 +662,8 @@ export function additionalSkillSpent(draft: CharacterDraft, data: StaticData) {
   );
 }
 
+// Package Skillpoint equivalences (#) are author calibration, never spendable awards or charges.
+// Only explicit creation allowances fund this pool; granted Talents remain separate.
 export function skillpointBudget(draft: CharacterDraft, data: StaticData) {
   const age = ageSkillpoints(draft.background.ageYears);
   const pml = Math.max(1, draft.proficiencies.pml ?? 1);
