@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const {default:data}=await import('../src/data/index.ts');
 const {createEmptyCharacterDraft}=await import('../src/lib/character-draft.ts');
-const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,purchaseSourceLimit,disabilityBonusSkillpoints,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
+const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,purchaseSourceLimit,disabilityBonusSkillpoints,tradeRankQualification,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
 function fixture(grantLevel,levels){
  const draft=createEmptyCharacterDraft();
  draft.background.ageYears=24;
@@ -90,4 +90,27 @@ test('Disabilities do not fund creation unless voluntary compensation is confirm
  assert.equal(disabilityBonusSkillpoints(draft,data),6);
  draft.background.disabilities=[{...item,source:'heritage',tradeOffApproved:true}];
  assert.equal(disabilityBonusSkillpoints(draft,data),0);
+});
+
+test('Warrior Rank 5 requires distinct career Skills and both mandatory lists',()=>{
+ const draft=createEmptyCharacterDraft();
+ draft.intrinsics.tradeId='trade-warrior';
+ draft.intrinsics.tradeRank=5;
+ const grant=(name,i)=>({id:'career-'+i,name,source:'trade',level:2});
+ draft.proficiencies.granted=['Athletics X','Expert X > Weapon','Parry X','Leadership X','Tactics X > Type'].map(grant);
+ let q=tradeRankQualification(draft,data);
+ assert.equal(q.qualified,false);
+ assert.deepEqual(q.checks.map(c=>c.matched),[5,2,0]);
+ draft.proficiencies.granted.push(grant('Warfare X > Category',5),grant('Read X > Language',6));
+ q=tradeRankQualification(draft,data);
+ assert.equal(q.qualified,true);
+ assert.deepEqual(q.checks.map(c=>c.matched),[7,3,1]);
+});
+test('specializations do not count as separate Career Skills',()=>{
+ const draft=createEmptyCharacterDraft();
+ draft.intrinsics.tradeId='trade-warrior';
+ draft.intrinsics.tradeRank=3;
+ draft.proficiencies.granted=['Swords','Axes','Spears'].map((specialization,i)=>({id:'weapon-'+i,name:'Expert X > Weapon',source:'trade',level:2,specialization}));
+ assert.equal(tradeRankQualification(draft,data).checks[0].matched,1);
+ assert.equal(tradeRankQualification(draft,data).qualified,false);
 });

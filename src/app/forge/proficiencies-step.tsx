@@ -53,6 +53,7 @@ import {
   setPml,
   setPmlVirtuosityChoice,
   skillpointBudget,
+  tradeRankQualification,
   traitDefinitionForSelection,
   unresolvedBroadGrants,
   updateAdditionalSkill,
@@ -192,6 +193,7 @@ function GrantedTraitsStep({ data, draft, setDraft }: Omit<ProficienciesStepProp
 function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
   const [query, setQuery] = useState('');
   const budget = skillpointBudget(draft, data);
+  const qualification = tradeRankQualification(draft, data);
   const currentCapabilities = compressedCapabilities(draft, data);
   const catalogue = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -205,6 +207,12 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
   return (
     <div className="space-y-6">
       <section className="top-20 z-10 rounded-lg border bg-background/95 p-4 shadow-sm backdrop-blur"><div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Current Skills and Traits</div><p className="mt-2 text-sm leading-relaxed">{currentCapabilities.length ? currentCapabilities.map((item) => item.display).join(', ') : 'No capabilities yet.'}</p></section>
+      {qualification && <section className="space-y-2 rounded-lg border p-3">
+        <h3 className="font-semibold">{qualification.trade} — Trade Rank {qualification.rank} qualification</h3>
+        <p className="text-xs text-muted-foreground">Starting rank is provisional until the career Skill requirements are met. GM authorization and other creation requirements still apply.</p>
+        {qualification.checks.map(check => <div key={check.label} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{check.label}: {check.required} Skills at level {check.minimum}+</span><Badge variant="outline">{check.matched}/{check.required}</Badge></div>)}
+        {qualification.messages.map(message => <p key={message} className="text-sm">{message}</p>)}
+      </section>}
       <section className="space-y-3">
         <div>
           <h3 className="font-semibold">Creation Skillpoint budget</h3>
