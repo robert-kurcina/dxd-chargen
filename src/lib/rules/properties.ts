@@ -184,6 +184,35 @@ function scalarNumber(index: number, data: StaticData) {
   return Number(m[1]) * multiplier;
 }
 
+/** Creation reference; runtime callers may supply current Concern Degrees.
+ * Training must explicitly support breath-holding. Ordinary Athletics/Swim
+ * levels alone do not establish such training for Humans.
+ */
+export function humanPhysiologicalLimits(
+  fort: number,
+  data: StaticData,
+  { athletics = 0, swim = 0, stressDegrees = 0, wearinessDegrees = 0 } = {},
+) {
+  const gaspIndex = fort + Math.max(0, athletics, swim) - 12;
+  const effectiveFort = Math.max(1, fort - Math.max(0, stressDegrees) - Math.max(0, wearinessDegrees));
+  return {
+    gaspTurns: Math.max(1, Math.trunc(scalarNumber(gaspIndex, data))),
+    sleepHours: Math.max(12, Math.min(20, 16 + getAttributeDm(effectiveFort))),
+  };
+}
+
+function breathHoldingTraining(draft: CharacterDraft, traitName: string) {
+  const relevant = allSelections(draft).filter(selection =>
+    normalizeName(selection.name) === normalizeName(traitName)
+    && /breath[ -]?hold|freediv|free div|apnea|apnoea/i.test(
+      [selection.name, selection.specialization, selection.sourceDetail,
+        ...Object.keys(selection.specializationRanks ?? {})].filter(Boolean).join(' '),
+    ),
+  );
+  if (!relevant.length) return 0;
+  return Math.min(10, Math.max(...relevant.map(s => Math.max(1, s.level ?? 1))) + relevant.length - 1);
+}
+
 export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const physical = physicalBreakdown(draft, data);
   if (!physical) return null;
@@ -264,10 +293,23 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
   const favorDice = Math.max(0, pml + deity);
   const maxAdvantage = Math.max(1, 1 + Math.trunc((pml - 1) / 3));
-  const gaspTurns = attr('FOR') - 10;
-  const sleepHours = attr('FOR') - 5;
-  const gaspTurnsScalar = scalar(gaspTurns, data);
-  const sleepHoursScalar = scalar(sleepHours, data);
+  const swim = effectiveTraitLevel(draft, 'Swim');
+  const aquatic = effectiveTraitLevel(draft, 'Aquatic');
+  // The Forge has no live Concern clock. These are rested creation values.
+  // Preserve the non-Human R10 reference pending species calibration.
+  const limits = physical.species === 'Human'
+    ? humanPhysiologicalLimits(attr('FOR'), data, {
+        athletics: breathHoldingTraining(draft, 'Athletics'),
+        swim: breathHoldingTraining(draft, 'Swim'),
+      })
+    : {
+        gaspTurns: Math.max(1, Math.trunc(scalarNumber(attr('FOR') + athletics + Math.max(swim, aquatic) - 10, data))),
+        sleepHours: scalarNumber(attr('FOR') - 5, data),
+      };
+  // The saved keys and displayed values are expressed in actual turns/hours.
+  const { gaspTurns, sleepHours } = limits;
+  const gaspTurnsScalar = String(gaspTurns);
+  const sleepHoursScalar = String(sleepHours);
 
   return {
     ...physical,
