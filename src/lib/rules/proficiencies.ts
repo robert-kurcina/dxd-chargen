@@ -463,6 +463,35 @@ export function updateAdditionalSkillSpecializations(draft: CharacterDraft, sele
   return { ...draft, proficiencies: { ...draft.proficiencies, additionalSkills: draft.proficiencies.additionalSkills.map((selection) => selection.id === selectionId ? { ...selection, specializationRanks: ranks } : selection) } };
 }
 
+// Distinct Broad Skill choices are not duplicate-level bonuses. Unresolved
+// choices stay separate until assigned. Ordinary duplicates use the maximum
+// plus the number of additional sources, independent of input order.
+function duplicateGrantKey(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  const base = canonicalTraitKey(selection.name);
+  if (interdisciplinaryGroupForName(selection.name, data)) return base;
+  const requirement = specializationRequirement(selection, draft, data);
+  if (!requirement.qualifierRequired && !(BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)]?.length)) return base;
+  const ranks = specializationRanksForSelection(selection, draft, data);
+  const names = Object.keys(ranks).map(name => name.trim().toLowerCase()).sort();
+  if (names.length) return base + '::' + JSON.stringify(names);
+  return base + '::unresolved::' + selection.id;
+}
+
+function combinedSourceLevel(sources: SourcedSelection[]) {
+  return Math.min(10, Math.max(...sources.map(source => Math.max(1, source.level ?? 1))) + sources.length - 1);
+}
+
+function capabilitySourceLevel(sources: SourcedSelection[], draft: CharacterDraft, data: StaticData) {
+  const groups = new Map<string, SourcedSelection[]>();
+  for (const source of sources) {
+    const key = duplicateGrantKey(source, draft, data);
+    const entries = groups.get(key) ?? [];
+    entries.push(source);
+    groups.set(key, entries);
+  }
+  return Math.max(...Array.from(groups.values(), combinedSourceLevel));
+}
+
 export type CompressedCapability = { name: string; level: number; isSkill: boolean; specializations: Record<string, number>; sources: SourcedSelection[]; display: string };
 export function compressedCapabilities(draft: CharacterDraft, data: StaticData): CompressedCapability[] {
   const all = [
@@ -482,8 +511,8 @@ export function compressedCapabilities(draft: CharacterDraft, data: StaticData):
     const current = groups.get(key);
     if (!current) groups.set(key, { name: baseName, level, isSkill: Boolean(definition?.isSkill), specializations: { ...ranks }, sources: [selection], display: '' });
     else {
-      current.level = Math.min(10, Math.max(current.level, level) + 1);
       current.sources.push(selection);
+      current.level = capabilitySourceLevel(current.sources, draft, data);
       for (const [name, rank] of Object.entries(ranks)) current.specializations[name] = (current.specializations[name] ?? 0) + rank;
     }
   }
@@ -560,9 +589,7 @@ export function combinedGrantedTraits(draft: CharacterDraft, data: StaticData): 
 
   for (const selection of draft.proficiencies.granted) {
     const specialization = contextualGrantSpecialization(selection, draft, data);
-    const unresolvedBroad = selection.name.includes(' > ') && !specialization;
-    const base = canonicalTraitKey(selection.name);
-    const key = unresolvedBroad ? `${base}::unresolved::${selection.id}` : `${base}::${specialization ?? ''}`;
+    const key = duplicateGrantKey(selection, draft, data);
     const existing = groups.get(key);
     const level = Math.max(1, selection.level ?? 1);
     if (!existing) {
@@ -575,8 +602,8 @@ export function combinedGrantedTraits(draft: CharacterDraft, data: StaticData): 
       });
       continue;
     }
-    existing.level = Math.min(10, Math.max(existing.level, level) + 1);
     existing.sources.push(selection);
+    existing.level = combinedSourceLevel(existing.sources);
   }
 
   return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.specialization ?? '').localeCompare(b.specialization ?? ''));
