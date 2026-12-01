@@ -29,63 +29,63 @@
         "trait": "Banter X",
         "specialization": null,
         "level": 3,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Barter X",
         "specialization": null,
         "level": 3,
-        "stars": 4,
+        "stars": 3,
         "maturityRank": 0
       },
       {
         "trait": "Connections X",
         "specialization": null,
         "level": 4,
-        "stars": 6,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Deity X > Deity",
         "specialization": null,
         "level": 3,
-        "stars": 2,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Gossip X",
         "specialization": null,
         "level": 2,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Implore X",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Persuade X",
         "specialization": null,
         "level": 1,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Politics X > Region",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Suss X",
         "specialization": null,
         "level": 1,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
@@ -127,7 +127,7 @@
         "trait": "Politics X > Region",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 2,
         "maturityRank": 2
       },
       {
@@ -529,14 +529,14 @@
             "trait": "Intimidate X",
             "specialization": null,
             "level": 2,
-            "stars": 0,
+            "stars": 2,
             "maturityRank": 5
           },
           {
             "trait": "Leadership X",
             "specialization": null,
             "level": 2,
-            "stars": 0,
+            "stars": 1,
             "maturityRank": 5
           },
           {
@@ -588,63 +588,63 @@
         "trait": "Banter X",
         "specialization": null,
         "level": 3,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Barter X",
         "specialization": null,
         "level": 3,
-        "stars": 4,
+        "stars": 3,
         "maturityRank": 0
       },
       {
         "trait": "Connections X",
         "specialization": null,
         "level": 4,
-        "stars": 6,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Deity X > Deity",
         "specialization": null,
         "level": 3,
-        "stars": 2,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Gossip X",
         "specialization": null,
         "level": 2,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Implore X",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Persuade X",
         "specialization": null,
         "level": 1,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Politics X > Region",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Suss X",
         "specialization": null,
         "level": 1,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
@@ -731,7 +731,7 @@
         "trait": "[Comrade > Target]",
         "specialization": null,
         "level": 1,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
@@ -1209,7 +1209,7 @@
       },
       {
         "trait": "Survival X > Environ",
-        "specialization": null,
+        "specialization": "Marine",
         "level": 3,
         "stars": 2,
         "maturityRank": 0
@@ -1274,14 +1274,14 @@
             "trait": "Read X > Language",
             "specialization": null,
             "level": 2,
-            "stars": 0,
+            "stars": 1,
             "maturityRank": 2
           },
           {
             "trait": "Suss X",
             "specialization": null,
             "level": 3,
-            "stars": 0,
+            "stars": 1,
             "maturityRank": 2
           },
           {
@@ -1335,7 +1335,7 @@
           },
           {
             "trait": "Pidgin X > Type & Region",
-            "specialization": null,
+            "specialization": "Barter",
             "level": 2,
             "stars": 1,
             "maturityRank": 0
@@ -1344,18 +1344,25 @@
             "trait": "Survival X > Environ",
             "specialization": "Coasts",
             "level": 1,
-            "stars": 2,
+            "stars": 1,
             "maturityRank": 0
           },
           {
             "trait": "Suss X",
             "specialization": null,
-            "level": 1,
+            "level": 3,
             "stars": 1,
             "maturityRank": 0
           },
           {
             "trait": "Swim X",
+            "specialization": null,
+            "level": 1,
+            "stars": 2,
+            "maturityRank": 0
+          },
+          {
+            "trait": "Parry X",
             "specialization": null,
             "level": 2,
             "stars": 1,
@@ -1998,63 +2005,63 @@
         "trait": "Banter X",
         "specialization": null,
         "level": 3,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Barter X",
         "specialization": null,
         "level": 3,
-        "stars": 4,
+        "stars": 3,
         "maturityRank": 0
       },
       {
         "trait": "Connections X",
         "specialization": null,
         "level": 4,
-        "stars": 6,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Deity X > Deity",
         "specialization": null,
         "level": 3,
-        "stars": 2,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Gossip X",
         "specialization": null,
         "level": 2,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Implore X",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Persuade X",
         "specialization": null,
         "level": 1,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Politics X > Region",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Suss X",
         "specialization": null,
         "level": 1,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
@@ -2351,7 +2358,7 @@
             "trait": "[Doubt X]",
             "specialization": null,
             "level": 1,
-            "stars": 1,
+            "stars": 2,
             "maturityRank": 0
           },
           {
@@ -2618,13 +2625,6 @@
     },
     "grants": [
       {
-        "trait": "Detect X",
-        "specialization": null,
-        "level": 1,
-        "stars": 1,
-        "maturityRank": 0
-      },
-      {
         "trait": "Lockpicking X",
         "specialization": null,
         "level": 3,
@@ -2693,6 +2693,13 @@
             "level": 4,
             "stars": 2,
             "maturityRank": 1
+          },
+          {
+            "trait": "Detect X",
+            "specialization": null,
+            "level": 2,
+            "stars": 1,
+            "maturityRank": 1
           }
         ]
       },
@@ -2744,13 +2751,6 @@
             "maturityRank": 0
           },
           {
-            "trait": "Read X > Language",
-            "specialization": null,
-            "level": 1,
-            "stars": 2,
-            "maturityRank": 0
-          },
-          {
             "trait": "Suss X",
             "specialization": null,
             "level": 3,
@@ -2759,6 +2759,13 @@
           },
           {
             "trait": "Trapmaster X",
+            "specialization": null,
+            "level": 2,
+            "stars": 2,
+            "maturityRank": 0
+          },
+          {
+            "trait": "Detect X",
             "specialization": null,
             "level": 2,
             "stars": 2,
@@ -2810,7 +2817,7 @@
             "trait": "Disguise X",
             "specialization": null,
             "level": 3,
-            "stars": 0,
+            "stars": 1,
             "maturityRank": 2
           },
           {
@@ -2830,6 +2837,13 @@
           {
             "trait": "Expert X > Weapon",
             "specialization": "Dagger",
+            "level": 1,
+            "stars": 0,
+            "maturityRank": 2
+          },
+          {
+            "trait": "Detect X",
+            "specialization": null,
             "level": 1,
             "stars": 0,
             "maturityRank": 2
@@ -2896,6 +2910,13 @@
             "level": 2,
             "stars": 1,
             "maturityRank": 4
+          },
+          {
+            "trait": "Detect X",
+            "specialization": null,
+            "level": 1,
+            "stars": 0,
+            "maturityRank": 4
           }
         ]
       },
@@ -2921,8 +2942,8 @@
           {
             "trait": "Disguise X",
             "specialization": null,
-            "level": 4,
-            "stars": 4,
+            "level": 2,
+            "stars": 3,
             "maturityRank": 3
           },
           {
@@ -2951,6 +2972,13 @@
             "specialization": null,
             "level": 2,
             "stars": 2,
+            "maturityRank": 3
+          },
+          {
+            "trait": "Detect X",
+            "specialization": null,
+            "level": 1,
+            "stars": 0,
             "maturityRank": 3
           }
         ]
@@ -2988,63 +3016,63 @@
         "trait": "Banter X",
         "specialization": null,
         "level": 3,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Barter X",
         "specialization": null,
         "level": 3,
-        "stars": 4,
+        "stars": 3,
         "maturityRank": 0
       },
       {
         "trait": "Connections X",
         "specialization": null,
         "level": 4,
-        "stars": 6,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Deity X > Deity",
         "specialization": null,
         "level": 3,
-        "stars": 2,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Gossip X",
         "specialization": null,
         "level": 2,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Implore X",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Persuade X",
         "specialization": null,
         "level": 1,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Politics X > Region",
         "specialization": null,
         "level": 2,
-        "stars": 3,
+        "stars": 0,
         "maturityRank": 0
       },
       {
         "trait": "Suss X",
         "specialization": null,
         "level": 1,
-        "stars": 1,
+        "stars": 0,
         "maturityRank": 0
       },
       {
@@ -3099,7 +3127,7 @@
       {
         "trait": "Service X > Type",
         "specialization": null,
-        "level": 3,
+        "level": 1,
         "stars": 3,
         "maturityRank": 0
       }
@@ -3164,7 +3192,7 @@
       },
       {
         "trait": "Expert X > Weapon",
-        "specialization": null,
+        "specialization": "Any Melee Weapon",
         "level": 4,
         "stars": 0,
         "maturityRank": 0
@@ -3270,7 +3298,7 @@
           {
             "trait": "Parry X",
             "specialization": null,
-            "level": 1,
+            "level": 3,
             "stars": 1,
             "maturityRank": 0
           },
@@ -3284,7 +3312,7 @@
           {
             "trait": "Strike X > Type",
             "specialization": null,
-            "level": 1,
+            "level": 2,
             "stars": 1,
             "maturityRank": 0
           },
