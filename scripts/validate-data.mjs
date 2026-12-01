@@ -228,7 +228,7 @@ for (const pkg of tradePackages) {
       if (!grant.trait || !Number.isFinite(grant.level) || grant.level <= 0) throw new Error(`Invalid Trade grant in ${source}`);
       if (!traitFamilies.has(normalizeTraitFamily(grant.trait))) throw new Error(`Unresolved Trade Trait ${grant.trait} in ${source}`);
       if (!Number.isFinite(grant.stars) || grant.stars < 0) throw new Error(`Invalid Stars metadata in ${source}`);
-      if ('maturityRank' in grant && (!Number.isInteger(grant.maturityRank) || grant.maturityRank < 0)) throw new Error(`Invalid maturity rank in ${source}: ${grant.trait}`);
+      if (!Number.isInteger(grant.maturityRank) || grant.maturityRank < 0) throw new Error(`Invalid maturity rank in ${source}: ${grant.trait}`);
     }
   }
 }
