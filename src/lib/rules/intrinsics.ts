@@ -344,6 +344,7 @@ function parseTalentList(
   sourceDetail: string,
   data: StaticData,
   effectiveMaturityRank = 0,
+  requiredMaturityRank = 2,
 ): SourcedSelection[] {
   if (!talentText?.trim()) return [];
   return talentText
@@ -352,7 +353,7 @@ function parseTalentList(
     .filter(Boolean)
     .flatMap((text, index) => {
       const parsed = parseTalent(text);
-      const remainingStars = Math.max(0, parsed.asterisks - Math.max(0, effectiveMaturityRank));
+      const remainingStars = Math.max(0, parsed.asterisks - (effectiveMaturityRank - requiredMaturityRank));
       const adjustedLevel = parsed.level - remainingStars;
       if (adjustedLevel < 1) return [];
       return [{
@@ -429,10 +430,8 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
       const tradeRank = Math.max(0, draft.intrinsics.tradeRank ?? 0);
       const professionalRank = Math.max(ageRank, tradeRank);
       items.forEach((grant, index) => {
-        const maturityRank = Number.isFinite(grant.maturityRank) ? Math.max(0, Number(grant.maturityRank)) : null;
-        const remainingStars = maturityRank == null
-          ? 0
-          : Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - (professionalRank - maturityRank));
+        const maturityRank = Number.isFinite(grant.maturityRank) ? Math.max(0, Number(grant.maturityRank)) : 0;
+        const remainingStars = Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - (professionalRank - maturityRank));
         const level = grant.level - remainingStars;
         if (level < 1) return;
         grants.push({
@@ -440,7 +439,7 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
           catalogId: traitCatalogIdForName(grant.trait, data),
           name: grant.trait,
           source: 'trade',
-          sourceDetail: `${detail}${maturityRank == null ? '' : `; maturity rank ${maturityRank}`}`,
+          sourceDetail: `${detail}; maturity rank ${maturityRank}`,
           level,
           specialization: grant.specialization ?? undefined,
         });
