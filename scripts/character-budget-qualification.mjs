@@ -1,11 +1,11 @@
 import './test-typescript-loader.mjs';
 import assert from 'node:assert/strict';
-import data from '../src/data/index.ts';
-import { createEmptyCharacterDraft } from '../src/lib/character-draft.ts';
-import { makeCatalogId } from '../src/data/catalog-policy.ts';
-import { syncHeritageGrantedSelections, requiredDisabilityCount } from '../src/lib/rules/background.ts';
-import { syncIntrinsics, setAttributeBaseValues, tradeCandidacy, getFinalAttributeValue } from '../src/lib/rules/intrinsics.ts';
-import { syncProficiencies, skillpointBudget, compressedCapabilities, tradeRankQualification, additionalSkillCost, addAdditionalSkill, updateAdditionalSkill, specializationRequirement, specializationIssue, grantedTalentLimitIssues, setCoreLanguage, defaultLanguageSuggestion, assessProficiencyStep } from '../src/lib/rules/proficiencies.ts';
+const {default:data}=await import('../src/data/index.ts');
+const { createEmptyCharacterDraft }=await import('../src/lib/character-draft.ts');
+const { makeCatalogId }=await import('../src/data/catalog-policy.ts');
+const { syncHeritageGrantedSelections, requiredDisabilityCount }=await import('../src/lib/rules/background.ts');
+const { syncIntrinsics, setAttributeBaseValues, tradeCandidacy, getFinalAttributeValue }=await import('../src/lib/rules/intrinsics.ts');
+const { syncProficiencies, skillpointBudget, compressedCapabilities, tradeRankQualification, additionalSkillCost, addAdditionalSkill, updateAdditionalSkill, specializationRequirement, specializationIssue, grantedTalentLimitIssues, setCoreLanguage, defaultLanguageSuggestion, assessProficiencyStep }=await import('../src/lib/rules/proficiencies.ts');
 
 const normalize = s=>s.split(' > ')[0].replace(/\s+X$/,'').replace(/[\[\]]/g,'').trim().toLowerCase();
 const rows=[];
@@ -14,7 +14,7 @@ for (const [rank,age,group,available] of [[1,24,'Adult',24],[3,56,'Middle Age',5
  Object.assign(draft.background,{ageYears:age,ageGroup:group,sex:'Male',gender:'Male',environHeritageId:'heritage-environs-river',societalHeritageId:'heritage-society-cityfolk',culturalHeritageId:'heritage-culture-fishing'});
  Object.assign(draft.intrinsics,{speciesId:makeCatalogId('species','Human'),lineageId:makeCatalogId('lineage','Eniyaski'),tradeId:makeCatalogId('trade','Warrior'),specializationId:makeCatalogId('specialization','Warrior-Soldier'),tradeRank:rank});
  draft.proficiencies.pml=1;
- draft=setAttributeBaseValues(draft,'array',{CCA:10,RCA:8,REF:9,INT:9,KNO:8,PRE:7,POW:10,STR:10,FOR:6},'C');
+ draft=setAttributeBaseValues(draft,'array',{CCA:10,RCA:8,REF:9,INT:9,KNO:7,PRE:7,POW:10,STR:10,FOR:6},'C');
  draft=syncHeritageGrantedSelections(draft,data);
  draft=syncIntrinsics(draft,data);
  draft=syncProficiencies(draft,data);
