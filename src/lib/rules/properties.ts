@@ -194,10 +194,9 @@ export function humanPhysiologicalLimits(
   { athletics = 0, swim = 0, stressDegrees = 0, wearinessDegrees = 0 } = {},
 ) {
   const gaspIndex = fort + Math.max(0, athletics, swim) - 12;
-  const effectiveFort = Math.max(1, fort - Math.max(0, stressDegrees) - Math.max(0, wearinessDegrees));
   return {
     gaspTurns: Math.max(1, Math.trunc(scalarNumber(gaspIndex, data))),
-    sleepHours: Math.max(12, Math.min(20, 16 + getAttributeDm(effectiveFort))),
+    sleepHours: 16 + getAttributeDm(fort) - Math.max(0, stressDegrees) - Math.max(0, wearinessDegrees),
   };
 }
 
