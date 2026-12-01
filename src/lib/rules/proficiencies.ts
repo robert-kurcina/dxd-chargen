@@ -628,7 +628,7 @@ export type SkillSourceStrength = 'ordinary' | 'background' | 'professional' | '
 
 function sourceStrength(selection: SourcedSelection): SkillSourceStrength {
   if (selection.source === 'pml') return 'signature';
-  if (selection.source === 'trade' && selection.sourceDetail?.includes(' — ')) return 'signature';
+  // A Profession is professional training, not automatic GM-approved signature training.
   if (selection.source === 'trade') return 'professional';
   if (['species', 'lineage', 'heritage'].includes(selection.source)) return 'background';
   return 'ordinary';
@@ -670,16 +670,34 @@ export function startingSkillLimit(traitName: string, draft: CharacterDraft) {
   };
 }
 
+// Price the existing purchase row at its linear cost, but evaluate the
+// creation surcharge against the resulting capability, not the row alone.
+// Charge a higher-level surcharge only once for each newly reached threshold.
+function purchaseLevels(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  const key = canonicalTraitKey(selection.name);
+  const matching = (source: SourcedSelection) => canonicalTraitKey(source.name) === key;
+  const prior = draft.proficiencies.granted.filter(matching);
+  for (const purchase of draft.proficiencies.additionalSkills) {
+    if (purchase.id === selection.id) break;
+    if (matching(purchase)) prior.push(purchase);
+  }
+  const before = prior.length ? capabilitySourceLevel(prior, draft, data) : 0;
+  const after = capabilitySourceLevel([...prior, selection], draft, data);
+  return { before, after };
+}
+
 export function additionalSkillCost(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
   const definition = traitDefinitionForSelection(selection, data);
-  if (!definition) return { im: 0, base: 0, surcharge: 0, total: 0, limit: 1, strength: 'ordinary' as SkillSourceStrength };
-  const level = Math.max(1, selection.level ?? 1);
-  const im = Math.max(0, parseIM(definition.im));
-  const base = im * level;
-  const source = startingSkillLimit(definition.trait, draft);
-  const supported = source.strength !== 'ordinary' && level <= source.limit;
-  const surcharge = supported ? 0 : level === 4 ? 5 : level === 5 ? 10 : 0;
-  return { im, base, surcharge, total: base + surcharge, limit: source.limit, strength: source.strength };
+  const source = startingSkillLimit(selection.name, draft);
+  const { before, after } = purchaseLevels(selection, draft, data);
+  const im = definition ? Math.max(0, parseIM(definition.im)) : 0;
+  const base = im * Math.max(1, selection.level ?? 1);
+  const unsupportedSurcharge = (level: number) => {
+    if (!definition?.isSkill || (source.strength !== 'ordinary' && level <= source.limit)) return 0;
+    return level >= 5 ? 10 : level === 4 ? 5 : 0;
+  };
+  const surcharge = Math.max(0, unsupportedSurcharge(after) - unsupportedSurcharge(before));
+  return { im, base, surcharge, total: base + surcharge, limit: source.limit, strength: source.strength, before, after };
 }
 
 export function additionalSkillSpent(draft: CharacterDraft, data: StaticData) {
@@ -998,8 +1016,10 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
       return definition && isInterdisciplinaryDefinition(definition) && !canAcquireAdditionalTrait(definition, draft, data);
     });
     if (inaccessibleGroups.length) messages.push(`${inaccessibleGroups.length} Interdisciplinary Skill group${inaccessibleGroups.length === 1 ? '' : 's'} lack current Heritage, Trade, Profession, Tradition, or explicit package access.`);
-    const tooHigh = draft.proficiencies.additionalSkills.filter((selection) => (selection.level ?? 1) > startingSkillLimit(selection.name, draft).limit);
+    const tooHigh = compressedCapabilities(draft, data).filter((capability) => capability.isSkill && capability.sources.some(source => source.source === 'player') && capability.level > startingSkillLimit(capability.name, draft).limit);
     if (tooHigh.length) messages.push(`${tooHigh.length} purchased Skill${tooHigh.length === 1 ? '' : 's'} exceed their current source-based starting limit.`);
+    const advanced = compressedCapabilities(draft, data).filter(capability => capability.isSkill && capability.level >= 6 && capability.sources.some(source => source.source === 'player'));
+    for (const capability of advanced) messages.push(`${capability.name} ${capability.level}: starting level 6+ requires GM approval.`);
     for (const selection of unresolvedAdditionalCapabilities(draft, data)) {
       const issue = specializationIssue(selection, draft, data);
       if (issue) messages.push(`${selection.name.split(' > ')[0].replace(/\s+X$/, '')}: ${issue}`);

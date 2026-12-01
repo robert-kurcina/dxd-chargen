@@ -52,7 +52,6 @@ import {
   setPml,
   setPmlVirtuosityChoice,
   skillpointBudget,
-  startingSkillLimit,
   traitDefinitionForSelection,
   unresolvedBroadGrants,
   updateAdditionalSkill,
@@ -227,21 +226,20 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
             {draft.proficiencies.additionalSkills.map((selection) => {
               const definition = traitDefinitionForSelection(selection, data);
               const cost = additionalSkillCost(selection, draft, data);
-              const source = startingSkillLimit(selection.name, draft);
               const broad = specializationRequirement(selection, draft, data).qualifierRequired || specializationRequirement(selection, draft, data).specializationMaximum > 0;
               return (
                 <div key={selection.id} className="rounded-lg border p-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="font-medium">{definition?.trait ?? selection.name}</div>
-                      <div className="mt-1 text-xs text-muted-foreground">IM {cost.im} • source limit {source.limit} ({source.strength}) • cost {cost.total}{cost.surcharge ? ` including +${cost.surcharge} surcharge` : ''}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">IM {cost.im} • source limit {cost.limit} ({cost.strength}) • resulting level {cost.after} • cost {cost.total}{cost.surcharge ? ` including +${cost.surcharge} surcharge` : ''}</div>
                     </div>
                     <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${selection.name}`} onClick={() => setDraft((current) => removeAdditionalSkill(current, selection.id))}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {capabilityAllowsLevels(selection, data) ? <>
                       <Button type="button" size="icon" variant="outline" aria-label={`Decrease ${selection.name} level`} disabled={(selection.level ?? 1) <= 1} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) - 1 }))}><Minus className="h-4 w-4" /></Button>
-                      <div className="min-w-20 text-center text-sm font-medium">Level {selection.level ?? 1}</div>
+                      <div className="min-w-20 text-center text-sm font-medium">Purchase level {selection.level ?? 1}</div>
                       <Button type="button" size="icon" variant="outline" aria-label={`Increase ${selection.name} level`} disabled={(selection.level ?? 1) >= 10} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) + 1 }))}><Plus className="h-4 w-4" /></Button>
                     </> : <Badge variant="outline">Fixed capability</Badge>}
                     {broad && <SpecializationControls selection={selection} data={data} draft={draft} onQualifierChange={(value) => setDraft((current) => updateAdditionalSkill(current, selection.id, { specialization: value }))} onChange={(ranks) => setDraft((current) => updateAdditionalSkillSpecializations(current, selection.id, ranks))} />}
