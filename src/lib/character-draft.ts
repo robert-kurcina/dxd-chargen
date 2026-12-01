@@ -24,6 +24,8 @@ export type SourcedSelection = {
   source: SelectionSource;
   sourceDetail?: string;
   level?: number;
+  /** Explicit purchased increments; absent on legacy purchase rows. */
+  purchaseMode?: 'increment';
   /** Number of identical selections when legacy/imported data records a stack. */
   quantity?: number;
   /** Presentation-only instance text for Magic Items, Tomes, Codexes, Scrolls, Jewelry, Gemstones, and designated physical variants. */
