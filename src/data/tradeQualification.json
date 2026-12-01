@@ -1,0 +1,362 @@
+{
+  "source": "Sarna Len Book IV, Trade Rank Progression and individual Career Skills tables",
+  "trades": {
+    "Rogue": {
+      "ladder": [
+        "Banter",
+        "Brawl",
+        "Disguise",
+        "Intimidate",
+        "Pidgin",
+        "Poisons",
+        "Prestidigitation",
+        "Sophistry",
+        "Suss",
+        "Wise"
+      ],
+      "a": [
+        "Infiltrate",
+        "Investigate",
+        "Leadership",
+        "Tactics",
+        "Trapmaster"
+      ],
+      "b": [
+        "Read",
+        "Language",
+        "Office",
+        "Reasoning"
+      ],
+      "c": [
+        "Politics",
+        "Connections",
+        "Retinue"
+      ]
+    },
+    "Wizard": {
+      "ladder": [
+        "History",
+        "Investigate",
+        "Language",
+        "Lore",
+        "Maths",
+        "Medic",
+        "Discipline",
+        "Read",
+        "Science",
+        "Sophistry"
+      ],
+      "a": [
+        "§Academics",
+        "Domus",
+        "Reasoning",
+        "§Letters",
+        "Teach"
+      ],
+      "b": [
+        "Cryptography",
+        "Leadership",
+        "Office",
+        "v-Magic"
+      ],
+      "c": [
+        "Connections",
+        "Peerage",
+        "Politics"
+      ]
+    },
+    "Cleric": {
+      "ladder": [
+        "Aligned",
+        "Artist",
+        "Attuned",
+        "Discipline",
+        "Investigate",
+        "Labor",
+        "Reasoning",
+        "Sophistry",
+        "Trained",
+        "Wise"
+      ],
+      "a": [
+        "Deity",
+        "Domus",
+        "History",
+        "Leadership",
+        "§Doctrine"
+      ],
+      "b": [
+        "Language",
+        "Medic",
+        "Office",
+        "Retinue"
+      ],
+      "c": [
+        "Connections",
+        "Politics",
+        "Warfare"
+      ]
+    },
+    "Ranger": {
+      "ladder": [
+        "Trainer",
+        "Attuned",
+        "Forage",
+        "Hunter",
+        "Husbandry",
+        "Mountaineering",
+        "Pathfinder",
+        "Surefooted",
+        "Survival",
+        "Trapmaster"
+      ],
+      "a": [
+        "Leadership",
+        "Riding",
+        "§Waycraft",
+        "Tactics",
+        "Tracking"
+      ],
+      "b": [
+        "Read",
+        "Language",
+        "Office",
+        "Reasoning"
+      ],
+      "c": [
+        "Politics",
+        "Connections",
+        "Warfare"
+      ]
+    },
+    "Warrior": {
+      "ladder": [
+        "Archery",
+        "Athletics",
+        "Drill",
+        "Expert",
+        "Fight",
+        "Martialist",
+        "Parry",
+        "Pathfinder",
+        "Strike",
+        "Trained"
+      ],
+      "a": [
+        "Leadership",
+        "Riding",
+        "§Military",
+        "Tactics",
+        "Warfare"
+      ],
+      "b": [
+        "Read",
+        "Language",
+        "Office",
+        "Siege"
+      ],
+      "c": [
+        "Engineer",
+        "Politics",
+        "Connections"
+      ]
+    },
+    "Knight": {
+      "ladder": [
+        "Aligned",
+        "Athletics",
+        "Discipline",
+        "Drill",
+        "Expert",
+        "Fight",
+        "Husbandry",
+        "Parry",
+        "Read",
+        "Trained"
+      ],
+      "a": [
+        "Deity",
+        "Leadership",
+        "§Military",
+        "Tactics",
+        "Reasoning"
+      ],
+      "b": [
+        "Language",
+        "Office",
+        "Siege",
+        "Warfare"
+      ],
+      "c": [
+        "Politics",
+        "Connections",
+        "Retinue"
+      ]
+    },
+    "Mariner": {
+      "ladder": [
+        "Banter",
+        "Brawl",
+        "Climb",
+        "Fishing",
+        "Knife-fighter",
+        "Navigation",
+        "Pidgin",
+        "Poisons",
+        "Seafaring",
+        "Swim"
+      ],
+      "a": [
+        "Language",
+        "Leadership",
+        "Tactics",
+        "Warfare",
+        "Steer"
+      ],
+      "b": [
+        "Read",
+        "Office",
+        "§Letters",
+        "Reasoning"
+      ],
+      "c": [
+        "Politics",
+        "Connections",
+        "Retinue"
+      ]
+    },
+    "Merchant": {
+      "ladder": [
+        "Banter",
+        "Barter",
+        "Domus",
+        "Gossip",
+        "Language",
+        "Mercantile",
+        "Persuade",
+        "Politics",
+        "Suss",
+        "Wares"
+      ],
+      "a": [
+        "§Commerce",
+        "Connections",
+        "History",
+        "Leadership",
+        "Navigation",
+        "Riding"
+      ],
+      "b": [
+        "Fawn",
+        "Office",
+        "Peerage",
+        "Seafaring",
+        "Survival"
+      ],
+      "c": [
+        "Maths",
+        "Read",
+        "Retinue",
+        "Service"
+      ]
+    },
+    "Academic": {
+      "ladder": [
+        "§Academics",
+        "History",
+        "Investigate",
+        "Language",
+        "Lore",
+        "Maths",
+        "Read",
+        "Reasoning",
+        "Science",
+        "Teach"
+      ],
+      "a": [
+        "Politics",
+        "Office",
+        "§Letters",
+        "Sophistry",
+        "Suss"
+      ],
+      "b": [
+        "Connections",
+        "Leadership",
+        "Medic",
+        "Wares"
+      ],
+      "c": [
+        "Cryptography",
+        "Peerage",
+        "Retinue"
+      ]
+    },
+    "Entertainer": {
+      "ladder": [
+        "Artist",
+        "Banter",
+        "Disguise",
+        "Gossip",
+        "Language",
+        "Perform",
+        "Persuade",
+        "Pidgin",
+        "Prestidigitation",
+        "Suss"
+      ],
+      "a": [
+        "Connections",
+        "Read",
+        "Reasoning",
+        "Wares",
+        "§Artistry"
+      ],
+      "b": [
+        "Leadership",
+        "Lore",
+        "Office",
+        "Politics",
+        "Teach"
+      ],
+      "c": [
+        "Peerage",
+        "Retinue",
+        "Sophistry"
+      ]
+    },
+    "Service": {
+      "ladder": [
+        "Banter",
+        "Barter",
+        "Craft",
+        "Domus",
+        "Husbandry",
+        "Labor",
+        "Office",
+        "Service",
+        "Suss",
+        "Wares"
+      ],
+      "a": [
+        "Connections",
+        "Gossip",
+        "Persuade",
+        "Read",
+        "Reasoning"
+      ],
+      "b": [
+        "Leadership",
+        "Lore",
+        "Politics",
+        "§Letters",
+        "Teach"
+      ],
+      "c": [
+        "Peerage",
+        "Retinue",
+        "Sophistry"
+      ]
+    }
+  }
+}
