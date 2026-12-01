@@ -622,12 +622,19 @@ export function ageSkillpoints(ageYears: number | null) {
   return Math.min(40, 24 + Math.floor((age - 24) / 4));
 }
 
+// Table costs describe the Disability, not an automatic creation award.
+export function normalDisabilityCompensation(selection: SourcedSelection, data: StaticData) {
+  const record = data.disabilities.find(entry => entry.catalogId === selection.id || entry.catalogId === selection.catalogId || canonicalTraitKey(entry.disability) === canonicalTraitKey(selection.name));
+  const definition = traitDefinitionForSelection(selection, data);
+  const im = record ? Math.abs(Number(record.cost)) : definition?.isDisability
+    ? Math.abs(parseIM(definition.interimTime)) || 10 : 0;
+  return (Number.isFinite(im) ? im : 0) * Math.max(1, selection.level ?? 1);
+}
+
 export function disabilityBonusSkillpoints(draft: CharacterDraft, data: StaticData) {
-  return draft.background.disabilities.reduce((sum, selection) => {
-    const record = data.disabilities.find((entry) => entry.catalogId === selection.id);
-    if (!record) return sum;
-    return sum + Math.abs(Number(record.cost) || 0) * Math.max(1, selection.level ?? 1);
-  }, 0);
+  return draft.background.disabilities
+    .filter(selection => selection.tradeOffApproved === true && selection.source === 'player')
+    .reduce((sum, selection) => sum + normalDisabilityCompensation(selection, data), 0);
 }
 
 export type SkillSourceStrength = 'ordinary' | 'background' | 'professional' | 'signature';
@@ -1055,6 +1062,8 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
       return { status: 'warning', messages: [`Skillpoint spending exceeds the available creation pool by ${Math.abs(budget.remaining)}.`] };
     }
     const messages: string[] = [];
+    const tradeOffs = draft.background.disabilities.filter(selection => selection.tradeOffApproved === true && selection.source === 'player');
+    if (tradeOffs.length > 2) messages.push('More than two compensated Trade-off Disabilities require GM review.');
     const inaccessibleGroups = draft.proficiencies.additionalSkills.filter((selection) => {
       const definition = traitDefinitionForSelection(selection, data);
       return definition && isInterdisciplinaryDefinition(definition) && !canAcquireAdditionalTrait(definition, draft, data);

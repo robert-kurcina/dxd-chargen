@@ -1055,7 +1055,13 @@ function DisabilitiesStep({ data, draft, setDraft }: Omit<BackgroundStepProps, '
           None
         </Button>
       </div>
-      {draft.background.disabilities.length > 0 && <div className="flex flex-wrap gap-2">{draft.background.disabilities.map((item) => <Badge key={item.id} variant="secondary">{item.name}</Badge>)}</div>}
+      {draft.background.disabilities.length > 0 && <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">Only voluntary Trade-off Disabilities negotiated with the GM add Skillpoints. Age-required, granted, and imported Disabilities are not automatically compensated.</p>
+        {draft.background.disabilities.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+          <Badge variant="secondary">{item.name}</Badge>
+          {item.source === 'player' && <label className="flex items-center gap-2 text-sm"><Checkbox checked={item.tradeOffApproved === true} onCheckedChange={checked => setDraft(current => ({ ...current, background: { ...current.background, disabilities: current.background.disabilities.map(entry => entry.id === item.id ? { ...entry, tradeOffApproved: checked === true } : entry) } }))} /> GM-approved Trade-off</label>}
+        </div>)}
+      </div>}
       <div className="grid gap-2 sm:grid-cols-2">
         {filtered.map((item) => (
           <label key={item.catalogId} className="flex cursor-pointer gap-3 rounded-lg border p-3 hover:bg-muted/50">

@@ -26,6 +26,8 @@ export type SourcedSelection = {
   level?: number;
   /** Explicit purchased increments; absent on legacy purchase rows. */
   purchaseMode?: 'increment';
+  /** Explicit player confirmation of GM-negotiated normal Trade-off Disability compensation. */
+  tradeOffApproved?: boolean;
   /** Number of identical selections when legacy/imported data records a stack. */
   quantity?: number;
   /** Presentation-only instance text for Magic Items, Tomes, Codexes, Scrolls, Jewelry, Gemstones, and designated physical variants. */
