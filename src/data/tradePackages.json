@@ -3637,6 +3637,26 @@
             "stars": 0
           }
         ]
+      },
+      {
+        "name": "Lockhunter",
+        "adjustments": {
+          "CCA": 0,
+          "RCA": 0,
+          "REF": 0,
+          "INT": 0,
+          "KNO": 0,
+          "PRE": 0,
+          "POW": 0,
+          "STR": 0,
+          "FOR": 0,
+          "MOV": 0,
+          "ZED": 0,
+          "stature": 0,
+          "build": 0,
+          "bodypoints": 0
+        },
+        "grants": []
       }
     ],
     "source": "sarna-len.characters(2).xlsx"
