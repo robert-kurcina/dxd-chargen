@@ -260,6 +260,11 @@ for (const group of interdisciplinarySkills.groups) {
 const legacyInterdisciplinary = traits.filter((item) => item.keywords.includes('Interdisciplinary') && /§(?:Warfare|Studies|Teachings)\b/.test(item.trait));
 if (legacyInterdisciplinary.length) throw new Error(`Legacy Interdisciplinary Trait names remain: ${legacyInterdisciplinary.map((item) => item.trait).join(', ')}`);
 
+const wizardPackage = tradePackages.find((pkg) => pkg.trade === 'Wizard');
+const lockhunter = wizardPackage?.specializations.find((item) => item.name === 'Lockhunter');
+if (!professionByTrade.get('Wizard')?.specializations.includes('Lockhunter') || !lockhunter) throw new Error('Lockhunter must be selectable in both Wizard catalogues.');
+if (Object.values(lockhunter.adjustments).some((value) => value !== 0) || lockhunter.grants.length !== 0) throw new Error('Lockhunter uses the Wizard baseline pending explicit approval of numerical professional Talent grants.');
+
 const merchantPackage = tradePackages.find((pkg) => pkg.trade === 'Merchant');
 const merchantProfession = professionByTrade.get('Merchant');
 if (!merchantPackage) throw new Error('Merchant must be a selectable Trade package.');
