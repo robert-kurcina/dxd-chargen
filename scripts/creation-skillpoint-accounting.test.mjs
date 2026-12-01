@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const {default:data}=await import('../src/data/index.ts');
 const {createEmptyCharacterDraft}=await import('../src/lib/character-draft.ts');
-const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,purchaseSourceLimit,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
+const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,purchaseSourceLimit,disabilityBonusSkillpoints,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
 function fixture(grantLevel,levels){
  const draft=createEmptyCharacterDraft();
  draft.background.ageYears=24;
@@ -78,4 +78,16 @@ test('unresolved required weapon choice cannot claim professional support',()=>{
  draft.proficiencies.granted=[{id:'g',name:'Expert X > Weapon',source:'trade',level:3}];
  const purchase={id:'p',name:'Expert X > Weapon',source:'player',level:1};
  assert.equal(purchaseSourceLimit(purchase,draft,data).strength,'ordinary');
+});
+
+test('Disabilities do not fund creation unless voluntary compensation is confirmed',()=>{
+ const draft=createEmptyCharacterDraft();
+ const entry=data.disabilities.find(d=>d.d66==='36');
+ const item={id:entry.catalogId,name:entry.disability,source:'player',level:2};
+ draft.background.disabilities=[item];
+ assert.equal(disabilityBonusSkillpoints(draft,data),0);
+ draft.background.disabilities=[{...item,tradeOffApproved:true}];
+ assert.equal(disabilityBonusSkillpoints(draft,data),6);
+ draft.background.disabilities=[{...item,source:'heritage',tradeOffApproved:true}];
+ assert.equal(disabilityBonusSkillpoints(draft,data),0);
 });
