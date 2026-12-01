@@ -1,3 +1,4 @@
+import tradeQualification from '@/data/tradeQualification.json';
 import type { StaticData } from '@/data';
 import type {
   CharacterDraft,
@@ -1026,6 +1027,55 @@ export function syncProficiencies(draft: CharacterDraft, data: StaticData): Char
   return syncLanguages(syncPmlGrantedSelections(withDefaultPml, data), data);
 }
 
+// Book IV: the Ladder threshold uses the union of all Career Skills,
+ // while the Mandatory Lists impose independent minimums.
+const TRADE_RANK_REQUIREMENTS = [
+  [0,0,0,0,0,0,0,0],
+  [1,2,0,0,0,0,0,0],
+  [2,2,0,0,0,0,0,0],
+  [3,2,1,2,0,0,0,0],
+  [4,2,2,2,0,0,0,0],
+  [5,2,3,2,1,2,0,0],
+  [6,2,4,2,2,2,0,0],
+  [6,3,5,2,3,2,0,0],
+  [7,3,5,3,4,2,1,2],
+  [8,3,5,4,4,3,2,3],
+  [9,3,5,5,4,4,3,4],
+] as const;
+
+export function tradeRankQualification(draft: CharacterDraft, data: StaticData) {
+  const trade = getTradePackage(draft, data)?.trade;
+  const rank = Math.max(0, Math.min(10, Math.trunc(draft.intrinsics.tradeRank ?? 0)));
+  if (!trade || rank === 0) return null;
+  const lists = tradeQualification.trades[trade as keyof typeof tradeQualification.trades];
+  if (!lists) return { rank, trade, qualified: null, checks: [], messages: [`${trade}: no canonical Career Skills ladder is available; GM review required.`] };
+  const levels = new Map<string, number>();
+  for (const item of compressedCapabilities(draft, data)) {
+    levels.set(canonicalTraitKey(item.name), item.level);
+  }
+  // Languages have a separate creation allocation. Multiple languages
+  // represent a single Career Skill family, not multiple ladder entries.
+  for (const language of draft.proficiencies.languages) {
+    levels.set('language', Math.max(levels.get('language') ?? 0, language.level ?? 1));
+  }
+  const requirements = TRADE_RANK_REQUIREMENTS[rank];
+  const sets = [
+    [...lists.ladder, ...lists.a, ...lists.b, ...lists.c],
+    lists.a, lists.b, lists.c,
+  ];
+  const labels = ['Career Skills', 'List A', 'List B', 'List C'];
+  const checks = sets.map((names, index) => {
+    const required = requirements[index * 2];
+    const minimum = requirements[index * 2 + 1];
+    const unique = [...new Set(names.map(canonicalTraitKey))];
+    const matched = unique.filter(name => (levels.get(name) ?? 0) >= minimum).length;
+    return { label: labels[index], required, minimum, matched };
+  }).filter(check => check.required > 0);
+  const messages = checks.filter(check => check.matched < check.required).map(check =>
+    `${trade} Rank ${rank}: ${check.label} requires ${check.required} Skills at level ${check.minimum}+; currently ${check.matched}.`);
+  return { rank, trade, qualified: messages.length === 0, checks, messages };
+}
+
 export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, data: StaticData): StepAssessment {
   if (stepValue === 'proficiencies-pml') {
     if (draft.proficiencies.pml == null) return { status: 'incomplete', messages: ['Assign starting PML. Standard PCs begin at PML 1.'] };
@@ -1062,6 +1112,8 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
       return { status: 'warning', messages: [`Skillpoint spending exceeds the available creation pool by ${Math.abs(budget.remaining)}.`] };
     }
     const messages: string[] = [];
+    const qualification = tradeRankQualification(draft, data);
+    if (qualification) messages.push(...qualification.messages);
     const tradeOffs = draft.background.disabilities.filter(selection => selection.tradeOffApproved === true && selection.source === 'player');
     if (tradeOffs.length > 2) messages.push('More than two compensated Trade-off Disabilities require GM review.');
     const inaccessibleGroups = draft.proficiencies.additionalSkills.filter((selection) => {
