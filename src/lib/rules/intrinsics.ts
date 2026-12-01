@@ -430,10 +430,8 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
       const tradeRank = Math.max(0, draft.intrinsics.tradeRank ?? 0);
       const professionalRank = Math.max(ageRank, tradeRank);
       items.forEach((grant, index) => {
-        const maturityRank = Number.isFinite(grant.maturityRank) ? Math.max(0, Number(grant.maturityRank)) : null;
-        const remainingStars = maturityRank == null
-          ? Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - professionalRank)
-          : Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - (professionalRank - maturityRank));
+        const maturityRank = Number.isFinite(grant.maturityRank) ? Math.max(0, Number(grant.maturityRank)) : 0;
+        const remainingStars = Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - (professionalRank - maturityRank));
         const level = grant.level - remainingStars;
         if (level < 1) return;
         grants.push({
@@ -441,7 +439,7 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
           catalogId: traitCatalogIdForName(grant.trait, data),
           name: grant.trait,
           source: 'trade',
-          sourceDetail: `${detail}${maturityRank == null ? '' : `; maturity rank ${maturityRank}`}`,
+          sourceDetail: `${detail}; maturity rank ${maturityRank}`,
           level,
           specialization: grant.specialization ?? undefined,
         });
