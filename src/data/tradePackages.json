@@ -3192,7 +3192,7 @@
       },
       {
         "trait": "Expert X > Weapon",
-        "specialization": "Any Melee Weapon",
+        "specialization": null,
         "level": 4,
         "stars": 0,
         "maturityRank": 0
