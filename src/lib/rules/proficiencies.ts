@@ -648,9 +648,9 @@ const SOURCE_LIMIT_BASE: Record<SkillSourceStrength, number> = {
 };
 const SOURCE_RANK: Record<SkillSourceStrength, number> = { ordinary: 0, background: 1, professional: 2, signature: 3 };
 
-export function strongestSourceForTrait(traitName: string, draft: CharacterDraft) {
+export function strongestSourceForTrait(traitName: string, draft: CharacterDraft, eligibleSource: (selection: SourcedSelection) => boolean = () => true) {
   const base = canonicalTraitKey(traitName);
-  const matching = draft.proficiencies.granted.filter((selection) => canonicalTraitKey(selection.name) === base);
+  const matching = draft.proficiencies.granted.filter((selection) => canonicalTraitKey(selection.name) === base && eligibleSource(selection));
   let strength: SkillSourceStrength = 'ordinary';
   for (const selection of matching) {
     const candidate = sourceStrength(selection);
@@ -659,14 +659,14 @@ export function strongestSourceForTrait(traitName: string, draft: CharacterDraft
   return { strength, matching };
 }
 
-export function startingSkillLimit(traitName: string, draft: CharacterDraft) {
+export function startingSkillLimit(traitName: string, draft: CharacterDraft, eligibleSource?: (selection: SourcedSelection) => boolean) {
   const intValue = getFinalAttributeValue('INT', draft);
   const knoValue = getFinalAttributeValue('KNO', draft);
   const highestDm = Math.max(
     intValue == null ? 0 : getAttributeDm(intValue),
     knoValue == null ? 0 : getAttributeDm(knoValue),
   );
-  const { strength, matching } = strongestSourceForTrait(traitName, draft);
+  const { strength, matching } = strongestSourceForTrait(traitName, draft, eligibleSource);
   const tradeRelevant = matching.some((selection) => selection.source === 'trade');
   const tradeBonus = tradeRelevant ? Math.floor((draft.intrinsics.tradeRank ?? 0) / 3) : 0;
   return {
@@ -692,9 +692,27 @@ function purchaseLevels(selection: SourcedSelection, draft: CharacterDraft, data
   return { before, after };
 }
 
+// A general Skill improvement uses the strongest valid Skill source. A
+// purchase naming a qualifier/specialty must have evidence for that choice;
+// unrelated or unresolved grants cannot offset its creation surcharge.
+export function purchaseSourceLimit(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  if (interdisciplinaryGroupForName(selection.name, data)) return startingSkillLimit(selection.name, draft);
+  const requirement = specializationRequirement(selection, draft, data);
+  if (!requirement.qualifierRequired && !BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)]?.length) return startingSkillLimit(selection.name, draft);
+  const names = (entry: SourcedSelection) => Object.keys(specializationRanksForSelection(entry, draft, data)).map(name => name.trim().toLowerCase());
+  const requested = names(selection);
+  if (!requested.length && !requirement.qualifierRequired) return startingSkillLimit(selection.name, draft);
+  // Every requested specialty must be supported by the same source; a mixed
+  // purchase can be split into separate rows for independently sourced training.
+  return startingSkillLimit(selection.name, draft, grant => {
+    const supported = names(grant);
+    return requested.length > 0 && requested.every(name => supported.includes(name));
+  });
+}
+
 export function additionalSkillCost(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
   const definition = traitDefinitionForSelection(selection, data);
-  const source = startingSkillLimit(selection.name, draft);
+  const source = purchaseSourceLimit(selection, draft, data);
   const { before, after } = purchaseLevels(selection, draft, data);
   const im = definition ? Math.max(0, parseIM(definition.im)) : 0;
   const base = im * (selection.purchaseMode === 'increment' ? Math.max(0, after - before) : Math.max(1, selection.level ?? 1));
@@ -1024,7 +1042,11 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
       return definition && isInterdisciplinaryDefinition(definition) && !canAcquireAdditionalTrait(definition, draft, data);
     });
     if (inaccessibleGroups.length) messages.push(`${inaccessibleGroups.length} Interdisciplinary Skill group${inaccessibleGroups.length === 1 ? '' : 's'} lack current Heritage, Trade, Profession, Tradition, or explicit package access.`);
-    const tooHigh = compressedCapabilities(draft, data).filter((capability) => capability.isSkill && capability.sources.some(source => source.source === 'player') && capability.level > startingSkillLimit(capability.name, draft).limit);
+    const tooHigh = draft.proficiencies.additionalSkills.filter(selection => {
+      if (!traitDefinitionForSelection(selection, data)?.isSkill) return false;
+      const cost = additionalSkillCost(selection, draft, data);
+      return cost.after > cost.limit;
+    });
     if (tooHigh.length) messages.push(`${tooHigh.length} purchased Skill${tooHigh.length === 1 ? '' : 's'} exceed their current source-based starting limit.`);
     const wasted = draft.proficiencies.additionalSkills.filter(selection => selection.purchaseMode === 'increment' && additionalSkillCost(selection, draft, data).after - additionalSkillCost(selection, draft, data).before < (selection.level ?? 1));
     if (wasted.length) messages.push('Some purchased increments exceed Skill level 10; reduce or remove those purchases.');
