@@ -483,13 +483,19 @@ function combinedSourceLevel(sources: SourcedSelection[]) {
 
 function capabilitySourceLevel(sources: SourcedSelection[], draft: CharacterDraft, data: StaticData) {
   const groups = new Map<string, SourcedSelection[]>();
+  let increments = 0;
   for (const source of sources) {
+    if (source.purchaseMode === 'increment') {
+      increments += Math.max(1, source.level ?? 1);
+      continue;
+    }
     const key = duplicateGrantKey(source, draft, data);
     const entries = groups.get(key) ?? [];
     entries.push(source);
     groups.set(key, entries);
   }
-  return Math.max(...Array.from(groups.values(), combinedSourceLevel));
+  const granted = Math.max(0, ...Array.from(groups.values(), combinedSourceLevel));
+  return Math.min(10, granted + increments);
 }
 
 export type CompressedCapability = { name: string; level: number; isSkill: boolean; specializations: Record<string, number>; sources: SourcedSelection[]; display: string };
@@ -691,7 +697,7 @@ export function additionalSkillCost(selection: SourcedSelection, draft: Characte
   const source = startingSkillLimit(selection.name, draft);
   const { before, after } = purchaseLevels(selection, draft, data);
   const im = definition ? Math.max(0, parseIM(definition.im)) : 0;
-  const base = im * Math.max(1, selection.level ?? 1);
+  const base = im * (selection.purchaseMode === 'increment' ? Math.max(0, after - before) : Math.max(1, selection.level ?? 1));
   const unsupportedSurcharge = (level: number) => {
     if (!definition?.isSkill || (source.strength !== 'ordinary' && level <= source.limit)) return 0;
     return level >= 5 ? 10 : level === 4 ? 5 : 0;
@@ -734,13 +740,15 @@ export function skillpointBudget(draft: CharacterDraft, data: StaticData) {
 export function addAdditionalSkill(draft: CharacterDraft, traitId: string, data: StaticData) {
   const trait = traitDefinitionById(traitId, data);
   if (!trait || trait.isDisability || Math.max(0, parseIM(trait.im)) <= 0 || !canAcquireAdditionalTrait(trait, draft, data)) return draft;
-  const ordinal = draft.proficiencies.additionalSkills.filter((entry) => entry.catalogId === traitId).length + 1;
+  let ordinal = 1;
+  while (draft.proficiencies.additionalSkills.some(entry => entry.id === `additional-${traitId}-${ordinal}`)) ordinal += 1;
   const selection: SourcedSelection = {
     id: `additional-${traitId}-${ordinal}`,
     catalogId: traitId,
     name: trait.trait,
     source: 'player',
     sourceDetail: 'Assign Additional Traits and Skills',
+    ...(trait.isSkill ? { purchaseMode: 'increment' as const } : {}),
     level: 1,
   };
   return {
@@ -1018,6 +1026,8 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
     if (inaccessibleGroups.length) messages.push(`${inaccessibleGroups.length} Interdisciplinary Skill group${inaccessibleGroups.length === 1 ? '' : 's'} lack current Heritage, Trade, Profession, Tradition, or explicit package access.`);
     const tooHigh = compressedCapabilities(draft, data).filter((capability) => capability.isSkill && capability.sources.some(source => source.source === 'player') && capability.level > startingSkillLimit(capability.name, draft).limit);
     if (tooHigh.length) messages.push(`${tooHigh.length} purchased Skill${tooHigh.length === 1 ? '' : 's'} exceed their current source-based starting limit.`);
+    const wasted = draft.proficiencies.additionalSkills.filter(selection => selection.purchaseMode === 'increment' && additionalSkillCost(selection, draft, data).after - additionalSkillCost(selection, draft, data).before < (selection.level ?? 1));
+    if (wasted.length) messages.push('Some purchased increments exceed Skill level 10; reduce or remove those purchases.');
     const advanced = compressedCapabilities(draft, data).filter(capability => capability.isSkill && capability.level >= 6 && capability.sources.some(source => source.source === 'player'));
     for (const capability of advanced) messages.push(`${capability.name} ${capability.level}: starting level 6+ requires GM approval.`);
     for (const selection of unresolvedAdditionalCapabilities(draft, data)) {

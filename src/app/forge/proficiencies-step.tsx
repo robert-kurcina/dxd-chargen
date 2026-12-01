@@ -239,7 +239,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {capabilityAllowsLevels(selection, data) ? <>
                       <Button type="button" size="icon" variant="outline" aria-label={`Decrease ${selection.name} level`} disabled={(selection.level ?? 1) <= 1} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) - 1 }))}><Minus className="h-4 w-4" /></Button>
-                      <div className="min-w-20 text-center text-sm font-medium">Purchase level {selection.level ?? 1}</div>
+                      <div className="min-w-20 text-center text-sm font-medium">{selection.purchaseMode === 'increment' ? 'Levels purchased' : 'Purchase level'} {selection.level ?? 1}</div>
                       <Button type="button" size="icon" variant="outline" aria-label={`Increase ${selection.name} level`} disabled={(selection.level ?? 1) >= 10} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) + 1 }))}><Plus className="h-4 w-4" /></Button>
                     </> : <Badge variant="outline">Fixed capability</Badge>}
                     {broad && <SpecializationControls selection={selection} data={data} draft={draft} onQualifierChange={(value) => setDraft((current) => updateAdditionalSkill(current, selection.id, { specialization: value }))} onChange={(ranks) => setDraft((current) => updateAdditionalSkillSpecializations(current, selection.id, ranks))} />}
@@ -254,7 +254,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
       <section className="space-y-3">
         <div>
           <h3 className="font-semibold">Trait and Skill catalogue</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Search and add a Skill or purchasable Trait, then set its starting level and any available specialization on the added row. Restricted § groups appear only when the current Heritage, Trade, Profession, or explicit package grants access.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Search and add a Skill or purchasable Trait, then set the number of Skill levels purchased and any available specialization on the added row. Existing legacy purchase rows retain their original interpretation. Restricted § groups appear only when the current Heritage, Trade, Profession, or explicit package grants access.</p>
         </div>
         <div className="relative">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
