@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const {default:data}=await import('../src/data/index.ts');
 const {createEmptyCharacterDraft}=await import('../src/lib/character-draft.ts');
-const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep}=await import('../src/lib/rules/proficiencies.ts');
+const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
 function fixture(grantLevel,levels){
  const draft=createEmptyCharacterDraft();
  draft.background.ageYears=24;
@@ -23,4 +23,33 @@ test('ordinary creation retains linear base cost',()=>{
  const draft=fixture(1,[2]);
  draft.proficiencies.granted=[];
  assert.equal(additionalSkillSpent(draft,data),2);
+});
+
+test('explicit purchases add each paid level without duplicate grant bonuses',()=>{
+ const draft=fixture(3,[2]);
+ draft.proficiencies.additionalSkills[0].purchaseMode='increment';
+ const cost=additionalSkillCost(draft.proficiencies.additionalSkills[0],draft,data);
+ assert.equal(cost.before,3);
+ assert.equal(cost.after,5);
+ assert.equal(cost.base,2);
+ assert.equal(cost.surcharge,10);
+ assert.equal(compressedCapabilities(draft,data)[0].level,5);
+});
+test('increments beyond the ceiling are not charged and require review',()=>{
+ const draft=fixture(9,[3]);
+ draft.proficiencies.additionalSkills[0].purchaseMode='increment';
+ const cost=additionalSkillCost(draft.proficiencies.additionalSkills[0],draft,data);
+ assert.equal(cost.after,10);
+ assert.equal(cost.base,1);
+ assert.match(assessProficiencyStep('proficiencies-additional-traits-skills',draft,data).messages.join(' '),/exceed Skill level 10/);
+});
+test('new purchase identifiers remain unique after deletion',()=>{
+ let draft=createEmptyCharacterDraft();
+ const trait=data.traits.find(t=>t.trait==='Barter X');
+ draft=addAdditionalSkill(draft,trait.catalogId,data);
+ draft=addAdditionalSkill(draft,trait.catalogId,data);
+ draft=removeAdditionalSkill(draft,draft.proficiencies.additionalSkills[0].id);
+ draft=addAdditionalSkill(draft,trait.catalogId,data);
+ assert.equal(new Set(draft.proficiencies.additionalSkills.map(s=>s.id)).size,2);
+ assert.ok(draft.proficiencies.additionalSkills.every(s=>s.purchaseMode==='increment'));
 });
