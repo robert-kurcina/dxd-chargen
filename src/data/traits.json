@@ -2786,6 +2786,27 @@
     ]
   },
   {
+    "trait": "v-Infatigible X",
+    "interimTime": "IM 5v",
+    "category": "Virtuosity|Skill",
+    "isDisability": false,
+    "im": 5,
+    "isPsychology": false,
+    "isVirtuosity": true,
+    "isSkill": true,
+    "isGenetic": false,
+    "isAsset": false,
+    "isIntrinsic": false,
+    "Key": "v-Infatigible X",
+    "isDistressing": false,
+    "isAmeliorative": false,
+    "keywords": [
+      "Virtuosity",
+      "Skill",
+      "Existential"
+    ]
+  },
+  {
     "trait": "v-Indomitable X",
     "interimTime": ".",
     "category": "Virtuosity",

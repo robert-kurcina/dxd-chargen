@@ -49,7 +49,7 @@
       },
       {
         "name": "Sleep Limit",
-        "description": "Human: 16 + effective FOR DM hours, bounded 12–20; effective FOR = max(1, FOR − Stress Degrees − Weariness Degrees). Forge shows rested creation values. Non-Human reference: scalar of effective FOR − 5, unless species rules specify otherwise."
+        "description": "Human: 6 + R10 Scalar(X) + FOR DM − Degrees of Stress − Degrees of Weariness hours, where X is v-Infatigible level (0 without the Trait). Forge shows rested creation values. Non-Human reference: scalar of effective FOR − 5, plus R10 Scalar(X) − 10 hours, unless species rules specify otherwise."
       },
       {
         "name": "Manapool",
