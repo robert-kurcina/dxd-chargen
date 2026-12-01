@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const {default:data}=await import('../src/data/index.ts');
 const {createEmptyCharacterDraft}=await import('../src/lib/character-draft.ts');
-const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
+const {additionalSkillCost,additionalSkillSpent,assessProficiencyStep,purchaseSourceLimit,compressedCapabilities,addAdditionalSkill,removeAdditionalSkill}=await import('../src/lib/rules/proficiencies.ts');
 function fixture(grantLevel,levels){
  const draft=createEmptyCharacterDraft();
  draft.background.ageYears=24;
@@ -52,4 +52,30 @@ test('new purchase identifiers remain unique after deletion',()=>{
  draft=addAdditionalSkill(draft,trait.catalogId,data);
  assert.equal(new Set(draft.proficiencies.additionalSkills.map(s=>s.id)).size,2);
  assert.ok(draft.proficiencies.additionalSkills.every(s=>s.purchaseMode==='increment'));
+});
+
+test('professional source offsets apply only to matching weapon training',()=>{
+ const draft=createEmptyCharacterDraft();
+ draft.intrinsics.tradeRank=3;
+ draft.proficiencies.granted=[{id:'g',name:'Expert X > Weapon',source:'trade',level:3,specialization:'Swords'}];
+ const purchase={id:'p',name:'Expert X > Weapon',source:'player',level:1,purchaseMode:'increment',specialization:'Swords'};
+ draft.proficiencies.additionalSkills=[purchase];
+ const supported=additionalSkillCost(purchase,draft,data);
+ assert.equal(supported.after,4);
+ assert.equal(supported.strength,'professional');
+ assert.equal(supported.limit,4);
+ assert.equal(supported.surcharge,0);
+ const unrelated={...purchase,specialization:'Axes'};
+ draft.proficiencies.additionalSkills=[unrelated];
+ const unsupported=additionalSkillCost(unrelated,draft,data);
+ assert.equal(unsupported.after,4);
+ assert.equal(unsupported.strength,'ordinary');
+ assert.equal(unsupported.limit,1);
+ assert.equal(unsupported.surcharge,5);
+});
+test('unresolved required weapon choice cannot claim professional support',()=>{
+ const draft=createEmptyCharacterDraft();
+ draft.proficiencies.granted=[{id:'g',name:'Expert X > Weapon',source:'trade',level:3}];
+ const purchase={id:'p',name:'Expert X > Weapon',source:'player',level:1};
+ assert.equal(purchaseSourceLimit(purchase,draft,data).strength,'ordinary');
 });
