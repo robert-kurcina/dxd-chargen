@@ -344,6 +344,7 @@ function parseTalentList(
   sourceDetail: string,
   data: StaticData,
   effectiveMaturityRank = 0,
+  requiredMaturityRank = 2,
 ): SourcedSelection[] {
   if (!talentText?.trim()) return [];
   return talentText
@@ -352,7 +353,7 @@ function parseTalentList(
     .filter(Boolean)
     .flatMap((text, index) => {
       const parsed = parseTalent(text);
-      const remainingStars = Math.max(0, parsed.asterisks - Math.max(0, effectiveMaturityRank));
+      const remainingStars = Math.max(0, parsed.asterisks - (effectiveMaturityRank - requiredMaturityRank));
       const adjustedLevel = parsed.level - remainingStars;
       if (adjustedLevel < 1) return [];
       return [{
@@ -431,7 +432,7 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
       items.forEach((grant, index) => {
         const maturityRank = Number.isFinite(grant.maturityRank) ? Math.max(0, Number(grant.maturityRank)) : null;
         const remainingStars = maturityRank == null
-          ? 0
+          ? Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - professionalRank)
           : Math.max(0, Math.max(0, Number(grant.stars ?? 0)) - (professionalRank - maturityRank));
         const level = grant.level - remainingStars;
         if (level < 1) return;
