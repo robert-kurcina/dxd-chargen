@@ -4,7 +4,7 @@ const {default:data}=await import('../src/data/index.ts');
 const { createEmptyCharacterDraft }=await import('../src/lib/character-draft.ts');
 const { makeCatalogId }=await import('../src/data/catalog-policy.ts');
 const { syncHeritageGrantedSelections, requiredDisabilityCount }=await import('../src/lib/rules/background.ts');
-const { syncIntrinsics, setAttributeBaseValues, tradeCandidacy, getFinalAttributeValue }=await import('../src/lib/rules/intrinsics.ts');
+const { syncIntrinsics, setAttributeBaseValues, tradeCandidacy, getFinalAttributeValue, setPurchasedAttributeIncrease, getPurchasedAttributeIncrease, totalPurchasedAttributeIncreases, assessIntrinsicStep }=await import('../src/lib/rules/intrinsics.ts');
 const { syncProficiencies, skillpointBudget, compressedCapabilities, tradeRankQualification, additionalSkillCost, addAdditionalSkill, updateAdditionalSkill, specializationRequirement, specializationIssue, grantedTalentLimitIssues, setCoreLanguage, defaultLanguageSuggestion, assessProficiencyStep }=await import('../src/lib/rules/proficiencies.ts');
 
 const normalize = s=>s.split(' > ')[0].replace(/\s+X$/,'').replace(/[\[\]]/g,'').trim().toLowerCase();
@@ -56,14 +56,14 @@ for (const [rank,age,group,available] of [[1,24,'Adult',24],[3,56,'Middle Age',5
  assert.ok(draft.proficiencies.granted.some(g=>g.source==='lineage'));
  const choices=[['Leadership',null],['Tactics',null],['Riding','Horse'],['Read',lang.name],['Warfare','Tactics'],['Athletics',null],['Fight',null],['Navigation',null],['Survival','River'],['Medic','Battlefield'],['Grit',null],['Discipline',null],['Barter',null],['Suss',null]];
  const ledger=[];
- function candidate(name,spec){
+ function candidate(name,spec,oneLevel=false){
   const existing=compressedCapabilities(draft,data).find(g=>normalize(g.name)===name.toLowerCase());
   const trait=data.traits.find(t=>normalize(t.trait)===name.toLowerCase()&&t.isSkill&&!t.isDisability&&Number(t.im)>0);
   if(!trait)return null;
   let next=addAdditionalSkill(draft,trait.catalogId,data);
   if(next===draft)return null;
   let p=next.proficiencies.additionalSkills.at(-1);
-  const delta=Math.max(1,2-(existing?.level??0));
+  const delta=oneLevel?1:Math.max(1,2-(existing?.level??0));
   const req=specializationRequirement({...p,level:delta},next,data);
   const ranks={};
   for(let j=0;j<req.specializationMinimum;j++){const opts=req.specializationOptions.length?req.specializationOptions:['Land'];const name=opts[j%opts.length];ranks[name]=(ranks[name]??0)+1;}
@@ -85,12 +85,42 @@ for (const [rank,age,group,available] of [[1,24,'Adult',24],[3,56,'Middle Age',5
  const qualifiedBudget=skillpointBudget(draft,data);
  const finalQualification=tradeRankQualification(draft,data);
  const qualificationLedger=structuredClone(ledger);
- // Spend remaining points on varied relevant skills with legal source limits.
+ // Reserve a useful part of the allocation for raw Attribute development,
+ // with the same limits as ordinary novice creation.
+ const attributeLedger=[];
+ const attributeTargets=['INT','FOR','KNO','REF','STR','POW','CCA','RCA','PRE'];
+ const targetIncreases=rank===1?1:rank===3?2:4;
+ const attributeAllowance=Math.floor(qualifiedBudget.remaining/2);
+ for(const attribute of attributeTargets){
+  if(totalPurchasedAttributeIncreases(draft)>=targetIncreases)break;
+  const before=getFinalAttributeValue(attribute,draft);
+  if(before==null||before>=13)continue;
+  let next=setPurchasedAttributeIncrease(draft,attribute,getPurchasedAttributeIncrease(attribute,draft)+1);
+  next=syncProficiencies(syncIntrinsics(next,data),data);
+  const budget=skillpointBudget(next,data);
+  if(budget.remaining<0||budget.attributeSpent>attributeAllowance||getFinalAttributeValue(attribute,next)!==before+1||assessIntrinsicStep('intrinsics-attributes',next,data).status!=='complete'||!tradeRankQualification(next,data)?.qualified)continue;
+  attributeLedger.push({attribute,before,after:before+1,cost:budget.attributeSpent-skillpointBudget(draft,data).attributeSpent});
+  draft=next;
+ }
+ // Build breadth first, then deepen useful competencies in repeated passes.
+ // Do not manufacture a repeated qualifier bonus on a row simply to spend SP.
+ const skillChoices=[['Leadership',null],['Athletics',null],['Grit',null],['Discipline',null],['Navigation',null],['Suss',null],['Barter',null],['Fishing',null],['Swim',null],['Banter',null],['Gossip',null],['Reasoning',null],['Brawl',null],['Parry',null],['Martialist',null]];
  for(const [name,spec] of choices){
   const c=candidate(name,spec);
   if(c){draft=c.next;ledger.push(c.entry);}
  }
- const result={rank,age,attributes:Object.fromEntries(draft.intrinsics.attributes.map(a=>[a.name,getFinalAttributeValue(a.name,draft)])),candidacy:tradeCandidacy(draft,data),initial,initialQual,qualifiedBudget,finalQualification,qualificationLedger,finalBudget:skillpointBudget(draft,data),ledger,grants:draft.proficiencies.granted.map(g=>[g.name,g.level,g.source,g.specialization]),capabilities:compressedCapabilities(draft,data).map(g=>g.display),grantIssues:grantedTalentLimitIssues(draft,data),grantAssessment:assessProficiencyStep('proficiencies-granted-skills-traits-talents',draft,data),purchaseAssessment:assessProficiencyStep('proficiencies-additional-traits-skills',draft,data)};
+ while(skillpointBudget(draft,data).remaining>0){
+  let changed=false;
+  for(const [name,spec] of skillChoices){
+   const c=candidate(name,spec,true);
+   if(c&&c.entry.total>0){draft=c.next;ledger.push(c.entry);changed=true;}
+  }
+  if(!changed)break;
+ }
+ assert.ok(skillpointBudget(draft,data).remaining>=0);
+ assert.ok(tradeRankQualification(draft,data)?.qualified);
+ assert.ok(totalPurchasedAttributeIncreases(draft)<=4);
+ const result={rank,age,attributes:Object.fromEntries(draft.intrinsics.attributes.map(a=>[a.name,getFinalAttributeValue(a.name,draft)])),candidacy:tradeCandidacy(draft,data),initial,initialQual,qualifiedBudget,finalQualification,qualificationLedger,attributeLedger,attributeAssessment:assessIntrinsicStep('intrinsics-attributes',draft,data),finalBudget:skillpointBudget(draft,data),ledger,grants:draft.proficiencies.granted.map(g=>[g.name,g.level,g.source,g.specialization]),capabilities:compressedCapabilities(draft,data).map(g=>g.display),grantIssues:grantedTalentLimitIssues(draft,data),grantAssessment:assessProficiencyStep('proficiencies-granted-skills-traits-talents',draft,data),purchaseAssessment:assessProficiencyStep('proficiencies-additional-traits-skills',draft,data)};
  rows.push(result);
  console.log('QUALIFICATION_RESULT '+JSON.stringify(result));
 }
