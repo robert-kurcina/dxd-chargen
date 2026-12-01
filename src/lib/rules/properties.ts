@@ -191,12 +191,12 @@ function scalarNumber(index: number, data: StaticData) {
 export function humanPhysiologicalLimits(
   fort: number,
   data: StaticData,
-  { athletics = 0, swim = 0, stressDegrees = 0, wearinessDegrees = 0 } = {},
+  { athletics = 0, swim = 0, stressDegrees = 0, wearinessDegrees = 0, infatigible = 0 } = {},
 ) {
   const gaspIndex = fort + Math.max(0, athletics, swim) - 12;
   return {
     gaspTurns: Math.max(1, Math.trunc(scalarNumber(gaspIndex, data))),
-    sleepHours: 16 + getAttributeDm(fort) - Math.max(0, stressDegrees) - Math.max(0, wearinessDegrees),
+    sleepHours: 6 + scalarNumber(infatigible, data) + getAttributeDm(fort) - Math.max(0, stressDegrees) - Math.max(0, wearinessDegrees),
   };
 }
 
@@ -292,6 +292,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
   const favorDice = Math.max(0, pml + deity);
   const maxAdvantage = Math.max(1, 1 + Math.trunc((pml - 1) / 3));
+  const infatigible = effectiveTraitLevel(draft, 'v-Infatigible');
   const swim = effectiveTraitLevel(draft, 'Swim');
   const aquatic = effectiveTraitLevel(draft, 'Aquatic');
   // The Forge has no live Concern clock. These are rested creation values.
@@ -300,10 +301,11 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     ? humanPhysiologicalLimits(attr('FOR'), data, {
         athletics: breathHoldingTraining(draft, 'Athletics'),
         swim: breathHoldingTraining(draft, 'Swim'),
+        infatigible,
       })
     : {
         gaspTurns: Math.max(1, Math.trunc(scalarNumber(attr('FOR') + athletics + Math.max(swim, aquatic) - 10, data))),
-        sleepHours: scalarNumber(attr('FOR') - 5, data),
+        sleepHours: scalarNumber(attr('FOR') - 5, data) + scalarNumber(infatigible, data) - 10,
       };
   // The saved keys and displayed values are expressed in actual turns/hours.
   const { gaspTurns, sleepHours } = limits;
