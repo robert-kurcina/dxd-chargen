@@ -676,6 +676,25 @@ export function startingSkillLimit(traitName: string, draft: CharacterDraft, eli
   };
 }
 
+// Book III: a duplicate which pushes a Skill beyond its source limit
+// requires GM adjudication. Preserve the explicit package grants and do not
+// invent a reduction, charge, or approval.
+export function grantedTalentLimitIssues(draft: CharacterDraft, data: StaticData) {
+  return combinedGrantedTraits(draft, data).flatMap(group => {
+    if (group.sources.length < 2 || !group.sources.some(source => {
+      const definition = traitDefinitionForSelection(source, data);
+      return definition?.isSkill && !definition.isVirtuosity && !definition.isDisability;
+    })) return [];
+    const highestGrant = Math.max(...group.sources.map(source => source.level ?? 1));
+    const ids = new Set(group.sources.map(source => source.id));
+    const source = startingSkillLimit(group.sources[0].name, draft, entry => ids.has(entry.id));
+    if (group.level <= highestGrant || group.level <= source.limit) return [];
+    return [{ key: group.key, name: group.name, specialization: group.specialization,
+      level: group.level, highestGrant, limit: source.limit,
+      message: `${group.name}${group.specialization ? ' > ' + group.specialization : ''}: combined Talent level ${group.level} exceeds source limit ${source.limit}. GM review: reduce the final level, authorize additional Skillpoint expenditure, or establish a stronger source.` }];
+  });
+}
+
 // Price the existing purchase row at its linear cost, but evaluate the
 // creation surcharge against the resulting capability, not the row alone.
 // Charge a higher-level surcharge only once for each newly reached threshold.
@@ -1023,10 +1042,9 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
       return { status: 'incomplete', messages: [`Choose ${required - chosen} remaining PML Virtuosity trait${required - chosen === 1 ? '' : 's'}.`] };
     }
     const unresolvedSelections = unresolvedBroadGrants(draft, data);
-    if (unresolvedSelections.length > 0) {
-      const messages = unresolvedSelections.map((selection) => `${selection.name.split(' > ')[0].replace(/\s+X$/, '')}: ${specializationIssue(selection, draft, data)}`);
-      return { status: 'warning', messages };
-    }
+    const messages = unresolvedSelections.map((selection) => `${selection.name.split(' > ')[0].replace(/\s+X$/, '')}: ${specializationIssue(selection, draft, data)}`);
+    messages.push(...grantedTalentLimitIssues(draft, data).map(issue => issue.message));
+    if (messages.length) return { status: 'warning', messages };
     return { status: 'complete', messages: [] };
   }
 
