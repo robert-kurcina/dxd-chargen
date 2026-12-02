@@ -386,7 +386,9 @@ export function calculateCharacterSheet(source, decals = []) {
     set("IndexRun", run);
     set("ScalarRun", getScalarValue(run));
     set("ScalarMphRun", getScalarValue(run - 12));
-    set("ScalarAgility", Math.floor(numberValue(getScalarValue(walk)) / 10));
+    const agilityIndex = movement - 16;
+    const agilityDecade = Math.floor(agilityIndex / 10);
+    set("ScalarAgility", Number((SCALAR_UC[agilityIndex - 10 * agilityDecade] * 10 ** (agilityDecade + 1)).toPrecision(12)));
     const jumpUp = Math.max(movement - 21, strength - size - 6);
     const jumpBroad = Math.floor(jumpUp + stature / 10);
     const jumpDown = Math.max(jumpUp + 3, movement - 12);

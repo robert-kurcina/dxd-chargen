@@ -332,7 +332,8 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     manapool,
     cellburn,
     walk, jog, run, mov, adjMov, directMovAdjustment,
-    agilityFeet: scalarNumber(mov, data) / 10,
+    // Agility uses the canonical R10 progression, including sub-foot distances.
+    agilityFeet: scalarNumber(((mov - 16) % 10 + 10) % 10, data) * 10 ** Math.floor((mov - 16) / 10),
     runMph: scalar(mov - 12, data),
     lob, pitch, hurl,
     lift, shoulder, carry,
