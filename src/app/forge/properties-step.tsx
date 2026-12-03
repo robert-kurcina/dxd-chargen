@@ -99,7 +99,7 @@ function CalculationsStep({ draft, data }: { draft: CharacterDraft; data: Static
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Hitpoints" value={c.hitpoints} note={`10 + REF DM ${dm(c.dms.REF)} + POW DM ${dm(c.dms.POW)} + PRE DM ${dm(c.dms.PRE)} + MOV DM ${dm(c.dms.MOV)} + 3×${draft.proficiencies.pml ?? 1}`} />
           <Metric label="Bodypoints" value={c.bodypoints} note={`SIZ ${c.bodySiz} + body adjustments ${signed(c.bodyAdjustment)}`} />
-          <Metric label="Recovery" value={c.recovery} note={`3 + POW DM ${dm(c.dms.POW)} + FOR DM ${dm(c.dms.FOR)} + SIZ ${c.siz}/5 + PML ${(draft.proficiencies.pml ?? 1)}/3`} />
+          <Metric label="Recovery" value={c.recovery} note={`3 + POW DM ${dm(c.dms.POW)} + FOR DM ${dm(c.dms.FOR)} + SIZ ${c.siz}/5 + PML ${(draft.proficiencies.pml ?? 1)}/3 + Regeneration ${c.regenerationRecoveryBonus}`} />
           <Metric label="Physicality" value={c.physicality} note="higher of STR or SIZ" />
           <Metric label="Endurance" value={c.endurance} note={`base FOR formula; Trait net ${signed(c.traitAdjustments.athletics + c.traitAdjustments.sprint - c.traitAdjustments.affliction - c.traitAdjustments.prissy)}`} />
           <Metric label="Resilience" value={c.resilience} note={`PML + Age + v-Focused ${signed(c.traitAdjustments.focused)}`} />
@@ -148,6 +148,7 @@ function CalculationsStep({ draft, data }: { draft: CharacterDraft; data: Static
         <div className="font-medium">Limits</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-2"><span>Gasp Limit: {c.gaspTurnsScalar} Turns</span><span>Sleep Limit: {c.sleepHoursScalar} Hours</span></div>
         {c.attentiveRegenerationBonus > 0 && <p className="mt-2 text-xs text-muted-foreground">v-Regenerate provides +{c.attentiveRegenerationBonus} Hitpoints while Attentive; this conditional bonus is not folded into base Hitpoints.</p>}
+        {c.regenerationRecoveryBonus > 0 && <p className="mt-1 text-xs text-muted-foreground">Recovery includes the higher available Regeneration bonus (Genetic +{c.geneticRegenerationLevel}, magical +{c.magicalRegenerationLevel}). Use only the applicable Trait for each recovery.</p>}
         {c.robustRecoveryBonus > 0 && <p className="mt-1 text-xs text-muted-foreground">Robust provides +{c.robustRecoveryBonus} Recovery for non-Severe injuries/wounds; the conditional bonus is not folded into base Recovery.</p>}
       </section>
     </div>
