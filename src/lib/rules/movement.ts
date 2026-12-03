@@ -1,6 +1,6 @@
 /**
  * Book III Movement Abilities. Input DMs and offsets are already resolved
- * by the caller; do not apply conditional Sprint to recorded MOV.
+ * by the caller; include the permanent Sprint level in direct MOV adjustments.
  */
 export function calculateGaits(
   stature: number,
