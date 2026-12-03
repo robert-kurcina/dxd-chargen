@@ -64,13 +64,13 @@ function propertyAttributeValue(name: string, draft: CharacterDraft) {
   return getFinalAttributeValue(name, draft);
 }
 
-/** Combine duplicate trait sources as highest level +1 per duplicate, capped at 10. */
+/** Combine duplicate trait sources as highest level +1 per duplicate, capped at 9. */
 export function effectiveTraitLevel(draft: CharacterDraft, traitName: string) {
   const key = normalizeName(traitName);
   const matches = allSelections(draft).filter((selection) => normalizeName(selection.name) === key);
   if (!matches.length) return 0;
   const levels = matches.map((selection) => Math.max(1, selection.level ?? 1)).sort((a, b) => b - a);
-  return Math.min(10, levels[0] + levels.length - 1);
+  return Math.min(9, levels[0] + levels.length - 1);
 }
 
 function scaleRow(value: number, data: StaticData) {
@@ -210,7 +210,7 @@ function breathHoldingTraining(draft: CharacterDraft, traitName: string) {
     ),
   );
   if (!relevant.length) return 0;
-  return Math.min(10, Math.max(...relevant.map(s => Math.max(1, s.level ?? 1))) + relevant.length - 1);
+  return Math.min(9, Math.max(...relevant.map(s => Math.max(1, s.level ?? 1))) + relevant.length - 1);
 }
 
 export function calculateProperties(draft: CharacterDraft, data: StaticData) {
@@ -249,6 +249,10 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const zucked = effectiveTraitLevel(draft, 'Zucked');
   const deity = effectiveTraitLevel(draft, 'Deity');
   const regenerate = effectiveTraitLevel(draft, 'v-Regenerate');
+  const regeneration = effectiveTraitLevel(draft, 'Regeneration');
+  // Reference rate uses the higher applicable bonus, not their sum.
+  // The GM chooses the applicable Trait for a particular recovery.
+  const regenerationRecoveryBonus = Math.max(regeneration, regenerate);
   const robust = effectiveTraitLevel(draft, 'Robust');
 
   const siz = physical.siz;
@@ -281,7 +285,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const downward = Math.max(mov - 12, upward + 3);
 
   const hitpoints = Math.max(1, 10 + dm('REF') + dm('POW') + dm('PRE') + movDm + pml * 3);
-  const recovery = Math.max(1, Math.trunc(3 + dm('POW') + dm('FOR') + siz / 5 + pml / 3));
+  const recovery = Math.max(1, Math.trunc(3 + dm('POW') + dm('FOR') + siz / 5 + pml / 3)) + regenerationRecoveryBonus;
   const ageRank = data.ageGroups.find((row) => row.ageGroup === draft.background.ageGroup)?.rank;
   const femaleConcernBonus = draft.background.geneticallyFemale && Number(ageRank) >= 1 ? 1 : 0;
   const endurance = Math.max(1, Math.trunc(3 + attr('FOR') + pml / 2) + athletics + sprint - affliction - prissy + femaleConcernBonus);
@@ -349,6 +353,9 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     rangeDefendDm: dm('REF'),
     hastyActions: Math.max(0, Math.trunc(dm('REF') / 3)),
     attentiveRegenerationBonus: regenerate > 0 ? pml * regenerate : 0,
+    regenerationRecoveryBonus,
+    geneticRegenerationLevel: regeneration,
+    magicalRegenerationLevel: regenerate,
     robustRecoveryBonus: robust,
     dms: { CCA: dm('CCA'), RCA: dm('RCA'), REF: dm('REF'), INT: dm('INT'), KNO: dm('KNO'), PRE: dm('PRE'), POW: dm('POW'), STR: dm('STR'), FOR: dm('FOR'), SIZ: getAttributeDm(siz), MOV: movDm },
     traitAdjustments: { brawn, thrower, leap, sprint, athletics, focused, affliction, prissy, zucked, deity, regenerate, robust },
