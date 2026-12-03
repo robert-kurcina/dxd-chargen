@@ -166,6 +166,12 @@ export default function CharacterSheet({ characterData }: { characterData: Chara
                   <p>{characterData.background.personality}</p>
                 </div>
               </div>
+              {characterData.background.desires && (
+                <div>
+                  <p className="text-lg text-gray-500 mb-1 text-[18px]">Desires</p>
+                  <p className="text-sm text-[14px] pl-[10px]">{characterData.background.desires}</p>
+                </div>
+              )}
               <div>
                 <p className="text-lg text-gray-500 mb-1 text-[18px]">Notable Features</p>
                 <div className="text-sm text-[14px] pl-[10px]">
