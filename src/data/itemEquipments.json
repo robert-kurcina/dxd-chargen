@@ -1382,6 +1382,66 @@
     "traits": []
   },
   {
+    "name": "Ashbloom × 10",
+    "notes": [
+      "Fictional Substance. Abstract inventory lot; 10 uses, not effective Doses.",
+      "Formulations: Agitant 2, Discomfit 3.",
+      "Volume: 20 cuin (nominal lot storage).",
+      "Category: Supplies."
+    ],
+    "weight": 0.5,
+    "priceGp": 1,
+    "traits": []
+  },
+  {
+    "name": "Blackroot × 10",
+    "notes": [
+      "Fictional Substance. Abstract inventory lot; 10 uses, not effective Doses.",
+      "Formulations: Numb 3, Confusion.",
+      "Volume: 20 cuin (nominal lot storage).",
+      "Category: Supplies."
+    ],
+    "weight": 0.5,
+    "priceGp": 1,
+    "traits": []
+  },
+  {
+    "name": "Dread Lotus × 10",
+    "notes": [
+      "Fictional Substance. Abstract inventory lot; 10 uses, not effective Doses.",
+      "Formulations: Hallucinogenic 3, Agitant.",
+      "Volume: 20 cuin (nominal lot storage).",
+      "Category: Supplies."
+    ],
+    "weight": 0.5,
+    "priceGp": 1,
+    "traits": []
+  },
+  {
+    "name": "Dreamthorn × 10",
+    "notes": [
+      "Fictional Substance. Abstract inventory lot; 10 uses, not effective Doses.",
+      "Formulations: Soporific 5.",
+      "Volume: 20 cuin (nominal lot storage).",
+      "Category: Supplies."
+    ],
+    "weight": 0.5,
+    "priceGp": 1,
+    "traits": []
+  },
+  {
+    "name": "Silverthorn × 10",
+    "notes": [
+      "Fictional Substance. Abstract inventory lot; 10 uses, not effective Doses.",
+      "Formulations: Blind 2, Stun.",
+      "Volume: 20 cuin (nominal lot storage).",
+      "Category: Supplies."
+    ],
+    "weight": 0.5,
+    "priceGp": 1,
+    "traits": []
+  },
+  {
     "name": "Herbs & Spices × 100",
     "notes": [
       "Meals × 100. Using this reduces 1D Stress and 1 Weariness after the conclusion of a meal.",
