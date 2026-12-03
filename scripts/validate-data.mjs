@@ -1,3 +1,4 @@
+import { getSizeForBuild } from "../public/character-creator/physical-scale.mjs";
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -288,6 +289,7 @@ for (let index = 0; index < physicalScale.length; index += 1) {
   if (row.value !== index || !row.height || !Number.isInteger(row.heightInches) || !Number.isFinite(row.weightPounds) || !Number.isFinite(row.siz)) {
     throw new Error(`Invalid physical-scale row ${index}.`);
   }
+  if (getSizeForBuild(index) !== row.siz) throw new Error(`Legacy SIZ lookup differs at Build ${index}.`);
 }
 const physicalHeritageKinds = new Set(['economy', 'society', 'environs', 'culture']);
 for (const rule of heritageCharacteristicAdjustments) {
