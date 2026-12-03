@@ -4,7 +4,7 @@
     "height": "1'6",
     "heightInches": 18,
     "weightPounds": 3,
-    "siz": -6
+    "siz": -5
   },
   {
     "value": 1,
@@ -32,14 +32,14 @@
     "height": "1'11",
     "heightInches": 23,
     "weightPounds": 6,
-    "siz": -3
+    "siz": -2
   },
   {
     "value": 5,
     "height": "2'0",
     "heightInches": 24,
     "weightPounds": 7,
-    "siz": -2
+    "siz": -1
   },
   {
     "value": 6,
@@ -81,7 +81,7 @@
     "height": "2'5",
     "heightInches": 29,
     "weightPounds": 11,
-    "siz": 0
+    "siz": 1
   },
   {
     "value": 12,
@@ -102,7 +102,7 @@
     "height": "2'7",
     "heightInches": 31,
     "weightPounds": 14,
-    "siz": 1
+    "siz": 2
   },
   {
     "value": 15,
@@ -221,7 +221,7 @@
     "height": "3'10",
     "heightInches": 46,
     "weightPounds": 45,
-    "siz": 6
+    "siz": 7
   },
   {
     "value": 32,
@@ -242,7 +242,7 @@
     "height": "4'1",
     "heightInches": 49,
     "weightPounds": 55,
-    "siz": 7
+    "siz": 8
   },
   {
     "value": 35,
@@ -312,7 +312,7 @@
     "height": "5'2",
     "heightInches": 62,
     "weightPounds": 110,
-    "siz": 10
+    "siz": 11
   },
   {
     "value": 45,
@@ -333,7 +333,7 @@
     "height": "5'6",
     "heightInches": 66,
     "weightPounds": 135,
-    "siz": 11
+    "siz": 12
   },
   {
     "value": 48,
@@ -361,7 +361,7 @@
     "height": "6'1",
     "heightInches": 73,
     "weightPounds": 178,
-    "siz": 12
+    "siz": 13
   },
   {
     "value": 52,
@@ -431,7 +431,7 @@
     "height": "7'8",
     "heightInches": 92,
     "weightPounds": 357,
-    "siz": 15
+    "siz": 16
   },
   {
     "value": 62,
@@ -501,7 +501,7 @@
     "height": "9'7",
     "heightInches": 115,
     "weightPounds": 714,
-    "siz": 18
+    "siz": 19
   },
   {
     "value": 72,
@@ -571,7 +571,7 @@
     "height": "12'3",
     "heightInches": 147,
     "weightPounds": 1427,
-    "siz": 21
+    "siz": 22
   },
   {
     "value": 82,
@@ -592,7 +592,7 @@
     "height": "13'1",
     "heightInches": 157,
     "weightPounds": 1757,
-    "siz": 22
+    "siz": 23
   },
   {
     "value": 85,
@@ -641,7 +641,7 @@
     "height": "15'5",
     "heightInches": 185,
     "weightPounds": 2854,
-    "siz": 24
+    "siz": 25
   },
   {
     "value": 92,
@@ -662,7 +662,7 @@
     "height": "16'7",
     "heightInches": 199,
     "weightPounds": 3514,
-    "siz": 25
+    "siz": 26
   },
   {
     "value": 95,
