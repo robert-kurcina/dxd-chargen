@@ -100,6 +100,7 @@ import {
 } from "@/lib/rules/utilities";
 import { generateLockedStep } from "@/lib/rules/preset-generation";
 import { canGenerateStep } from "@/lib/rules/generate-step";
+import { formatDesires } from "@/lib/rules/desires";
 import { cn, formatNumberWithCommas } from "@/lib/utils";
 
 type CreationPhase = StaticData["steps"][number];
@@ -170,6 +171,7 @@ function NotesEditor({
 }) {
   const generated = [
     `Personality: ${draft.background.personality.map((item) => item.name).join(", ") || "—"}`,
+    formatDesires(draft.background.desires) ? `Desires: ${formatDesires(draft.background.desires)}` : "",
     `Blemishes: ${
       draft.background.demographicSelections
         .filter((item) => /blemish/i.test(item.sourceDetail ?? ""))
@@ -1277,6 +1279,8 @@ export default function Worksheet({
                     .map((item) => item.name)
                     .join(", ") || "—"}
                 </dd>
+                <dt className="text-muted-foreground">Desires</dt>
+                <dd>{formatDesires(panelDraft.background.desires) || "—"}</dd>
                 <dt className="text-muted-foreground">Tragedy</dt>
                 <dd>{panelDraft.background.tragedySeedText ?? "—"}</dd>
                 <dt className="text-muted-foreground">Disabilities</dt>
@@ -1536,6 +1540,7 @@ export default function Worksheet({
                 <div>
                   {[
                     `Personality: ${panelDraft.background.personality.map((item) => item.name).join(", ") || "—"}`,
+                    `Desires: ${formatDesires(panelDraft.background.desires) || "—"}`,
                     `Blemishes: ${
                       panelDraft.background.demographicSelections
                         .filter((item) =>
