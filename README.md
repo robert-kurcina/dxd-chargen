@@ -25,7 +25,8 @@ Background currently supports:
 - Personality descriptors;
 - generated/resolved Tragedy Seeds;
 - Disabilities or explicit None;
-- Belief and unrestricted known-Deity selection for Theists.
+- Belief and unrestricted known-Deity selection for Theists;
+- optional Desires (up to two, chosen or 1D with darker/standard/lighter adjustment), editable personal context, and Character Record display; Deity Domains remain independent.
 
 Intrinsics currently supports:
 
