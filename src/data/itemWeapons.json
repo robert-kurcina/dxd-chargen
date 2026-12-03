@@ -1819,7 +1819,6 @@
     "weight": 0,
     "priceGp": 0,
     "traits": [
-      "1H",
       "Stub",
       "Blunt 3",
       "Swift"
@@ -1842,7 +1841,6 @@
     "weight": 0,
     "priceGp": 0,
     "traits": [
-      "1H",
       "Stub",
       "Blunt 2",
       "Swift"
@@ -1865,7 +1863,6 @@
     "weight": 0,
     "priceGp": 0,
     "traits": [
-      "1H",
       "Stub",
       "Swift 2"
     ]

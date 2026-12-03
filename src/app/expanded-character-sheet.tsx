@@ -5,7 +5,7 @@ import type { StaticData } from '@/data';
 import type { CharacterDraft } from '@/lib/character-draft';
 import { projectCharacterSheet, type CharacterSheetData } from '@/lib/character-sheet-projection';
 import { calculateProperties } from '@/lib/rules/properties';
-import { adjustedGearValues, carriedItemWeight, displayInventoryName, displayInventoryQuantity, gearSizeAdjustment, isWornEquipment, resolveWornArmor, type InventoryCategory } from '@/lib/rules/utilities';
+import { adjustedGearValues, formatWeaponDamage, carriedItemWeight, displayInventoryName, displayInventoryQuantity, gearSizeAdjustment, isWornEquipment, resolveWornArmor, type InventoryCategory } from '@/lib/rules/utilities';
 import SuspenseSpinner from '@/components/suspense-spinner';
 import { cn } from '@/lib/utils';
 
@@ -94,9 +94,7 @@ function noteCatalogProperties(notes: string, data: StaticData) {
     if (category === 'weapons') {
       const weapon = definition as typeof definition & { ora?: number; isBracket?: boolean; acc?: number; impact?: number; damageDice?: number; damageOffset?: number; traits?: string[] };
       const ora = weapon.isBracket ? `[${Number(weapon.ora ?? 0)}]` : (Number(weapon.ora ?? 0) === 0 ? '-' : signed(Number(weapon.ora ?? 0)));
-      const dice = Math.max(1, Math.trunc(Number(weapon.damageDice ?? 1) || 1));
-      const offset = Math.trunc(Number(weapon.damageOffset ?? 0) || 0);
-      const damage = `${dice}D${offset > 0 ? `+${offset}` : offset < 0 ? offset : ''}`;
+      const damage = formatWeaponDamage(weapon);
       const traits = (weapon.traits ?? []).length ? ` [${(weapon.traits ?? []).join(', ')}].` : '';
       return [lineIndex, `Catalog: ORa ${ora}  Acc ${signed(Number(weapon.acc ?? 0))}  Impact ${signed(Number(weapon.impact ?? 0))}  Damage ${damage}  ${totals}${traits}`];
     }
@@ -155,9 +153,7 @@ export function buildCharacterSheetPayload(draft: CharacterDraft, sheet: Charact
       const weapon = values as typeof values & { ora?: number; isBracket?: boolean; acc?: number; impact?: number; damageDice?: number; damageOffset?: number; traits?: string[] };
       const signed = (value: number) => value > 0 ? `+${value}` : String(value);
       const ora = weapon.isBracket ? `[${Number(weapon.ora ?? 0)}]` : (Number(weapon.ora ?? 0) === 0 ? '-' : signed(Number(weapon.ora ?? 0)));
-      const dice = Math.max(1, Math.trunc(Number(weapon.damageDice ?? 1) || 1));
-      const offset = Math.trunc(Number(weapon.damageOffset ?? 0) || 0);
-      const damage = `${dice}D${offset > 0 ? `+${offset}` : offset < 0 ? offset : ''}`;
+      const damage = formatWeaponDamage(weapon);
       const traits = (weapon.traits ?? []).length ? `[${(weapon.traits ?? []).join(', ')}].` : '';
       return `ORa ${ora}  Acc ${signed(Number(weapon.acc ?? 0))}  Impact ${signed(Number(weapon.impact ?? 0))}  Damage ${damage}  ${weightText}  ${priceText}${traits ? `\n${traits}` : ''}`;
     }

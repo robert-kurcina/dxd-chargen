@@ -415,6 +415,14 @@ type GearSizedItem = {
   tca?: number;
 };
 
+/** Catalog Dmg is additive to 2 Base dice; brackets indicate no ordinary STR DM. */
+export function formatWeaponDamage(item: Pick<GearSizedItem, 'damageDice' | 'damageOffset' | 'isBracket'>): string {
+  const dice = Math.max(1, Math.trunc(Number(item.damageDice ?? 1) || 1));
+  const offset = Math.trunc(Number(item.damageOffset ?? 0) || 0);
+  const rating = `${dice}D${offset > 0 ? `+${offset}` : offset < 0 ? offset : ''}`;
+  return item.isBracket ? `[${rating}]` : rating;
+}
+
 /** Clothing and fitted harness-like gear scale with the wearer for mass, like Armor. */
 export function isWornEquipment(item: Pick<GearSizedItem, 'name' | 'notes'>) {
   const notes = item.notes?.join(' ') ?? '';
