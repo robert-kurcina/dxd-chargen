@@ -1,4 +1,5 @@
 import type { StaticData } from '@/data';
+import { formatDesires } from './desires';
 import type { CharacterDraft, SourcedSelection } from '@/lib/character-draft';
 import { allowedEnvironNames, selectedSettlementDisplayName } from '@/lib/settlement-context';
 
@@ -19,6 +20,7 @@ const BACKGROUND_STEPS = new Set([
   'background-tragedy-seed',
   'background-disabilities',
   'background-belief-worship',
+  'background-desires',
 ]);
 
 
@@ -151,6 +153,9 @@ export function assessBackgroundStep(
       if (required > 0 && !draft.background.disabilitiesReviewed) return { status: 'incomplete', messages: ['Review the generated/selected Disabilities and confirm this step.'] };
       return { status: 'complete', messages: [`${selected} Disad${selected === 1 ? '' : 's'} selected; ${required} required by Age Group.`] };
     }
+
+    case 'background-desires':
+      return { status: 'complete', messages: [formatDesires(draft.background.desires) || 'Optional — no Desires assigned.'] };
 
     case 'background-belief-worship': {
       if (!draft.background.beliefId) {
