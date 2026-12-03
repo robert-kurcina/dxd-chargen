@@ -345,7 +345,7 @@ function dynamicOptionsForLabel(label: string, selection: SourcedSelection, draf
   if (key === 'deity') return data.deities.map((entry) => entry.deity).sort();
   if (key === 'language') return data.languages.filter((entry) => !entry.retired).map((entry) => entry.name).sort();
   if (key === 'environ') return data.heritagePackages.filter((entry) => entry.kind === 'environs').map((entry) => entry.name).sort();
-  if (key === 'substance') return ['Ashbloom', 'Blackroot', 'Dread Lotus', 'Dreamthorn', 'Silverthorn'];
+  if (key === 'substance') return data.itemEquipments.filter(item => item.notes.some(note => note.startsWith('Formulations: '))).map(item => item.name.replace(/\s+×\s+\d+$/, '')).sort();
   if (key === 'trade') return data.tradePackages.map((entry) => entry.trade).sort();
   if (key === 'species' || key === 'species type') return data.species.flatMap((family) => family.groups.map((group) => group.name)).sort();
   if (key === 'form') return BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)] ?? BROAD_SPECIALIZATIONS.perform;
