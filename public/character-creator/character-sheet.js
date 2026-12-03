@@ -5,6 +5,8 @@
  * object. This module keeps the rules pure so a browser UI, tests, or an
  * exporter can consume them without a TTS runtime.
  */
+import { getSizeForBuild } from "./physical-scale.mjs";
+
 export const HISTORY_NOTE_KEYWORDS = [
     "Allies", "Tragedy", "Equipment", "Weapons", "Armor", "Magic Items",
     "Skills", "Spells", "Languages", "Traits",
@@ -336,11 +338,11 @@ export function calculateCharacterSheet(source, decals = []) {
         : countLevelStars(decals);
     set("PML", pml, `PML is ${pml}`);
     set("CharacterLevel", pml, `PML is ${pml}`);
-    const computedSize = Math.floor(0.51 + (10 / 3) * (get("Build") - 10));
+    const computedSize = getSizeForBuild(get("Build"));
     values.SIZ = source.SIZ === null || source.SIZ === undefined || source.SIZ === ""
         ? computedSize
         : source.SIZ;
-    display.SIZ = { value: computedSize };
+    display.SIZ = { value: get("SIZ") };
     const attributes = ["CCA", "RCA", "REF", "INT", "KNO", "PRE", "POW", "STR", "FOR", "MOV", "SIZ", "ZED"];
     attributes.forEach((attribute) => set(`${attribute}DM`, getDMByValue(get(attribute), true)));
     const size = get("SIZ");
