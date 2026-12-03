@@ -43,6 +43,11 @@
         "title": "Assign Belief & Worship",
         "value": "background-belief-worship",
         "description": "Choose belief, worship, and deity relationships where applicable."
+      },
+      {
+        "title": "Assign Desires",
+        "value": "background-desires",
+        "description": "Optionally choose or roll up to two personal motivations. Deity Domains may serve in their place or alongside them."
       }
     ]
   },

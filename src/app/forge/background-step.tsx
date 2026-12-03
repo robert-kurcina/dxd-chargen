@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import type { CharacterDraft, SourcedSelection } from '@/lib/character-draft';
+import { DESIRES, desireFromRoll, normalizeDesires, type DesireAdjustment, type DesireName } from '@/lib/rules/desires';
 import { withCharacterRandom } from '@/lib/rules/preset-generation';
 import { parseTragedyTemplate, resolveTragedySeed } from '@/lib/character-logic';
 import { allowedEnvironNames, localeForRegion, selectedSettlementOption, settlementOptionsForRegion } from '@/lib/settlement-context';
@@ -1152,6 +1153,70 @@ function BeliefStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepVa
   );
 }
 
+function DesiresStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepValue'>) {
+  const selected = normalizeDesires(draft.background.desires);
+  const deity = data.deities.find(item => item.catalogId === draft.background.deityId);
+  const add = (name: DesireName) => setDraft(current => {
+    const desires = normalizeDesires(current.background.desires);
+    if (desires.length >= 2 || !DESIRES.some(entry => entry.name === name)) return current;
+    return { ...current, background: { ...current.background, desires: [...desires, { name, context: '' }] } };
+  });
+  const roll = (adjustment: DesireAdjustment) => setDraft(current => withCharacterRandom(current, data, (candidate, random) => {
+    const desires = normalizeDesires(candidate.background.desires);
+    if (desires.length >= 2) return candidate;
+    const name = desireFromRoll(1 + Math.floor(random() * 6), adjustment);
+    return { ...candidate, background: { ...candidate.background, desires: [...desires, { name, context: '' }] } };
+  }, true));
+  const edit = (index: number, context: string) => setDraft(current => ({
+    ...current,
+    background: { ...current.background, desires: normalizeDesires(current.background.desires).map((entry, i) => i === index ? { ...entry, context } : entry) },
+  }));
+  const remove = (index: number) => setDraft(current => ({
+    ...current,
+    background: { ...current.background, desires: normalizeDesires(current.background.desires).filter((_, i) => i !== index) },
+  }));
+  const locked = draft.creation?.locks?.includes('background.desires') ?? false;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Desires are optional Character Hooks &amp; Cues. Choose or roll up to two. Deity Domains may serve in their place or alongside them. They do not change character statistics or grant additional Traits.</p>
+      {deity && <div className="rounded-lg border p-3 text-sm"><span className="font-medium">{deity.deity} — Domains:</span> {deity.domains.join(', ')}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Badge variant="outline">{selected.length}/2 Desires</Badge>
+        <Button type="button" variant="outline" size="sm" disabled={!selected.length} onClick={() => setDraft(current => ({ ...current, background: { ...current.background, desires: [] } }))}>Clear Desires</Button>
+      </div>
+      {selected.map((entry, index) => (
+        <div key={index} className="space-y-2 rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium">{entry.name}</span>
+            <Button type="button" size="sm" variant="ghost" onClick={() => remove(index)}>Remove</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">{DESIRES.find(item => item.name === entry.name)?.description}</p>
+          <Label htmlFor={`desire-context-${index}`}>Personal context (optional)</Label>
+          <Input id={`desire-context-${index}`} value={entry.context} onChange={event => edit(index, event.target.value)} placeholder="What does this character specifically want?" />
+        </div>
+      ))}
+      <div className="space-y-2">
+        <Label>Choose a Desire</Label>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {DESIRES.map(entry => (
+            <Button key={entry.name} type="button" variant="outline" disabled={selected.length >= 2} className="h-auto justify-start whitespace-normal p-3 text-left" onClick={() => add(entry.name)}>
+              <span><span className="block font-medium">{entry.name} · {entry.roll}</span><span className="block text-xs text-muted-foreground">{entry.description}</span></span>
+            </Button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {([{ label: 'Darker (1D − 2)', adjustment: -2 }, { label: 'Standard (1D)', adjustment: 0 }, { label: 'Lighter (1D + 2)', adjustment: 2 }] as const).map(option => (
+            <Button key={option.adjustment} type="button" variant="secondary" disabled={selected.length >= 2 || locked} onClick={() => roll(option.adjustment)}>{option.label}</Button>
+          ))}
+        </div>
+        {locked && <p className="text-xs text-muted-foreground">Desires are locked for random generation. Manual edits remain available.</p>}
+      </div>
+      <p className="text-xs text-muted-foreground">During Spotlight, describe an Action aligned with a recorded Desire for the ordinary Hook &amp; Cue DM +1 where relevant. No separate bonus is added. Leave this step empty if desired.</p>
+    </div>
+  );
+}
+
 export default function BackgroundStep(props: BackgroundStepProps) {
   const common = { data: props.data, draft: props.draft, setDraft: props.setDraft };
 
@@ -1165,6 +1230,7 @@ export default function BackgroundStep(props: BackgroundStepProps) {
     case 'background-tragedy-seed': return <TragedyStep {...common} />;
     case 'background-disabilities': return <DisabilitiesStep {...common} />;
     case 'background-belief-worship': return <BeliefStep {...common} />;
+    case 'background-desires': return <DesiresStep {...common} />;
     default: return null;
   }
 }

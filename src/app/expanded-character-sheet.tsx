@@ -199,7 +199,7 @@ export function buildCharacterSheetPayload(draft: CharacterDraft, sheet: Charact
     Profession: sheet.background.profession.join('\n'),
     Settlement: sheet.background.settlement.join('\n'),
     Religion: sheet.background.religion.join('\n'),
-    Personality: sheet.background.personality,
+    Personality: [sheet.background.personality, sheet.background.desires ? `Desires: ${sheet.background.desires}` : ''].filter(Boolean).join('\n'),
     Features: sheet.background.notableFeatures.join(', '),
     HistoryNotes: [
       `Allies; ${sheet.history.allies}`,

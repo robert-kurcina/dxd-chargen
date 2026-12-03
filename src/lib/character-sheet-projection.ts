@@ -1,4 +1,5 @@
 import type { StaticData } from '@/data';
+import { formatDesires } from '@/lib/rules/desires';
 import type { CharacterDraft, SourcedSelection } from '@/lib/character-draft';
 import { getAttributeDm } from '@/lib/character-logic';
 import {
@@ -33,6 +34,7 @@ export type CharacterSheetData = {
     settlement: string[];
     religion: string[];
     personality: string;
+    desires?: string;
     notableFeatures: string[];
   };
   history: {
@@ -294,6 +296,7 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
       settlement: [region, settlement].filter(Boolean),
       religion,
       personality: draft.background.personality.map((entry) => entry.name).join(', '),
+      desires: formatDesires(draft.background.desires),
       notableFeatures,
     },
     history: {

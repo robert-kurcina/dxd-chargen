@@ -7,6 +7,8 @@
  * choices and recalculate downstream results.
  */
 
+import { normalizeDesires, type DesireSelection } from '@/lib/rules/desires';
+
 export type SelectionSource =
   | 'player'
   | 'species'
@@ -129,6 +131,8 @@ export type CharacterDraft = {
     /** Human-readable social title/honorific paired with the numeric Social Rank. */
     socialRankTitle: string | null;
     personality: SourcedSelection[];
+    /** Optional narrative Hooks; absent on older drafts. */
+    desires?: DesireSelection[];
     tragedySeedId: string | null;
     tragedySeedText: string | null;
     disabilities: SourcedSelection[];
@@ -300,6 +304,7 @@ export function createEmptyCharacterDraft(): CharacterDraft {
       socialRank: null,
       socialRankTitle: null,
       personality: [],
+      desires: [],
       tragedySeedId: null,
       tragedySeedText: null,
       disabilities: [],
@@ -424,7 +429,7 @@ export function migrateCharacterDraft(value: unknown): CharacterDraft {
       characterId: typeof current.characterId === 'string' && current.characterId.trim() ? current.characterId.trim() : null,
       completedSteps: normalizeCompletedStepIds(current.completedSteps),
       warnings: normalizeWarningStepIds(current.warnings),
-      background: { ...current.background, socialRankTitle: current.background.socialRankTitle ?? null },
+      background: { ...current.background, socialRankTitle: current.background.socialRankTitle ?? null, ...(current.background.desires !== undefined ? { desires: normalizeDesires(current.background.desires) } : {}) },
       finances: {
         availableGp: Number.isFinite(current.finances?.availableGp) ? Number(current.finances.availableGp) : null,
         gpSpent: Math.max(0, Number(current.finances?.gpSpent) || 0) + pending,

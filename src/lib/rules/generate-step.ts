@@ -11,6 +11,7 @@ import { allowedEnvironNames, selectedSettlementOption, settlementCatalogId, wei
 import { nextGlobalRandom } from '@/lib/admin-settings';
 
 export function canGenerateStep(stepValue: string, draft: CharacterDraft, data: StaticData) {
+  if (stepValue === 'background-desires') return false; // Dedicated optional, biased D6 controls in the Forge.
   if (stepValue === 'utilities-relationships' || stepValue === 'utilities-starting-gear' || stepValue === 'proficiencies-imported-traits-skills-talents' || stepValue.startsWith('customize-') || stepValue === 'notes-overview' || stepValue === 'notes-portrait') return false;
   if (stepValue === 'utilities-spells') return effectiveTraitLevel(draft, 'v-Magic') > 0;
   if (stepValue === 'background-heritage') return Boolean(draft.background.regionId && draft.background.settlementId);
