@@ -70,11 +70,11 @@
       },
       {
         "name": "Recovery Rate",
-        "description": "The higher of 1 or 3 + POW DM + FOR DM, plus floor(SIZ/5); PML adds floor(PML/3)."
+        "description": "The higher of 1 or 3 + POW DM + FOR DM, plus SIZ/5 and PML/3, dropping fractional remainders. Apply the applicable Regeneration or v-Regenerate bonus once; do not combine them for the same recovery."
       },
       {
         "name": "Movement Ability",
-        "description": "Derived from Stature and adjusted MOV; MOV is the character’s Run movement, with Walk and Jog derived separately."
+        "description": "Walk is Stature/20 + 5; Jog is Walk + 3; Run uses Jog + 3 + adjMOV/2, minimum Jog + 1. Apply established movement offsets and Sprint, maintaining strict gait order. Run is MOV."
       },
       {
         "name": "Throwing Ability",

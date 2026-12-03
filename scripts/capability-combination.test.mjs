@@ -61,3 +61,24 @@ test('professional source can support a duplicate within its limit',()=>{
  const draft=draftWith([{name:'Barter X',level:2,source:'trade'},{name:'Barter X',level:2}]);
  assert.equal(grantedTalentLimitIssues(draft,data).length,0);
 });
+
+test('actual Trait Levels stop at 9 for single and combined grants',()=>{
+ for(const levels of [[10],[9,1],[8,1,1]]) {
+  const draft=draftWith(levels.map(level=>({name:'Barter X',level})));
+  assert.equal(compressedCapabilities(draft,data)[0].level,9);
+  assert.equal(combinedGrantedTraits(draft,data)[0].level,9);
+  assert.equal(draft.proficiencies.granted[0].level,levels[0]);
+ }
+});
+test('purchase editing caps the requested Trait Level without changing unrelated ratings',async()=>{
+ const {updateAdditionalSkill,specializationRequirement}=await import('../src/lib/rules/proficiencies.ts');
+ const draft=draftWith([]);
+ draft.proficiencies.additionalSkills=[{id:'purchase',source:'player',name:'Barter X',level:1,purchaseMode:'increment'}];
+ assert.equal(updateAdditionalSkill(draft,'purchase',{level:12}).proficiencies.additionalSkills[0].level,9);
+ const poison=specializationRequirement({id:'p',source:'player',name:'Poison X > Type',level:1},draft,data);
+ assert.equal(poison.qualifierLabel,'Substance');
+ assert.deepEqual(poison.qualifierOptions,['Ashbloom','Blackroot','Dread Lotus','Dreamthorn','Silverthorn']);
+ assert.ok(!specializationRequirement({id:'s',source:'player',name:'Poisons X > Type',level:1},draft,data).qualifierOptions.includes('Blackroot'));
+ assert.ok(data.traits.some(t=>t.trait==='Regeneration X'&&t.isGenetic&&!t.isVirtuosity));
+ assert.ok(data.itemWeapons.some(w=>w.traits?.includes('Manastore 10')));
+});

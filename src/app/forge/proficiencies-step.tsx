@@ -251,7 +251,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
                     {capabilityAllowsLevels(selection, data) ? <>
                       <Button type="button" size="icon" variant="outline" aria-label={`Decrease ${selection.name} level`} disabled={(selection.level ?? 1) <= 1} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) - 1 }))}><Minus className="h-4 w-4" /></Button>
                       <div className="min-w-20 text-center text-sm font-medium">{selection.purchaseMode === 'increment' ? 'Levels purchased' : 'Purchase level'} {selection.level ?? 1}</div>
-                      <Button type="button" size="icon" variant="outline" aria-label={`Increase ${selection.name} level`} disabled={(selection.level ?? 1) >= 10} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) + 1 }))}><Plus className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="outline" aria-label={`Increase ${selection.name} level`} disabled={(selection.level ?? 1) >= 9} onClick={() => setDraft((current) => updateAdditionalSkill(current, selection.id, { level: (selection.level ?? 1) + 1 }))}><Plus className="h-4 w-4" /></Button>
                     </> : <Badge variant="outline">Fixed capability</Badge>}
                     {broad && <SpecializationControls selection={selection} data={data} draft={draft} onQualifierChange={(value) => setDraft((current) => updateAdditionalSkill(current, selection.id, { specialization: value }))} onChange={(ranks) => setDraft((current) => updateAdditionalSkillSpecializations(current, selection.id, ranks))} />}
                   </div>

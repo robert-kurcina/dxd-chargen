@@ -4614,6 +4614,25 @@
     ]
   },
   {
+    "trait": "Regeneration X",
+    "interimTime": ".",
+    "category": "Genetic",
+    "isDisability": false,
+    "im": 10,
+    "isPsychology": false,
+    "isVirtuosity": false,
+    "isSkill": false,
+    "isGenetic": true,
+    "isAsset": false,
+    "isIntrinsic": false,
+    "Key": "Regeneration X",
+    "isDistressing": false,
+    "isAmeliorative": false,
+    "keywords": [
+      "Genetic"
+    ]
+  },
+  {
     "trait": "v-Regenerate X",
     "interimTime": ".",
     "category": "Virtuosity|Intrinsic|Genetic",

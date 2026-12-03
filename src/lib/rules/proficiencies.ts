@@ -324,6 +324,7 @@ const LOCAL_SPECIALIZATION_RULES: Record<string, {
   perform: { cadence: 3, required: true, qualifierRequired: true, qualifierLabel: 'Form', specializationLabel: 'Performance Specialization', options: ['Assess', 'Sway', 'Target', 'Conclude'] },
   'v-psionics': { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Type', options: ['Agrav', 'Augment', 'Deter', 'Displace', 'Drain', 'Dreambridge', 'Empathy', 'Enhance', 'Embed', 'Façade', 'Godlink', 'Link', 'Manipulate', 'Maze', 'Mindblast', 'Nullify', 'Physics', 'Psiblast', 'Sense', 'Shield', 'Suggest', 'Telepathy', 'Trade', 'Undercode', 'Vim', 'Zero State'] },
   'v-spellshaper': { cadence: 1, required: true, qualifierRequired: false, specializationLabel: 'Recipe' },
+  poison: { qualifierRequired: true, qualifierLabel: 'Substance' },
   sprint: { maximum: 1, required: false, qualifierRequired: false, specializationLabel: 'Type', options: ['Bipedal', 'Quadrupedal'] },
   steer: { maximum: 1, required: false, qualifierRequired: false, specializationLabel: 'Type', options: ['Aeronef', 'Boat', 'Ship', 'Yoked'] },
   strike: { maximum: 1, required: false, qualifierRequired: false, specializationLabel: 'Type', options: ['Melee', 'Thrown', 'Range'] },
@@ -344,6 +345,7 @@ function dynamicOptionsForLabel(label: string, selection: SourcedSelection, draf
   if (key === 'deity') return data.deities.map((entry) => entry.deity).sort();
   if (key === 'language') return data.languages.filter((entry) => !entry.retired).map((entry) => entry.name).sort();
   if (key === 'environ') return data.heritagePackages.filter((entry) => entry.kind === 'environs').map((entry) => entry.name).sort();
+  if (key === 'substance') return data.itemEquipments.filter(item => item.notes.some(note => note.startsWith('Formulations: '))).map(item => item.name.replace(/\s+×\s+\d+$/, '')).sort();
   if (key === 'trade') return data.tradePackages.map((entry) => entry.trade).sort();
   if (key === 'species' || key === 'species type') return data.species.flatMap((family) => family.groups.map((group) => group.name)).sort();
   if (key === 'form') return BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)] ?? BROAD_SPECIALIZATIONS.perform;
@@ -355,7 +357,7 @@ function dynamicOptionsForLabel(label: string, selection: SourcedSelection, draf
 
 export function specializationRequirement(selection: SourcedSelection, draft: CharacterDraft, data: StaticData): SpecializationRequirement {
   const group = interdisciplinaryGroupForName(selection.name, data);
-  const level = Math.max(1, selection.level ?? 1);
+  const level = Math.max(1, Math.min(9, selection.level ?? 1));
   if (group) {
     const qualifierLabel = 'qualifierLabel' in group ? group.qualifierLabel ?? null : null;
     const qualifierRequired = Boolean(qualifierLabel);
@@ -479,7 +481,7 @@ function duplicateGrantKey(selection: SourcedSelection, draft: CharacterDraft, d
 }
 
 function combinedSourceLevel(sources: SourcedSelection[]) {
-  return Math.min(10, Math.max(...sources.map(source => Math.max(1, source.level ?? 1))) + sources.length - 1);
+  return Math.min(9, Math.max(...sources.map(source => Math.max(1, source.level ?? 1))) + sources.length - 1);
 }
 
 function capabilitySourceLevel(sources: SourcedSelection[], draft: CharacterDraft, data: StaticData) {
@@ -496,7 +498,7 @@ function capabilitySourceLevel(sources: SourcedSelection[], draft: CharacterDraf
     groups.set(key, entries);
   }
   const granted = Math.max(0, ...Array.from(groups.values(), combinedSourceLevel));
-  return Math.min(10, granted + increments);
+  return Math.min(9, granted + increments);
 }
 
 export type CompressedCapability = { name: string; level: number; isSkill: boolean; specializations: Record<string, number>; sources: SourcedSelection[]; display: string };
@@ -514,7 +516,7 @@ export function compressedCapabilities(draft: CharacterDraft, data: StaticData):
     const baseName = canonicalGroup ? canonicalGroup.trait.split(' > ')[0].replace(/\s+X$/, '') : key === 'v-zedsurge' ? 'v-Zedsurge' : selectedName;
     const definition = traitDefinitionForSelection(selection, data);
     const ranks = specializationRanksForSelection(selection, draft, data);
-    const level = Math.max(1, selection.level ?? 1);
+    const level = Math.max(1, Math.min(9, selection.level ?? 1));
     const current = groups.get(key);
     if (!current) groups.set(key, { name: baseName, level, isSkill: Boolean(definition?.isSkill), specializations: { ...ranks }, sources: [selection], display: '' });
     else {
@@ -598,7 +600,7 @@ export function combinedGrantedTraits(draft: CharacterDraft, data: StaticData): 
     const specialization = contextualGrantSpecialization(selection, draft, data);
     const key = duplicateGrantKey(selection, draft, data);
     const existing = groups.get(key);
-    const level = Math.max(1, selection.level ?? 1);
+    const level = Math.max(1, Math.min(9, selection.level ?? 1));
     if (!existing) {
       groups.set(key, {
         key,
@@ -680,7 +682,7 @@ export function startingSkillLimit(traitName: string, draft: CharacterDraft, eli
   return {
     strength,
     tradeRelevant,
-    limit: Math.max(1, Math.min(10, SOURCE_LIMIT_BASE[strength] + highestDm + tradeBonus)),
+    limit: Math.max(1, Math.min(9, SOURCE_LIMIT_BASE[strength] + highestDm + tradeBonus)),
   };
 }
 
@@ -812,7 +814,7 @@ export function updateAdditionalSkill(
 ) {
   const additionalSkills = draft.proficiencies.additionalSkills.map((selection) => {
     if (selection.id !== selectionId) return selection;
-    const level = changes.level == null ? selection.level : Math.max(1, Math.min(10, Math.trunc(changes.level)));
+    const level = changes.level == null ? selection.level : Math.max(1, Math.min(9, Math.trunc(changes.level)));
     return { ...selection, ...changes, level };
   });
   return { ...draft, proficiencies: { ...draft.proficiencies, additionalSkills } };
@@ -1128,7 +1130,7 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
     });
     if (tooHigh.length) messages.push(`${tooHigh.length} purchased Skill${tooHigh.length === 1 ? '' : 's'} exceed their current source-based starting limit.`);
     const wasted = draft.proficiencies.additionalSkills.filter(selection => selection.purchaseMode === 'increment' && additionalSkillCost(selection, draft, data).after - additionalSkillCost(selection, draft, data).before < (selection.level ?? 1));
-    if (wasted.length) messages.push('Some purchased increments exceed Skill level 10; reduce or remove those purchases.');
+    if (wasted.length) messages.push('Some purchased increments exceed Skill level 9; reduce or remove those purchases.');
     const advanced = compressedCapabilities(draft, data).filter(capability => capability.isSkill && capability.level >= 6 && capability.sources.some(source => source.source === 'player'));
     for (const capability of advanced) messages.push(`${capability.name} ${capability.level}: starting level 6+ requires GM approval.`);
     for (const selection of unresolvedAdditionalCapabilities(draft, data)) {

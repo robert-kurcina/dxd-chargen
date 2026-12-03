@@ -52,3 +52,27 @@ test('Infatigible is selectable at a PML milestone and updates the derived sheet
  assert.equal(effectiveTraitLevel(removed,'v-Infatigible'),0);
  assert.equal(calculateProperties(removed,data).sleepHours,calculateProperties(before,data).sleepHours);
 });
+
+test('Regeneration and v-Regenerate improve Recovery without stacking',()=>{
+ const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
+ const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
+ const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
+ const matches=s=>/^(?:v-Regenerate|Regeneration)(?: X)?$/i.test(s.name);
+ for(const key of ['granted','additionalSkills']) draft.proficiencies[key]=draft.proficiencies[key].filter(s=>!matches(s));
+ draft.background.disabilities=draft.background.disabilities.filter(s=>!matches(s));
+ const base=calculateProperties(draft,data);
+ const withTraits=(...traits)=>{
+  const next=structuredClone(draft);
+  next.proficiencies.granted.push(...traits.map(([name,level],i)=>({id:'regen-'+i,source:'heritage',name,level})));
+  return next;
+ };
+ const genetic=calculateProperties(withTraits(['Regeneration X',3]),data);
+ const magical=calculateProperties(withTraits(['v-Regenerate X',2]),data);
+ const both=calculateProperties(withTraits(['Regeneration X',3],['v-Regenerate X',2]),data);
+ assert.equal(genetic.recovery,base.recovery+3);
+ assert.equal(magical.recovery,base.recovery+2);
+ assert.equal(both.recovery,base.recovery+3);
+ assert.equal(both.attentiveRegenerationBonus,2*(draft.proficiencies.pml??1));
+ assert.equal(both.hitpoints,base.hitpoints);
+ assert.equal(syncProperties(withTraits(['Regeneration X',3]),data).properties.calculated.Recovery,genetic.recovery);
+});
