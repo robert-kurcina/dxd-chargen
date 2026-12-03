@@ -3,6 +3,7 @@ import { isLegacyImportedCharacter, type CharacterDraft, type SourcedSelection }
 import { getAttributeDm } from '@/lib/character-logic';
 import { getFinalAttributeValue, getLineageName, getSpeciesChoice, getTradePackage, getTradeSpecialization, nonPlayerAdjustmentsForAttribute, strifeParents } from './intrinsics';
 import type { StepAssessment } from './background';
+import { calculateGaits } from './movement';
 
 const PROPERTY_STEPS = new Set(['properties-height-weight', 'properties-calculations']);
 
@@ -252,18 +253,17 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
 
   const siz = physical.siz;
   const adjMov = dm('STR') + dm('REF') - getAttributeDm(siz);
-  const walk = Math.trunc(physical.finalStature / 20 + 5 + adjMov / 4);
-  const jog = walk + 3;
-  const runBase = Math.trunc(jog + 3 + adjMov / 2);
   const importedMov = isLegacyImportedCharacter(draft)
     ? draft.intrinsics.attributes.find((entry) => entry.name === 'MOV')?.base
     : null;
+  const baseGaits = calculateGaits(physical.finalStature, adjMov);
   const directMovAdjustment = importedMov != null
-    ? importedMov - runBase
+    ? importedMov - baseGaits.runBase
     : nonPlayerAdjustmentsForAttribute('MOV', draft, data)
       .reduce((total, adjustment) => total + adjustment.amount, 0);
-  const run = runBase + directMovAdjustment + sprint;
-  const mov = run;
+  // Playable Sophonts use their established Species/lineage offsets.
+  // The Forge has no separate Somaform selector.
+  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment + (importedMov == null ? sprint : 0));
   const movDm = getAttributeDm(mov);
 
   const lob = Math.trunc(attr('STR') - 15 + brawn / 2 + thrower / 2);

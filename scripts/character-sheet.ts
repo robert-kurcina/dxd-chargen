@@ -6,6 +6,8 @@
  * exporter can consume them without a TTS runtime.
  */
 
+import { calculateGaits } from '../src/lib/rules/movement';
+
 export type FieldValue = string | number | null | undefined;
 
 export interface CharacterValues {
@@ -467,14 +469,10 @@ export function calculateCharacterSheet(
   set("IndexPitch", pitch); set("ScalarPitch", getScalarValue(pitch));
   set("IndexHurl", hurl); set("ScalarHurl", getScalarValue(hurl));
 
-  const movementAdjustment = Math.floor(
-    numberValue(getDMByValue(reflex)) / 2 + numberValue(getDMByValue(strength)) / 2
-      - numberValue(getDMByValue(size)) / 2,
-  );
-  const walk = Math.floor(stature / 20) + 5 + Math.floor(movementAdjustment / 2);
-  const jog = walk + 3;
-  const run = jog + 3 + movementAdjustment;
-  const movement = Math.max(walk, jog, run);
+  const adjMov = numberValue(getDMByValue(strength)) + numberValue(getDMByValue(reflex))
+    - numberValue(getDMByValue(size));
+  const sprint = Math.max(0, Math.trunc(numberValue(source.SprintLevel)));
+  const { walk, jog, run, mov: movement } = calculateGaits(stature, adjMov, sprint);
   values.MOV = movement;
   set("MOV", movement, `Can Run about ${getScalarValue(run - 12)} MPH; ${getScalarValue(run)} feet per 10 seconds`);
   set("MOVDM", getDMByValue(movement, true));
