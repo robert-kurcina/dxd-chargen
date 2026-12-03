@@ -128,3 +128,32 @@ test('backup envelope round-trip detaches file identity and rejects invalid form
   assert.deepEqual(envelope, snapshot);
   for (const invalid of [null, {}, { Name: 'Sheet' }, { ...envelope, version: 2 }, { schemaVersion: 12 }, { schemaVersion: 11 }]) assert.throws(() => importCharacter(invalid));
 });
+
+
+test('Optional Desires use the eight-entry scale and preserve narrative context without changing mechanics', async () => {
+  const { DESIRES, desireFromRoll, normalizeDesires } = await import('../src/lib/rules/desires.ts');
+  const { assessBackgroundStep } = await import('../src/lib/rules/background.ts');
+  assert.equal(DESIRES.length, 8);
+  assert.deepEqual([1,2,3,4,5,6].map(die => desireFromRoll(die, -2)), ['Dominion','Dominion','Acquisition','Ambition','Security','Fellowship']);
+  assert.deepEqual([1,2,3,4,5,6].map(die => desireFromRoll(die)), ['Acquisition','Ambition','Security','Fellowship','Duty','Compassion']);
+  assert.deepEqual([1,2,3,4,5,6].map(die => desireFromRoll(die, 2)), ['Security','Fellowship','Duty','Compassion','Sacrifice','Sacrifice']);
+  assert.equal(assessBackgroundStep('background-desires', createEmptyCharacterDraft(), data).status, 'complete');
+  assert.deepEqual(normalizeDesires(undefined), []);
+  assert.deepEqual(normalizeDesires([{name:'Unknown'}, {name:'Duty',context:'keep a promise'}, {name:'Compassion',context:'help a friend'}, {name:'Security'}]), [{name:'Duty',context:'keep a promise'}, {name:'Compassion',context:'help a friend'}]);
+  const preset = mechanicalPresets(data).find(item => item.name === 'Mariner');
+  assert.ok(preset);
+  const draft = generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(), data), data, {presetId:preset.id});
+  const baseline = projectCharacterSheet(draft, data);
+  draft.background.desires = [{name:'Duty',context:'keep a promise'}, {name:'Compassion',context:'help a friend'}];
+  const saved = normalizeCharacterDraftForStorage(draft);
+  const loaded = migrateCharacterDraft(JSON.parse(JSON.stringify(saved)));
+  assert.deepEqual(loaded.background.desires, draft.background.desires);
+  const sheet = projectCharacterSheet(loaded, data);
+  assert.equal(sheet.background.desires, 'Duty — keep a promise; Compassion — help a friend');
+  assert.deepEqual({...sheet, background:{...sheet.background, desires:''}}, baseline);
+  const old = structuredClone(draft);
+  delete old.background.desires;
+  assert.equal(projectCharacterSheet(migrateCharacterDraft(old), data).background.desires, '');
+  const regenerated = generatePreset(loaded, data, {presetId:preset.id});
+  assert.deepEqual(regenerated.background.desires, draft.background.desires);
+});
