@@ -248,7 +248,12 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const geneticLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source === 'species' || selection.source === 'lineage');
   const leapRequiresReview = leap > geneticLeap && geneticLeap > 0;
   const conditionalLeap = geneticLeap === 0 ? Math.floor(leap / 3) : 0;
-  const sprint = effectiveTraitLevel(draft, 'Sprint');
+  const intrinsicSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
+    selection.source === 'species' || selection.source === 'lineage');
+  const skilledSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
+    selection.source !== 'species' && selection.source !== 'lineage');
+  const sprint = intrinsicSprint + skilledSprint;
+  const sprintMovBonus = intrinsicSprint + Math.floor(skilledSprint / 3);
   const athletics = effectiveTraitLevel(draft, 'Athletics');
   const focused = effectiveTraitLevel(draft, 'v-Focused');
   const grit = effectiveTraitLevel(draft, 'Grit');
@@ -280,7 +285,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
       .reduce((total, adjustment) => total + adjustment.amount, 0);
   // Playable Sophonts use their established Species/lineage offsets.
   // The Forge has no separate Somaform selector.
-  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment + (importedMov == null ? sprint : 0));
+  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment + (importedMov == null ? sprintMovBonus : 0));
   const movDm = getAttributeDm(mov);
 
   const lob = Math.trunc(attr('STR') - 15 + brawn / 2 + thrower / 2);
@@ -357,7 +362,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     favorDice,
     manapool,
     cellburn,
-    walk, jog, run, mov, adjMov, directMovAdjustment,
+    walk, jog, run, mov, adjMov, directMovAdjustment, intrinsicSprint, skilledSprint, sprintMovBonus,
     // Agility uses the canonical R10 progression, including sub-foot distances.
     agilityFeet: scalarNumber(((mov - 16) % 10 + 10) % 10, data) * 10 ** Math.floor((mov - 16) / 10),
     runMph: scalar(mov - 12, data),
