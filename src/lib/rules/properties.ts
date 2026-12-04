@@ -295,7 +295,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const resilienceAge = num(data.characteristicModifiers.find((row) => row.Group === draft.background.ageGroup)?.Resilience);
   const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + reserveBonus) + focused + resilienceAge + femaleConcernBonus);
   const resistance = Math.max(1, Math.trunc(3 + (4 * siz) / 3 + reserveBonus) - zucked);
-  const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(siz) - zucked);
+  const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(physical.bodySiz) - zucked);
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
   const favorDice = Math.max(0, pml + deity);
   const maxAdvantage = Math.max(1, 1 + Math.trunc((pml - 1) / 3));

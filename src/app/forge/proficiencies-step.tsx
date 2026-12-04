@@ -31,6 +31,7 @@ import {
   canAcquireAdditionalTrait,
   defaultLanguageSuggestion,
   formatLanguageRecord,
+  isCoincidentHeritageLanguage,
   LANGUAGE_RELEVANCE_MODIFIERS,
   LANGUAGE_MODIFIERS,
   LANGUAGE_REGISTER_MODIFIERS,
@@ -374,7 +375,7 @@ function LanguagesStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, '
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="font-semibold">Free Languages</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Choose one accented regional default language and one accented Heritage language. Detailed starting settlements now supply their local default and historical-language context; legacy Citystates keep their canonical suggestions.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Choose one accented regional default Language and one accented Heritage Language. If both are the same, the default Language represents both sources. Detailed starting settlements now supply their local default and historical-language context; legacy Citystates keep their canonical suggestions.</p>
           </div>
           <Badge variant={spent > available ? 'destructive' : 'secondary'}>Language proficiency {spent}/{available}</Badge>
         </div>
@@ -402,14 +403,14 @@ function LanguagesStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, '
       {draft.proficiencies.languages.length > 0 && (
         <section className="space-y-3">
           <h3 className="font-semibold">Known Languages</h3>
-          <div className="space-y-3">{draft.proficiencies.languages.map((language) => <LanguageCard key={language.id} language={language} data={data} setDraft={setDraft} />)}</div>
+          <div className="space-y-3">{draft.proficiencies.languages.filter(language => !isCoincidentHeritageLanguage(language, draft.proficiencies.languages) || language.improvements > 0 || language.accentRemoved || (language.modifiers?.length ?? 0) > 0).map((language) => <LanguageCard key={language.id} language={language} data={data} setDraft={setDraft} />)}</div>
         </section>
       )}
 
       <section className="space-y-3">
         <div>
           <h3 className="font-semibold">Acquire another Language</h3>
-          <p className="mt-1 text-xs text-muted-foreground">A new accented Language costs 1 Language proficiency point. Its starting level declines with the number already known.</p>
+          <p className="mt-1 text-xs text-muted-foreground">A new accented Language costs 1 Language proficiency point. Its starting level declines with the number of distinct Languages already known.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {data.languages.filter((language) => !language.retired).map((language) => (

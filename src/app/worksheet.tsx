@@ -79,6 +79,7 @@ import {
   compressedCapabilities,
   capabilityDispositionCounts,
   formatLanguageRecord,
+  recordedLanguages,
   skillpointBudget,
 } from "@/lib/rules/proficiencies";
 import {
@@ -602,7 +603,7 @@ export default function Worksheet({
   const compressed = compressedCapabilities(panelDraft, data);
   const compressedSkills = compressed.filter((item) => item.isSkill);
   const compressedTraits = compressed.filter((item) => !item.isSkill);
-  const panelLanguages = [...panelDraft.proficiencies.languages].sort(
+  const panelLanguages = recordedLanguages(panelDraft.proficiencies.languages).sort(
     (left, right) =>
       left.name.localeCompare(right.name, undefined, {
         numeric: true,
