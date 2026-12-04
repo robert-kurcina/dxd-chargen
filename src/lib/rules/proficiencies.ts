@@ -469,8 +469,14 @@ export function updateAdditionalSkillSpecializations(draft: CharacterDraft, sele
 // Distinct Broad Skill choices are not duplicate-level bonuses. Unresolved
 // choices stay separate until assigned. Ordinary duplicates use the maximum
 // plus the number of additional sources, independent of input order.
+function isNativeSprint(selection: SourcedSelection) {
+  return canonicalTraitKey(selection.name) === 'sprint'
+    && (selection.source === 'species' || selection.source === 'lineage');
+}
+
 function duplicateGrantKey(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
   const base = canonicalTraitKey(selection.name);
+  if (isNativeSprint(selection)) return 'sprint::intrinsic';
   if (interdisciplinaryGroupForName(selection.name, data)) return base;
   const requirement = specializationRequirement(selection, draft, data);
   if (!requirement.qualifierRequired && !(BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)]?.length)) return base;
@@ -517,8 +523,9 @@ export function compressedCapabilities(draft: CharacterDraft, data: StaticData):
     const definition = traitDefinitionForSelection(selection, data);
     const ranks = specializationRanksForSelection(selection, draft, data);
     const level = Math.max(1, Math.min(9, selection.level ?? 1));
-    const current = groups.get(key);
-    if (!current) groups.set(key, { name: baseName, level, isSkill: Boolean(definition?.isSkill), specializations: { ...ranks }, sources: [selection], display: '' });
+    const groupKey = isNativeSprint(selection) ? 'sprint::intrinsic' : key;
+    const current = groups.get(groupKey);
+    if (!current) groups.set(groupKey, { name: baseName, level, isSkill: Boolean(definition?.isSkill) && !isNativeSprint(selection), specializations: { ...ranks }, sources: [selection], display: '' });
     else {
       current.sources.push(selection);
       current.level = capabilitySourceLevel(current.sources, draft, data);
@@ -528,7 +535,9 @@ export function compressedCapabilities(draft: CharacterDraft, data: StaticData):
   for (const item of groups.values()) {
     const interdisciplinary = item.sources.some((source) => Boolean(interdisciplinaryGroupForName(source.name, data)));
     const specs = Object.entries(item.specializations).sort(([a],[b]) => a.localeCompare(b)).map(([name, rank]) => interdisciplinary && rank > 1 ? `+${name}` : `${name}${rank > 1 ? ` ${rank}` : ''}`);
-    item.display = `${item.name}${item.level > 1 ? ` ${item.level}` : ''}${specs.length ? ` > { ${specs.join(', ')} }` : ''}`;
+    const sprintKind = canonicalTraitKey(item.name) === 'sprint'
+      ? item.sources.every(isNativeSprint) ? ' (Intrinsic)' : ' (Skill)' : '';
+    item.display = `${item.name}${item.level > 1 ? ` ${item.level}` : ''}${sprintKind}${specs.length ? ` > { ${specs.join(', ')} }` : ''}`;
   }
   return [...groups.values()].sort((a,b) => a.name.localeCompare(b.name));
 }
@@ -691,7 +700,7 @@ export function startingSkillLimit(traitName: string, draft: CharacterDraft, eli
 // invent a reduction, charge, or approval.
 export function grantedTalentLimitIssues(draft: CharacterDraft, data: StaticData) {
   return combinedGrantedTraits(draft, data).flatMap(group => {
-    if (group.sources.length < 2 || !group.sources.some(source => {
+    if (group.sources.every(isNativeSprint) || group.sources.length < 2 || !group.sources.some(source => {
       const definition = traitDefinitionForSelection(source, data);
       return definition?.isSkill && !definition.isVirtuosity && !definition.isDisability;
     })) return [];
@@ -710,7 +719,7 @@ export function grantedTalentLimitIssues(draft: CharacterDraft, data: StaticData
 // Charge a higher-level surcharge only once for each newly reached threshold.
 function purchaseLevels(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
   const key = canonicalTraitKey(selection.name);
-  const matching = (source: SourcedSelection) => canonicalTraitKey(source.name) === key;
+  const matching = (source: SourcedSelection) => canonicalTraitKey(source.name) === key && (key !== 'sprint' || !isNativeSprint(source));
   const prior = draft.proficiencies.granted.filter(matching);
   for (const purchase of draft.proficiencies.additionalSkills) {
     if (purchase.id === selection.id) break;
@@ -725,6 +734,7 @@ function purchaseLevels(selection: SourcedSelection, draft: CharacterDraft, data
 // purchase naming a qualifier/specialty must have evidence for that choice;
 // unrelated or unresolved grants cannot offset its creation surcharge.
 export function purchaseSourceLimit(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  if (canonicalTraitKey(selection.name) === 'sprint') return startingSkillLimit(selection.name, draft, grant => !isNativeSprint(grant));
   if (interdisciplinaryGroupForName(selection.name, data)) return startingSkillLimit(selection.name, draft);
   const requirement = specializationRequirement(selection, draft, data);
   if (!requirement.qualifierRequired && !BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)]?.length) return startingSkillLimit(selection.name, draft);

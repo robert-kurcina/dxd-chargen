@@ -66,9 +66,9 @@ function propertyAttributeValue(name: string, draft: CharacterDraft) {
 }
 
 /** Combine grants as highest level +1 per duplicate; add purchased increments separately. */
-export function effectiveTraitLevel(draft: CharacterDraft, traitName: string) {
+export function effectiveTraitLevel(draft: CharacterDraft, traitName: string, include: (selection: SourcedSelection) => boolean = () => true) {
   const key = normalizeName(traitName);
-  const matches = allSelections(draft).filter((selection) => normalizeName(selection.name) === key && (selection.level ?? 1) > 0);
+  const matches = allSelections(draft).filter((selection) => normalizeName(selection.name) === key && (selection.level ?? 1) > 0 && include(selection));
   const grants = matches.filter(selection => selection.purchaseMode !== 'increment');
   const increments = matches.filter(selection => selection.purchaseMode === 'increment');
   const granted = grants.length ? Math.max(...grants.map(selection => selection.level ?? 1)) + grants.length - 1 : 0;
@@ -243,7 +243,17 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const brawn = physical.brawn;
   const thrower = effectiveTraitLevel(draft, 'Thrower');
   const leap = effectiveTraitLevel(draft, 'Leap');
-  const sprint = effectiveTraitLevel(draft, 'Sprint');
+  // Only documented Species/Lineage grants establish the permanent genetic
+  // bonus. Learned Leap requires a facilitating surface or device in play.
+  const geneticLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source === 'species' || selection.source === 'lineage');
+  const leapRequiresReview = leap > geneticLeap && geneticLeap > 0;
+  const conditionalLeap = geneticLeap === 0 ? Math.floor(leap / 3) : 0;
+  const intrinsicSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
+    selection.source === 'species' || selection.source === 'lineage');
+  const skilledSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
+    selection.source !== 'species' && selection.source !== 'lineage');
+  const sprint = intrinsicSprint + skilledSprint;
+  const sprintMovBonus = intrinsicSprint + Math.floor(skilledSprint / 3);
   const athletics = effectiveTraitLevel(draft, 'Athletics');
   const focused = effectiveTraitLevel(draft, 'v-Focused');
   const grit = effectiveTraitLevel(draft, 'Grit');
@@ -275,7 +285,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
       .reduce((total, adjustment) => total + adjustment.amount, 0);
   // Playable Sophonts use their established Species/lineage offsets.
   // The Forge has no separate Somaform selector.
-  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment + (importedMov == null ? sprint : 0));
+  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment + (importedMov == null ? sprintMovBonus : 0));
   const movDm = getAttributeDm(mov);
 
   const lob = Math.trunc(attr('STR') - 15 + brawn / 2 + thrower / 2);
@@ -292,9 +302,10 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const maxShoulder = baseShoulder + maxEffortBonus;
   const maxCarry = carry + maxEffortBonus;
 
-  const upward = Math.max(attr('STR') - siz - 6, mov - 24) + allometric + leap;
-  const broad = Math.trunc(upward + physical.finalStature / 10);
-  const downward = Math.max(mov - 12, upward + 3);
+  const baseUpward = Math.max(attr('STR') - siz - 6, mov - 24) + allometric;
+  const upward = baseUpward + geneticLeap;
+  const broad = Math.trunc(baseUpward + physical.finalStature / 10) + geneticLeap;
+  const downward = Math.max(mov - 12, baseUpward + 3) + geneticLeap;
 
   // Primary Mutations increase these properties only at completed PML intervals.
   const reserveBonus = Math.floor(pml / 2);
@@ -314,6 +325,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const infatigible = effectiveTraitLevel(draft, 'v-Infatigible');
   const swim = effectiveTraitLevel(draft, 'Swim');
   const aquatic = effectiveTraitLevel(draft, 'Aquatic');
+  const amphibious = effectiveTraitLevel(draft, 'Amphibious');
   // The Forge has no live Concern clock. These are rested creation values.
   // Preserve the non-Human R10 reference pending species calibration.
   const limits = physical.species === 'Human'
@@ -323,7 +335,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
         infatigible,
       })
     : {
-        gaspTurns: Math.max(1, Math.trunc(scalarNumber(attr('FOR') + athletics + Math.max(swim, aquatic) - 10, data))),
+        gaspTurns: Math.max(1, Math.trunc(scalarNumber(attr('FOR') + athletics + Math.max(swim, aquatic, amphibious) - 10, data))),
         sleepHours: scalarNumber(attr('FOR') - 5, data) + scalarNumber(infatigible, data) - 10,
       };
   // The saved keys and displayed values are expressed in actual turns/hours.
@@ -350,7 +362,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     favorDice,
     manapool,
     cellburn,
-    walk, jog, run, mov, adjMov, directMovAdjustment,
+    walk, jog, run, mov, adjMov, directMovAdjustment, intrinsicSprint, skilledSprint, sprintMovBonus,
     // Agility uses the canonical R10 progression, including sub-foot distances.
     agilityFeet: scalarNumber(((mov - 16) % 10 + 10) % 10, data) * 10 ** Math.floor((mov - 16) / 10),
     runMph: scalar(mov - 12, data),
@@ -358,6 +370,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     lift, shoulder, carry,
     maxLift, maxShoulder, maxCarry,
     upward, broad, downward,
+    geneticLeap, conditionalLeap, leapRequiresReview,
     runningUpward: upward + 2,
     runningBroad: broad + 3,
     meleeAttackDm: dm('CCA'),
