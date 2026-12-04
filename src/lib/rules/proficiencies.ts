@@ -870,18 +870,29 @@ function additionalLanguageBaseLevel(draft: CharacterDraft, languagesAlreadyKnow
   return Math.max(1, knoDm + 3 - languagesAlreadyKnown);
 }
 
+// The two free Language selectors also record the character's upbringing.
+// Coincident default and Heritage Languages are one acquired Language.
+export function isCoincidentHeritageLanguage(language: LanguageSelection, languages: LanguageSelection[]) {
+  return language.kind === 'heritage' && languages.some(entry =>
+    entry.kind === 'default' && entry.catalogId === language.catalogId);
+}
+
+export function recordedLanguages(languages: LanguageSelection[]) {
+  return languages.filter(language => !isCoincidentHeritageLanguage(language, languages));
+}
+
 function recalculateLanguages(languages: LanguageSelection[], draft: CharacterDraft) {
   const ordered = [...languages].sort((a, b) => {
     const order = { default: 0, heritage: 1, proficiency: 2 } as const;
     return order[a.kind] - order[b.kind];
   });
-  let known = 0;
+  const known = new Set<string>();
   return ordered.map((language) => {
     let baseLevel = language.baseLevel;
     if (language.kind === 'default') baseLevel = defaultLanguageBaseLevel(draft);
     else if (language.kind === 'heritage') baseLevel = heritageLanguageBaseLevel(draft);
-    else baseLevel = additionalLanguageBaseLevel(draft, known);
-    known += 1;
+    else baseLevel = additionalLanguageBaseLevel(draft, known.size);
+    known.add(language.catalogId);
     return {
       ...language,
       baseLevel,
@@ -902,7 +913,7 @@ function buildLanguageSelection(
     ? defaultLanguageBaseLevel(draft)
     : kind === 'heritage'
       ? heritageLanguageBaseLevel(draft)
-      : additionalLanguageBaseLevel(draft, draft.proficiencies.languages.length);
+      : additionalLanguageBaseLevel(draft, new Set(draft.proficiencies.languages.map(entry => entry.catalogId)).size);
   return {
     id: `language-selection-${kind}-${language.id}`,
     catalogId: language.id,
@@ -1158,6 +1169,12 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
     const spent = languageProficiencySpent(draft);
     if (spent > available) {
       return { status: 'warning', messages: [`Language proficiency spending exceeds available points (${spent}/${available}).`] };
+    }
+    const duplicateHeritageEdits = draft.proficiencies.languages.some(language =>
+      isCoincidentHeritageLanguage(language, draft.proficiencies.languages)
+      && (language.improvements > 0 || language.accentRemoved || (language.modifiers?.length ?? 0) > 0));
+    if (duplicateHeritageEdits) {
+      return { status: 'warning', messages: ['The default and Heritage Languages are the same. Move any Heritage proficiency or modifier selections to the default Language, or select a distinct Heritage Language. No second Language level is awarded.'] };
     }
     const invalidAccentRemoval = draft.proficiencies.languages.some((language) => language.accentRemoved && (language.level ?? 1) < 4);
     if (invalidAccentRemoval) {
