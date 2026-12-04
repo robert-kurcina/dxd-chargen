@@ -473,8 +473,7 @@ export function calculateCharacterSheet(
 
   const adjMov = numberValue(getDMByValue(strength)) + numberValue(getDMByValue(reflex))
     - numberValue(getDMByValue(size));
-  const sprint = Math.max(0, Math.trunc(numberValue(source.SprintLevel)));
-  const { walk, jog, run, mov: movement } = calculateGaits(stature, adjMov, sprint);
+  const { walk, jog, run, mov: movement } = calculateGaits(stature, adjMov);
   values.MOV = movement;
   set("MOV", movement, `Can Run about ${getScalarValue(run - 12)} MPH; ${getScalarValue(run)} feet per 10 seconds`);
   set("MOVDM", getDMByValue(movement, true));
