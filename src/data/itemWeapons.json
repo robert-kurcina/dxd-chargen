@@ -1773,7 +1773,7 @@
     "weight": 5,
     "priceGp": 0,
     "traits": [
-      "1H",
+      "2H",
       "Stub",
       "Reach",
       "Throwable"
@@ -1796,7 +1796,7 @@
     "weight": 0,
     "priceGp": 0,
     "traits": [
-      "1H",
+      "2H",
       "Stub",
       "Blunt 2",
       "Throwable"
@@ -2054,7 +2054,6 @@
     "weight": 0,
     "priceGp": 2.5,
     "traits": [
-      "1H",
       "Stub",
       "Awkward",
       "Bleed"
