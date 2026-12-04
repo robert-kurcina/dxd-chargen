@@ -45,7 +45,7 @@
       },
       {
         "name": "Gasp Limit",
-        "description": "Human: scalar of (FOR + higher applicable breath-holding Athletics or Swim − 12), whole 10-second Combat Turns, minimum 1. Non-Human reference: FOR − 10 with applicable training; explicit species respiration controls."
+        "description": "Human: scalar of (FOR + higher applicable breath-holding Athletics or Swim − 12), whole 10-second Combat Turns, minimum 1. Non-Human reference: Scalar (FOR + applicable Athletics + highest of Swim, Aquatic or Amphibious − 10); explicit species respiration controls. Apply Respiration Adaptation and Weakness once in whole Turns."
       },
       {
         "name": "Sleep Limit",
