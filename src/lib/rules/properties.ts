@@ -242,6 +242,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     : Math.floor((13 - speciesSiz) / 3);
   const brawn = physical.brawn;
   const thrower = effectiveTraitLevel(draft, 'Thrower');
+  const leap = effectiveTraitLevel(draft, 'Leap');
   // Only documented Species/Lineage grants establish the permanent genetic
   // bonus. Learned Leap requires a facilitating surface or device in play.
   const geneticLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source === 'species' || selection.source === 'lineage');
