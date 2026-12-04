@@ -4,6 +4,7 @@ import { getAttributeDm } from '@/lib/character-logic';
 import { getFinalAttributeValue, getLineageName, getSpeciesChoice, getTradePackage, getTradeSpecialization, nonPlayerAdjustmentsForAttribute, strifeParents } from './intrinsics';
 import type { StepAssessment } from './background';
 import { calculateGaits } from './movement';
+import { specializationRanksForSelection } from './proficiencies';
 
 const PROPERTY_STEPS = new Set(['properties-height-weight', 'properties-calculations']);
 
@@ -64,13 +65,14 @@ function propertyAttributeValue(name: string, draft: CharacterDraft) {
   return getFinalAttributeValue(name, draft);
 }
 
-/** Combine duplicate trait sources as highest level +1 per duplicate, capped at 9. */
+/** Combine grants as highest level +1 per duplicate; add purchased increments separately. */
 export function effectiveTraitLevel(draft: CharacterDraft, traitName: string) {
   const key = normalizeName(traitName);
-  const matches = allSelections(draft).filter((selection) => normalizeName(selection.name) === key);
-  if (!matches.length) return 0;
-  const levels = matches.map((selection) => Math.max(1, selection.level ?? 1)).sort((a, b) => b - a);
-  return Math.min(9, levels[0] + levels.length - 1);
+  const matches = allSelections(draft).filter((selection) => normalizeName(selection.name) === key && (selection.level ?? 1) > 0);
+  const grants = matches.filter(selection => selection.purchaseMode !== 'increment');
+  const increments = matches.filter(selection => selection.purchaseMode === 'increment');
+  const granted = grants.length ? Math.max(...grants.map(selection => selection.level ?? 1)) + grants.length - 1 : 0;
+  return Math.min(9, granted + increments.reduce((total, selection) => total + (selection.level ?? 1), 0));
 }
 
 function scaleRow(value: number, data: StaticData) {
@@ -244,6 +246,12 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const sprint = effectiveTraitLevel(draft, 'Sprint');
   const athletics = effectiveTraitLevel(draft, 'Athletics');
   const focused = effectiveTraitLevel(draft, 'v-Focused');
+  const grit = effectiveTraitLevel(draft, 'Grit');
+  const weakMinded = effectiveTraitLevel(draft, 'Weak-minded');
+  const insufferableTypes = new Set(allSelections(draft)
+    .filter(selection => normalizeName(selection.name) === 'insufferable' && (selection.level ?? 1) > 0)
+    .flatMap(selection => Object.entries(specializationRanksForSelection(selection, draft, data))
+      .filter(([, rank]) => rank > 0).map(([type]) => type.trim().toLowerCase()))).size;
   const affliction = effectiveTraitLevel(draft, 'Affliction');
   const prissy = effectiveTraitLevel(draft, 'Prissy');
   const zucked = effectiveTraitLevel(draft, 'Zucked');
@@ -275,10 +283,14 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const hurl = Math.trunc(attr('STR') + siz - 12 + brawn / 2 + thrower / 2);
 
   const physicality = Math.max(attr('STR'), siz);
-  const lift = Math.trunc(siz + attr('STR') / 2 - 9) + allometric + brawn;
-  const shoulder = physicality - 9 + allometric + brawn;
-  const carry = Math.min(attr('STR'), physicality - 9) - 3 + allometric + brawn;
-  const maxEffortBonus = 5 + dm('FOR');
+  const lift = Math.trunc(siz + attr('STR') / 2 - 9) + allometric;
+  const baseShoulder = physicality - 9 + allometric;
+  const shoulder = baseShoulder + Math.floor(brawn / 3);
+  const carry = Math.min(attr('STR'), physicality - 9) - 3 + allometric;
+  const maxEffortBonus = 5 + dm('FOR') + brawn;
+  const maxLift = lift + maxEffortBonus;
+  const maxShoulder = baseShoulder + maxEffortBonus;
+  const maxCarry = carry + maxEffortBonus;
 
   const upward = Math.max(attr('STR') - siz - 6, mov - 24) + allometric + leap;
   const broad = Math.trunc(upward + physical.finalStature / 10);
@@ -293,7 +305,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const femaleConcernBonus = draft.background.geneticallyFemale && Number(ageRank) >= 1 ? 1 : 0;
   const endurance = Math.max(1, Math.trunc(3 + attr('FOR') + reserveBonus) + athletics + sprint - affliction - prissy + femaleConcernBonus);
   const resilienceAge = num(data.characteristicModifiers.find((row) => row.Group === draft.background.ageGroup)?.Resilience);
-  const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + reserveBonus) + focused + resilienceAge + femaleConcernBonus);
+  const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + reserveBonus) + focused + grit - weakMinded - insufferableTypes + resilienceAge + femaleConcernBonus);
   const resistance = Math.max(1, Math.trunc(3 + (4 * siz) / 3 + reserveBonus) - zucked);
   const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(physical.bodySiz) - zucked);
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
@@ -344,9 +356,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     runMph: scalar(mov - 12, data),
     lob, pitch, hurl,
     lift, shoulder, carry,
-    maxLift: lift + maxEffortBonus,
-    maxShoulder: shoulder + maxEffortBonus,
-    maxCarry: carry + maxEffortBonus,
+    maxLift, maxShoulder, maxCarry,
     upward, broad, downward,
     runningUpward: upward + 2,
     runningBroad: broad + 3,
@@ -361,11 +371,11 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     magicalRegenerationLevel: regenerate,
     robustRecoveryBonus: robust,
     dms: { CCA: dm('CCA'), RCA: dm('RCA'), REF: dm('REF'), INT: dm('INT'), KNO: dm('KNO'), PRE: dm('PRE'), POW: dm('POW'), STR: dm('STR'), FOR: dm('FOR'), SIZ: getAttributeDm(siz), MOV: movDm },
-    traitAdjustments: { brawn, thrower, leap, sprint, athletics, focused, affliction, prissy, zucked, deity, regenerate, robust },
+    traitAdjustments: { brawn, thrower, leap, sprint, athletics, focused, grit, weakMinded, insufferableTypes, affliction, prissy, zucked, deity, regenerate, robust },
     scalars: {
       lob: scalar(lob, data), pitch: scalar(pitch, data), hurl: scalar(hurl, data),
       lift: scalar(lift, data), shoulder: scalar(shoulder, data), carry: scalar(carry, data),
-      maxLift: scalar(lift + maxEffortBonus, data), maxShoulder: scalar(shoulder + maxEffortBonus, data), maxCarry: scalar(carry + maxEffortBonus, data),
+      maxLift: scalar(maxLift, data), maxShoulder: scalar(maxShoulder, data), maxCarry: scalar(maxCarry, data),
       walk: scalar(walk, data), jog: scalar(jog, data), run: scalar(run, data),
       upward: scalar(upward, data), broad: scalar(broad, data), downward: scalar(downward, data),
     },
