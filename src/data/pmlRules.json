@@ -35,7 +35,7 @@
   "psychologicalDisabilities": {
     "formula": "max(0, PML - 9)"
   },
-  "minimumAgeRule": "Minimum Age Rank = floor(PML / 4), with PML 1–3 treated as Age Rank 0.",
+  "minimumAgeRule": "Minimum Age Rank = floor(PML / 4), to a maximum Age Rank of 9 (Venerable), with PML 1–3 treated as Age Rank 0.",
   "notes": [
     "The Adventuring Rules PML Adjustments table is a quick reference for cumulative gains from the default PML 1 starting baseline; do not interpret its PML-1 dashes as zero total Favor or zero PML contribution to Hitpoints.",
     "Where the quick-reference table conflicts with explicit formulas, the generator uses the explicit current rules text."
