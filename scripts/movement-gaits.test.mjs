@@ -27,7 +27,7 @@ test('ordered integer gaits across representative Stature and offsets',()=>{
    }
 });
 
-test('Sprint increases Run and MOV without increasing Walk or Jog',()=>{
+test('Direct MOV adjustments increase Run and MOV without increasing Walk or Jog',()=>{
  assert.deepEqual(calculateGaits(50,0,3),{walk:7,jog:10,run:16,runBase:13,mov:16});
  assert.deepEqual(calculateGaits(50,-3,-2+3),{walk:7,jog:10,run:12,runBase:11,mov:12});
 });

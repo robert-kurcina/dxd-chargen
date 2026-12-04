@@ -86,7 +86,7 @@ test('Calculated Trait levels distinguish purchased increments from duplicate gr
  assert.equal(effectiveTraitLevel(draft,'Grit'),9);
 });
 
-test('Intrinsic and Skill Sprint contribute separately to recorded MOV',()=>{
+test('Intrinsic and Skill Sprint contribute separately to situational MOV',()=>{
  const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
  const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
  const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
@@ -100,6 +100,8 @@ test('Intrinsic and Skill Sprint contribute separately to recorded MOV',()=>{
  assert.equal(result.intrinsicSprint,5);
  assert.equal(result.skilledSprint,9);
  assert.equal(result.sprintMovBonus,8);
- assert.equal(result.mov,base.mov+8);
+ assert.equal(result.mov,base.mov);
+ assert.equal(result.run,base.run);
+ assert.equal(result.jog,base.jog);
  assert.equal(result.endurance,base.endurance+14);
 });

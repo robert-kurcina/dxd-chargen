@@ -74,7 +74,7 @@
       },
       {
         "name": "Movement Ability",
-        "description": "Walk is Stature/20 + 5; Jog is Walk + 3; Run uses Jog + 3 + adjMOV/2, minimum Jog + 1. Apply established movement offsets and Sprint, maintaining strict gait order. Run is MOV."
+        "description": "Walk is Stature/20 + 5; Jog is Walk + 3; Run uses Jog + 3 + adjMOV/2, minimum Jog + 1. Apply established movement offsets, maintaining strict gait order. Run is MOV; Sprint increases MOV situationally."
       },
       {
         "name": "Throwing Ability",
