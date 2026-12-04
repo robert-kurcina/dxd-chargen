@@ -285,7 +285,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
       .reduce((total, adjustment) => total + adjustment.amount, 0);
   // Playable Sophonts use their established Species/lineage offsets.
   // The Forge has no separate Somaform selector.
-  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment + (importedMov == null ? sprintMovBonus : 0));
+  const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment);
   const movDm = getAttributeDm(mov);
 
   const lob = Math.trunc(attr('STR') - 15 + brawn / 2 + thrower / 2);
