@@ -39,9 +39,9 @@ test('increments beyond the ceiling are not charged and require review',()=>{
  const draft=fixture(9,[3]);
  draft.proficiencies.additionalSkills[0].purchaseMode='increment';
  const cost=additionalSkillCost(draft.proficiencies.additionalSkills[0],draft,data);
- assert.equal(cost.after,10);
- assert.equal(cost.base,1);
- assert.match(assessProficiencyStep('proficiencies-additional-traits-skills',draft,data).messages.join(' '),/exceed Skill level 10/);
+ assert.equal(cost.after,9);
+ assert.equal(cost.base,0);
+ assert.match(assessProficiencyStep('proficiencies-additional-traits-skills',draft,data).messages.join(' '),/exceed Skill level 9/);
 });
 test('new purchase identifiers remain unique after deletion',()=>{
  let draft=createEmptyCharacterDraft();
