@@ -242,11 +242,9 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     : Math.floor((13 - speciesSiz) / 3);
   const brawn = physical.brawn;
   const thrower = effectiveTraitLevel(draft, 'Thrower');
-  const leap = effectiveTraitLevel(draft, 'Leap');
   // Only documented Species/Lineage grants establish the permanent genetic
   // bonus. Learned Leap requires a facilitating surface or device in play.
   const geneticLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source === 'species' || selection.source === 'lineage');
-  const leapRequiresReview = leap > geneticLeap && geneticLeap > 0;
   const learnedLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source !== 'species' && selection.source !== 'lineage');
   const conditionalLeap = Math.floor(learnedLeap / 3);
   const intrinsicSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
@@ -341,7 +339,15 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
         sleepHours: scalarNumber(attr('FOR') - 5, data) + scalarNumber(infatigible, data) - 10,
       };
   // The saved keys and displayed values are expressed in actual turns/hours.
-  const { gaspTurns, sleepHours } = limits;
+  // Respiratory adaptations change the calculated duration in whole Turns,
+  // not the FOR Index or Sleep Limit. Only the specified Type applies.
+  const respirationType = (selection: SourcedSelection) =>
+    /(?:^|\s>\s)respiration\s*\]?$/i.test(selection.name.trim()) ||
+    Object.entries(specializationRanksForSelection(selection, draft, data)).some(([name, rank]) => name.trim().toLowerCase() === 'respiration' && rank > 0);
+  const respirationAdaptation = effectiveTraitLevel(draft, 'v-Adaptation', respirationType);
+  const respirationWeakness = Math.min(3, effectiveTraitLevel(draft, 'Weakness', respirationType));
+  const gaspTurns = Math.max(1, limits.gaspTurns + respirationAdaptation - respirationWeakness);
+  const { sleepHours } = limits;
   const gaspTurnsScalar = String(gaspTurns);
   const sleepHoursScalar = String(sleepHours);
 
@@ -354,6 +360,8 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     recovery,
     physicality,
     gaspTurns,
+    respirationAdaptation,
+    respirationWeakness,
     sleepHours,
     gaspTurnsScalar,
     sleepHoursScalar,
@@ -367,13 +375,14 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     walk, jog, run, mov, adjMov, directMovAdjustment, intrinsicSprint, skilledSprint, sprintMovBonus,
     // Agility uses the canonical R10 progression, including sub-foot distances.
     agilityIndex,
+    nimbleAgilityBonus: effectiveTraitLevel(draft, 'Nimble'),
     agilityFeet: scalarNumber((agilityIndex % 10 + 10) % 10, data) * 10 ** Math.floor(agilityIndex / 10),
     runMph: scalar(mov - 12, data),
     lob, pitch, hurl,
     lift, shoulder, carry,
     maxLift, maxShoulder, maxCarry,
     upward, broad, downward,
-    geneticLeap, conditionalLeap, leapRequiresReview,
+    geneticLeap, conditionalLeap,
     runningUpward: upward + 2,
     runningBroad: broad + 3,
     meleeAttackDm: dm('CCA'),
