@@ -102,7 +102,7 @@ function CalculationsStep({ draft, data }: { draft: CharacterDraft; data: Static
           <Metric label="Recovery" value={c.recovery} note={`3 + POW DM ${dm(c.dms.POW)} + FOR DM ${dm(c.dms.FOR)} + SIZ ${c.siz}/5 + PML ${(draft.proficiencies.pml ?? 1)}/3 + Regeneration ${c.regenerationRecoveryBonus}`} />
           <Metric label="Physicality" value={c.physicality} note="higher of STR or SIZ" />
           <Metric label="Endurance" value={c.endurance} note={`base FOR formula; Trait net ${signed(c.traitAdjustments.athletics + c.traitAdjustments.sprint - c.traitAdjustments.affliction - c.traitAdjustments.prissy)}`} />
-          <Metric label="Resilience" value={c.resilience} note={`PML + Age + v-Focused ${signed(c.traitAdjustments.focused)}`} />
+          <Metric label="Resilience" value={c.resilience} note={`PML + Age; Trait net ${signed(c.traitAdjustments.focused + c.traitAdjustments.grit - c.traitAdjustments.weakMinded - c.traitAdjustments.insufferableTypes)}`} />
           <Metric label="Resistance" value={c.resistance} note={`PML + SIZ formula − Zucked ${c.traitAdjustments.zucked}`} />
           <Metric label="Max Advantage" value={`+${c.maxAdvantage}`} />
         </div>
