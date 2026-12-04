@@ -105,3 +105,36 @@ test('Intrinsic and Skill Sprint contribute separately to situational MOV',()=>{
  assert.equal(result.jog,base.jog);
  assert.equal(result.endurance,base.endurance+14);
 });
+
+test('Tall and Lumbering adjust Agility Index without changing MOV',()=>{
+ const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
+ const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
+ const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
+ const matches=s=>/^\[?(?:Tall|Lumbering)(?: X)?\]?$/i.test(s.name);
+ for(const key of ['granted','additionalSkills']) draft.proficiencies[key]=draft.proficiencies[key].filter(s=>!matches(s));
+ draft.background.disabilities=draft.background.disabilities.filter(s=>!matches(s));
+ const before=calculateProperties(draft,data);
+ draft.proficiencies.granted.push({id:'tall-test',name:'Tall X',level:5,source:'species'});
+ const tall=calculateProperties(draft,data);
+ assert.equal(tall.agilityIndex,before.agilityIndex+2);
+ draft.proficiencies.granted.push({id:'lumbering-test',name:'[Lumbering X]',level:2,source:'species'});
+ const both=calculateProperties(draft,data);
+ assert.equal(both.agilityIndex,before.agilityIndex-4);
+ assert.equal(both.mov,before.mov);
+});
+
+test('Mixed Leap sources retain conditional learned Jump bonus',()=>{
+ const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
+ const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
+ const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
+ const matches=s=>/^Leap(?: X)?$/i.test(s.name);
+ for(const key of ['granted','additionalSkills']) draft.proficiencies[key]=draft.proficiencies[key].filter(s=>!matches(s));
+ draft.background.disabilities=draft.background.disabilities.filter(s=>!matches(s));
+ const before=calculateProperties(draft,data);
+ draft.proficiencies.granted.push({id:'genetic-leap-test',name:'Leap X',level:3,source:'species'});
+ draft.proficiencies.additionalSkills.push({id:'learned-leap-test',name:'Leap X',level:6,source:'player',purchaseMode:'increment'});
+ const mixed=calculateProperties(draft,data);
+ assert.equal(mixed.geneticLeap,3);
+ assert.equal(mixed.conditionalLeap,2);
+ assert.equal(mixed.upward,before.upward+3);
+});
