@@ -15,6 +15,7 @@ import {
   compressedCapabilities,
   capabilityDispositionCounts,
   formatLanguageRecord,
+  recordedLanguages,
   specializationRanksForSelection,
   specializationIssue,
   traitDefinitionForSelection,
@@ -313,7 +314,7 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
       traitsUnresolved: capabilities.traitsUnresolved,
       skillTerms: capabilities.skillTerms,
       traitTerms: capabilities.traitTerms,
-      languages: [...draft.proficiencies.languages.map(formatLanguageRecord), capabilities.pidgin].filter(Boolean).join(', '),
+      languages: [...recordedLanguages(draft.proficiencies.languages).map(formatLanguageRecord), capabilities.pidgin].filter(Boolean).join(', '),
     },
     performance: [
       { name: 'Hitpoints', value: numberCalc('Hitpoints') },
