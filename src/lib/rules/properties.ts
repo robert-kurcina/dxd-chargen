@@ -284,14 +284,17 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const broad = Math.trunc(upward + physical.finalStature / 10);
   const downward = Math.max(mov - 12, upward + 3);
 
+  // Primary Mutations increase these properties only at completed PML intervals.
+  const reserveBonus = Math.floor(pml / 2);
+  const recoveryBonus = Math.floor(pml / 3);
   const hitpoints = Math.max(1, 10 + dm('REF') + dm('POW') + dm('PRE') + movDm + pml * 3);
-  const recovery = Math.max(1, Math.trunc(3 + dm('POW') + dm('FOR') + siz / 5 + pml / 3)) + regenerationRecoveryBonus;
+  const recovery = Math.max(1, Math.trunc(3 + dm('POW') + dm('FOR') + siz / 5 + recoveryBonus)) + regenerationRecoveryBonus;
   const ageRank = data.ageGroups.find((row) => row.ageGroup === draft.background.ageGroup)?.rank;
   const femaleConcernBonus = draft.background.geneticallyFemale && Number(ageRank) >= 1 ? 1 : 0;
-  const endurance = Math.max(1, Math.trunc(3 + attr('FOR') + pml / 2) + athletics + sprint - affliction - prissy + femaleConcernBonus);
+  const endurance = Math.max(1, Math.trunc(3 + attr('FOR') + reserveBonus) + athletics + sprint - affliction - prissy + femaleConcernBonus);
   const resilienceAge = num(data.characteristicModifiers.find((row) => row.Group === draft.background.ageGroup)?.Resilience);
-  const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + pml / 2) + focused + resilienceAge + femaleConcernBonus);
-  const resistance = Math.max(1, Math.trunc(3 + (4 * siz) / 3 + pml / 2) - zucked);
+  const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + reserveBonus) + focused + resilienceAge + femaleConcernBonus);
+  const resistance = Math.max(1, Math.trunc(3 + (4 * siz) / 3 + reserveBonus) - zucked);
   const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(siz) - zucked);
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
   const favorDice = Math.max(0, pml + deity);
