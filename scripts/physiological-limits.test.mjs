@@ -85,3 +85,21 @@ test('Calculated Trait levels distinguish purchased increments from duplicate gr
  draft.proficiencies.additionalSkills[0].level=9;
  assert.equal(effectiveTraitLevel(draft,'Grit'),9);
 });
+
+test('Intrinsic and Skill Sprint contribute separately to recorded MOV',()=>{
+ const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
+ const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
+ const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
+ const isSprint=s=>/^Sprint(?: X)?(?: >.*)?$/i.test(s.name);
+ for(const key of ['granted','additionalSkills']) draft.proficiencies[key]=draft.proficiencies[key].filter(s=>!isSprint(s));
+ draft.background.disabilities=draft.background.disabilities.filter(s=>!isSprint(s));
+ const base=calculateProperties(draft,data);
+ draft.proficiencies.granted.push({id:'native-sprint',name:'Sprint X',level:5,source:'species'});
+ draft.proficiencies.additionalSkills.push({id:'trained-sprint',name:'Sprint X',level:9,source:'player',purchaseMode:'increment'});
+ const result=calculateProperties(draft,data);
+ assert.equal(result.intrinsicSprint,5);
+ assert.equal(result.skilledSprint,9);
+ assert.equal(result.sprintMovBonus,8);
+ assert.equal(result.mov,base.mov+8);
+ assert.equal(result.endurance,base.endurance+14);
+});
