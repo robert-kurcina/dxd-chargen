@@ -457,6 +457,17 @@ function allAtomsPresent(occupied: Set<string>, atoms: readonly string[]) {
   return atoms.every((atom) => occupied.has(atom));
 }
 
+type ProtectionRatings = { armorRating: number; deflect: number };
+
+/** One direction-independent Suit rating, with at most one bonus per secondary section. */
+export function aggregateSuitRatings(primary: ProtectionRatings, others: readonly ProtectionRatings[]): ProtectionRatings {
+  const { armorRating: ar, deflect: d } = primary;
+  return {
+    armorRating: ar > 0 ? ar + others.filter((section) => section.armorRating > 0 && section.armorRating >= ar - 5).length : 0,
+    deflect: d > 0 ? d + others.filter((section) => section.deflect > 0 && section.deflect >= d - 2).length : 0,
+  };
+}
+
 /**
  * Detailed sectional calculation uses atomic body occupancy to prevent one arm or leg
  * from being counted repeatedly when several non-overlapping components cover it.
@@ -487,20 +498,17 @@ function customSuitAggregate(draft: CharacterDraft, data: StaticData) {
     if (row.atoms.some((atom) => / \(Right\)$/.test(atom) && ['Thigh','Knee','Shin','Foot'].some((part) => atom.startsWith(part)))) { ar.rightLeg.push(arValue); d.rightLeg.push(dValue); }
   }
 
-  const aggregateFacing = (primary: 'front' | 'back') => {
-    const opposite = primary === 'front' ? 'back' : 'front';
-    const baseAr = localMax(ar[primary]);
-    const baseD = localMax(d[primary]);
-    if (baseAr <= 0 && baseD <= 0) return { armorRating: 0, deflect: 0 };
-    const arOthers = [localMax(ar[opposite]), localMax(ar.leftArm), localMax(ar.rightArm), localMax(ar.leftLeg), localMax(ar.rightLeg)];
-    const dOthers = [localMax(d[opposite]), localMax(d.leftArm), localMax(d.rightArm), localMax(d.leftLeg), localMax(d.rightLeg)];
-    const arBonus = arOthers.filter((value) => baseAr > 0 && value > 0 && value >= baseAr - 5).length;
-    const dBonus = dOthers.filter((value) => baseD > 0 && value > 0 && value >= baseD - 2).length;
-    return { armorRating: baseAr > 0 ? baseAr + arBonus : 0, deflect: baseD > 0 ? baseD + dBonus : 0 };
-  };
-
-  const front = aggregateFacing('front');
-  const rear = aggregateFacing('back');
+  // Front Torso is the reference, not the direction of the attack.
+  // Use Back Torso only when no sectional component protects Front Torso.
+  const primary = ar.front.length === 0 && ar.back.length > 0 ? 'back' : 'front';
+  const opposite = primary === 'front' ? 'back' : 'front';
+  const aggregate = aggregateSuitRatings(
+    { armorRating: localMax(ar[primary]), deflect: localMax(d[primary]) },
+    [opposite, 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'].map((section) => {
+      const key = section as keyof typeof ar;
+      return { armorRating: localMax(ar[key]), deflect: localMax(d[key]) };
+    }),
+  );
   const fullFront = allAtomsPresent(occupied, FRONT_TORSO_ATOMS);
   const fullBack = allAtomsPresent(occupied, BACK_TORSO_ATOMS);
   const fullArm = (side: ArmorSide) => ARM_CORE_ATOMS.every((atom) => atomsIncludeSide([...occupied], atom, side));
@@ -511,12 +519,13 @@ function customSuitAggregate(draft: CharacterDraft, data: StaticData) {
     adjusted,
     weight: adjusted.reduce((sum, row) => sum + Number(row.values.weight || 0) * row.quantity, 0),
     costGp: adjusted.reduce((sum, row) => sum + Number(row.values.priceGp || 0) * row.quantity, 0),
-    deflect: Math.max(front.deflect, rear.deflect),
-    armorRating: Math.max(front.armorRating, rear.armorRating),
-    frontDeflect: front.deflect,
-    frontArmorRating: front.armorRating,
-    rearDeflect: rear.deflect,
-    rearArmorRating: rear.armorRating,
+    deflect: aggregate.deflect,
+    armorRating: aggregate.armorRating,
+    // Local Torso ratings are retained for detailed Hit Locations, not facing totals.
+    frontDeflect: localMax(d.front),
+    frontArmorRating: localMax(ar.front),
+    rearDeflect: localMax(d.back),
+    rearArmorRating: localMax(ar.back),
     coverage,
     occupiedAtoms: [...occupied],
     traits: combineTraits(adjusted.map((row) => ({ traits: row.definition.traits, quantity: row.quantity }))),
