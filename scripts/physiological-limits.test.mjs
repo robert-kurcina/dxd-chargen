@@ -138,3 +138,35 @@ test('Mixed Leap sources retain conditional learned Jump bonus',()=>{
  assert.equal(mixed.conditionalLeap,2);
  assert.equal(mixed.upward,before.upward+3);
 });
+
+test('Respiration Adaptation and Weakness adjust Gasp Turns once without changing Sleep Limit',()=>{
+ const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
+ const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
+ const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
+ const matches=s=>/^(?:v-Adaptation|\[?Weakness)(?: X)?(?: >.*)?$/i.test(s.name);
+ for(const key of ['granted','additionalSkills']) draft.proficiencies[key]=draft.proficiencies[key].filter(s=>!matches(s));
+ draft.background.disabilities=draft.background.disabilities.filter(s=>!matches(s));
+ const base=calculateProperties(draft,data);
+ draft.proficiencies.granted.push({id:'cold-test',name:'v-Adaptation X > Type',level:3,source:'species',specialization:'Cold'});
+ assert.equal(calculateProperties(draft,data).gaspTurns,base.gaspTurns);
+ draft.proficiencies.granted.push({id:'resp-test',name:'v-Adaptation X > Type',level:3,source:'species',specialization:'Respiration'});
+ const adapted=calculateProperties(draft,data);
+ assert.equal(adapted.gaspTurns,base.gaspTurns+3);
+ assert.equal(adapted.sleepHours,base.sleepHours);
+ draft.background.disabilities.push({id:'resp-weak-test',name:'[Weakness X > Type]',level:2,source:'player',specialization:'Respiration'});
+ assert.equal(calculateProperties(draft,data).gaspTurns,base.gaspTurns+1);
+});
+
+test('Nimble offers a situational Agility increase without changing recorded Agility',()=>{
+ const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
+ const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
+ const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
+ const matches=s=>/^Nimble(?: X)?$/i.test(s.name);
+ for(const key of ['granted','additionalSkills']) draft.proficiencies[key]=draft.proficiencies[key].filter(s=>!matches(s));
+ draft.background.disabilities=draft.background.disabilities.filter(s=>!matches(s));
+ const base=calculateProperties(draft,data);
+ draft.proficiencies.granted.push({id:'nimble-test',name:'Nimble X',level:3,source:'species'});
+ const nimble=calculateProperties(draft,data);
+ assert.equal(nimble.agilityIndex,base.agilityIndex);
+ assert.equal(nimble.nimbleAgilityBonus,3);
+});
