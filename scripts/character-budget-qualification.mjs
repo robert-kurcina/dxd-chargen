@@ -7,6 +7,15 @@ const { syncHeritageGrantedSelections, requiredDisabilityCount }=await import('.
 const { syncIntrinsics, setAttributeBaseValues, tradeCandidacy, getFinalAttributeValue, setPurchasedAttributeIncrease, getPurchasedAttributeIncrease, totalPurchasedAttributeIncreases, assessIntrinsicStep }=await import('../src/lib/rules/intrinsics.ts');
 const { syncProficiencies, skillpointBudget, compressedCapabilities, tradeRankQualification, additionalSkillCost, addAdditionalSkill, updateAdditionalSkill, specializationRequirement, specializationIssue, grantedTalentLimitIssues, setCoreLanguage, defaultLanguageSuggestion, assessProficiencyStep }=await import('../src/lib/rules/proficiencies.ts');
 
+
+// Author-approved custom Suit aggregate: a stronger back does not become the primary.
+const { aggregateSuitRatings } = await import('../src/lib/rules/armor.ts');
+const protection = (armorRating, deflect) => ({armorRating, deflect});
+assert.deepEqual(aggregateSuitRatings(protection(15,5), [protection(21,8), protection(12,4), protection(12,4), protection(9,2), protection(9,2)]), protection(18,8));
+assert.deepEqual(aggregateSuitRatings(protection(3,1), [protection(0,0), protection(1,1)]), protection(4,2));
+assert.deepEqual(aggregateSuitRatings(protection(0,5), [protection(21,8)]), protection(0,6));
+assert.deepEqual(aggregateSuitRatings(protection(15,0), [protection(21,8)]), protection(16,0));
+
 const normalize = s=>s.split(' > ')[0].replace(/\s+X$/,'').replace(/[\[\]]/g,'').trim().toLowerCase();
 const rows=[];
 for (const [rank,age,group,available] of [[1,24,'Adult',24],[3,56,'Middle Age',52],[5,100,'Aged',80]]) {
