@@ -47,7 +47,7 @@ export function isProficiencyStep(stepValue: string) {
 export function minimumAgeRankForPml(pml: number) {
   if (pml <= 0) return Number.NEGATIVE_INFINITY;
   if (pml <= 3) return 0;
-  return Math.floor(pml / 4);
+  return Math.min(9, Math.floor(pml / 4));
 }
 
 export function ageRankValue(draft: CharacterDraft, data: StaticData) {
