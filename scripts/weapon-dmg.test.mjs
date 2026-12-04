@@ -16,3 +16,13 @@ test('weapon Dmg preserves additive dice, fixed value and brackets', () => {
     assert.ok(!weapons.find(w => w.name === name).traits.includes('1H'));
   }
 });
+
+test('weapon hand requirements agree with the catalog and boot attacks', () => {
+  for (const name of ['2H Sharp Improvised', '2H Throwing Rock']) {
+    const weapon = weapons.find(w => w.name === name);
+    assert.ok(weapon.traits.includes('2H'), name);
+    assert.ok(!weapon.traits.includes('1H'), name);
+  }
+  const boot = weapons.find(w => w.name === 'Spiked, Boot or Solleret');
+  assert.ok(!boot.traits.includes('1H') && !boot.traits.includes('2H'));
+});
