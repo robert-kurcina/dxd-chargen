@@ -76,3 +76,12 @@ test('Regeneration and v-Regenerate improve Recovery without stacking',()=>{
  assert.equal(both.hitpoints,base.hitpoints);
  assert.equal(syncProperties(withTraits(['Regeneration X',3]),data).properties.calculated.Recovery,genetic.recovery);
 });
+
+test('Calculated Trait levels distinguish purchased increments from duplicate grants',()=>{
+ const draft=createEmptyCharacterDraft();
+ draft.proficiencies.granted=[{id:'g1',name:'Grit X',level:2,source:'heritage'},{id:'g2',name:'Grit X',level:1,source:'trade'},{id:'g0',name:'Grit X',level:0,source:'trade'}];
+ draft.proficiencies.additionalSkills=[{id:'p1',name:'Grit X',level:3,source:'player',purchaseMode:'increment'}];
+ assert.equal(effectiveTraitLevel(draft,'Grit'),6);
+ draft.proficiencies.additionalSkills[0].level=9;
+ assert.equal(effectiveTraitLevel(draft,'Grit'),9);
+});
