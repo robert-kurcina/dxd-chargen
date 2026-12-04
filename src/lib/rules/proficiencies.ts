@@ -872,9 +872,13 @@ function additionalLanguageBaseLevel(draft: CharacterDraft, languagesAlreadyKnow
 
 // The two free Language selectors also record the character's upbringing.
 // Coincident default and Heritage Languages are one acquired Language.
+function languageIdentity(language: LanguageSelection) {
+  return language.catalogId ?? language.name.trim().toLowerCase();
+}
+
 export function isCoincidentHeritageLanguage(language: LanguageSelection, languages: LanguageSelection[]) {
   return language.kind === 'heritage' && languages.some(entry =>
-    entry.kind === 'default' && entry.catalogId === language.catalogId);
+    entry.kind === 'default' && languageIdentity(entry) === languageIdentity(language));
 }
 
 export function recordedLanguages(languages: LanguageSelection[]) {
@@ -892,7 +896,7 @@ function recalculateLanguages(languages: LanguageSelection[], draft: CharacterDr
     if (language.kind === 'default') baseLevel = defaultLanguageBaseLevel(draft);
     else if (language.kind === 'heritage') baseLevel = heritageLanguageBaseLevel(draft);
     else baseLevel = additionalLanguageBaseLevel(draft, known.size);
-    known.add(language.catalogId);
+    known.add(languageIdentity(language));
     return {
       ...language,
       baseLevel,
@@ -913,7 +917,7 @@ function buildLanguageSelection(
     ? defaultLanguageBaseLevel(draft)
     : kind === 'heritage'
       ? heritageLanguageBaseLevel(draft)
-      : additionalLanguageBaseLevel(draft, new Set(draft.proficiencies.languages.map(entry => entry.catalogId)).size);
+      : additionalLanguageBaseLevel(draft, new Set(draft.proficiencies.languages.map(languageIdentity)).size);
   return {
     id: `language-selection-${kind}-${language.id}`,
     catalogId: language.id,
