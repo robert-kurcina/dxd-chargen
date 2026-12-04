@@ -247,7 +247,8 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   // bonus. Learned Leap requires a facilitating surface or device in play.
   const geneticLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source === 'species' || selection.source === 'lineage');
   const leapRequiresReview = leap > geneticLeap && geneticLeap > 0;
-  const conditionalLeap = geneticLeap === 0 ? Math.floor(leap / 3) : 0;
+  const learnedLeap = effectiveTraitLevel(draft, 'Leap', selection => selection.source !== 'species' && selection.source !== 'lineage');
+  const conditionalLeap = Math.floor(learnedLeap / 3);
   const intrinsicSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
     selection.source === 'species' || selection.source === 'lineage');
   const skilledSprint = effectiveTraitLevel(draft, 'Sprint', selection =>
@@ -287,6 +288,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   // The Forge has no separate Somaform selector.
   const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment);
   const movDm = getAttributeDm(mov);
+  const agilityIndex = mov - 16 + Math.floor(effectiveTraitLevel(draft, 'Tall') / 2) - 3 * Math.min(3, effectiveTraitLevel(draft, 'Lumbering'));
 
   const lob = Math.trunc(attr('STR') - 15 + brawn / 2 + thrower / 2);
   const pitch = Math.trunc(attr('STR') - 12 + brawn / 2 + thrower / 2);
@@ -364,7 +366,8 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     cellburn,
     walk, jog, run, mov, adjMov, directMovAdjustment, intrinsicSprint, skilledSprint, sprintMovBonus,
     // Agility uses the canonical R10 progression, including sub-foot distances.
-    agilityFeet: scalarNumber(((mov - 16) % 10 + 10) % 10, data) * 10 ** Math.floor((mov - 16) / 10),
+    agilityIndex,
+    agilityFeet: scalarNumber((agilityIndex % 10 + 10) % 10, data) * 10 ** Math.floor(agilityIndex / 10),
     runMph: scalar(mov - 12, data),
     lob, pitch, hurl,
     lift, shoulder, carry,
