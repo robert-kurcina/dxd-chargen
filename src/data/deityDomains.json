@@ -1,0 +1,362 @@
+[
+  {
+    "name": "Alienation",
+    "resonance": "Dissonant",
+    "opposite": "Belonging",
+    "description": "The deliberate cultivation of estrangement, exclusion, isolation, and the severance of a sense of belonging."
+  },
+  {
+    "name": "Anger",
+    "resonance": "Dissonant",
+    "opposite": "Harmony",
+    "description": "Confrontational wrath expressed through words, action, punishment, or violent force."
+  },
+  {
+    "name": "Artifice",
+    "resonance": "Harmonic",
+    "opposite": "Nature",
+    "description": "The pleasure of deliberately constructing tools, systems, machines, and other works rather than leaving outcomes to nature."
+  },
+  {
+    "name": "Avarice",
+    "resonance": "Dissonant",
+    "opposite": "Generosity",
+    "description": "The desire to accumulate, possess, and deny resources beyond ordinary need."
+  },
+  {
+    "name": "Banality",
+    "resonance": "Unbound",
+    "opposite": "Passion",
+    "description": "The preference for emotional flatness, routine, and the denial that intense experience carries special value."
+  },
+  {
+    "name": "Beauty",
+    "resonance": "Harmonic",
+    "opposite": "Horror",
+    "description": "The pleasure in and pursuit of pleasing, sublime, or idealized form."
+  },
+  {
+    "name": "Belonging",
+    "resonance": "Harmonic",
+    "opposite": "Alienation",
+    "description": "The pleasure in establishing membership, acceptance, shared identity, and a sense of place among others."
+  },
+  {
+    "name": "Betrayal",
+    "resonance": "Dissonant",
+    "opposite": "Loyalty",
+    "description": "The deliberate violation of an oath, alliance, intimate bond, or entrusted duty."
+  },
+  {
+    "name": "Chaos",
+    "resonance": "Dissonant",
+    "opposite": "Order",
+    "description": "The pursuit of disruption, uncontrolled variation, and the breaking of imposed pattern."
+  },
+  {
+    "name": "Courage",
+    "resonance": "Unbound",
+    "opposite": "Fear",
+    "description": "The commitment to act despite danger, intimidation, or fear."
+  },
+  {
+    "name": "Creation",
+    "resonance": "Harmonic",
+    "opposite": "Destruction",
+    "description": "The pleasure of making, founding, assembling, or bringing something new into being."
+  },
+  {
+    "name": "Cruelty",
+    "resonance": "Dissonant",
+    "opposite": "Mercy",
+    "description": "The deliberate infliction or prolonging of suffering, especially when restraint is possible."
+  },
+  {
+    "name": "Death",
+    "resonance": "Unbound",
+    "opposite": "Life",
+    "description": "The sentiment that living and persistent things should reach an ending and that mortality has value."
+  },
+  {
+    "name": "Despair",
+    "resonance": "Unbound",
+    "opposite": "Hope",
+    "description": "The conviction that conditions will worsen or cannot meaningfully improve."
+  },
+  {
+    "name": "Destruction",
+    "resonance": "Dissonant",
+    "opposite": "Creation",
+    "description": "The pleasure or commitment of breaking, unmaking, dismantling, or reducing works to ruin."
+  },
+  {
+    "name": "Diligence",
+    "resonance": "Unbound",
+    "opposite": "Sloth",
+    "description": "The commitment to sustained, purposeful effort and completion of necessary work."
+  },
+  {
+    "name": "Envy",
+    "resonance": "Dissonant",
+    "opposite": "Grace",
+    "description": "The desire to possess another person’s status, quality, relationship, or advantage."
+  },
+  {
+    "name": "Existence",
+    "resonance": "Unbound",
+    "opposite": "Nothingness",
+    "description": "The pleasure in awareness, persistence, and the fact of being."
+  },
+  {
+    "name": "Exploitation",
+    "resonance": "Dissonant",
+    "opposite": "Justice",
+    "description": "The willingness to take unfair advantage of unequal power, obligation, ignorance, or need."
+  },
+  {
+    "name": "Falsehood",
+    "resonance": "Dissonant",
+    "opposite": "Truth",
+    "description": "The deliberate creation, preservation, or use of deception and inaccurate representation."
+  },
+  {
+    "name": "Fear",
+    "resonance": "Dissonant",
+    "opposite": "Courage",
+    "description": "The cultivation of dread, worry, intimidation, and withdrawal before danger."
+  },
+  {
+    "name": "Folly",
+    "resonance": "Unbound",
+    "opposite": "Wisdom",
+    "description": "Judgment which ignores consequence, experience, or available understanding in favor of foolish impulse."
+  },
+  {
+    "name": "Forgiveness",
+    "resonance": "Harmonic",
+    "opposite": "Vengeance",
+    "description": "The release of an old injury after judgment, redress, apology, or chosen reconciliation."
+  },
+  {
+    "name": "Generosity",
+    "resonance": "Harmonic",
+    "opposite": "Avarice",
+    "description": "The pleasure in giving, sharing, or circulating resources so that others may benefit."
+  },
+  {
+    "name": "Gluttony",
+    "resonance": "Unbound",
+    "opposite": "Temperance",
+    "description": "The pursuit of appetite, consumption, intoxication, or another feedback loop beyond restraint."
+  },
+  {
+    "name": "Grace",
+    "resonance": "Harmonic",
+    "opposite": "Envy",
+    "description": "The willingness to accept another’s place or excellence without coveting it, and to respond with composure."
+  },
+  {
+    "name": "Gratitude",
+    "resonance": "Harmonic",
+    "opposite": "Resentment",
+    "description": "The active appreciation of aid, gifts, loyalty, fortune, or other benefits received."
+  },
+  {
+    "name": "Harmony",
+    "resonance": "Harmonic",
+    "opposite": "Anger",
+    "description": "The desire for cooperative accommodation, balance, and coordinated relation among people or forces."
+  },
+  {
+    "name": "Hope",
+    "resonance": "Unbound",
+    "opposite": "Despair",
+    "description": "The conviction that an overwhelming problem may still have a beneficial solution not yet realized."
+  },
+  {
+    "name": "Horror",
+    "resonance": "Dissonant",
+    "opposite": "Beauty",
+    "description": "The cultivation of terror, grotesque form, mayhem, and the emotional shock produced by them."
+  },
+  {
+    "name": "Humility",
+    "resonance": "Unbound",
+    "opposite": "Pride",
+    "description": "A modest estimation of one’s own importance, power, achievement, or entitlement."
+  },
+  {
+    "name": "Ignorance",
+    "resonance": "Dissonant",
+    "opposite": "Knowledge",
+    "description": "The rejection, suppression, or deliberate avoidance of understanding."
+  },
+  {
+    "name": "Impatience",
+    "resonance": "Unbound",
+    "opposite": "Patience",
+    "description": "The urge to force action or conclusion before its proper time."
+  },
+  {
+    "name": "Intrusion",
+    "resonance": "Dissonant",
+    "opposite": "Privacy",
+    "description": "The desire to penetrate the personal boundaries, private affairs, thoughts, or experiences of others without their invitation."
+  },
+  {
+    "name": "Joy",
+    "resonance": "Unbound",
+    "opposite": "Sadness",
+    "description": "The pleasure in happiness, celebration, delight, and the creation of such moments."
+  },
+  {
+    "name": "Justice",
+    "resonance": "Harmonic",
+    "opposite": "Exploitation",
+    "description": "The commitment to impartial obligation, restitution, fair judgment, and consistent treatment."
+  },
+  {
+    "name": "Knowledge",
+    "resonance": "Harmonic",
+    "opposite": "Ignorance",
+    "description": "The pleasure in acquiring, preserving, organizing, and transmitting information."
+  },
+  {
+    "name": "Life",
+    "resonance": "Harmonic",
+    "opposite": "Death",
+    "description": "The commitment to creating, guiding, and preserving varied living and thinking forms."
+  },
+  {
+    "name": "Loyalty",
+    "resonance": "Harmonic",
+    "opposite": "Betrayal",
+    "description": "The maintenance of sworn, familial, communal, intimate, or chosen bonds."
+  },
+  {
+    "name": "Mercy",
+    "resonance": "Harmonic",
+    "opposite": "Cruelty",
+    "description": "The deliberate restraint of punishment or harm toward a vulnerable, defeated, or dependent being."
+  },
+  {
+    "name": "Nature",
+    "resonance": "Harmonic",
+    "opposite": "Artifice",
+    "description": "The pleasure in self-organizing living and environmental systems and the desire to shelter or encourage them."
+  },
+  {
+    "name": "Negligence",
+    "resonance": "Dissonant",
+    "opposite": "Vigilance",
+    "description": "Failure or refusal to attend to a charge, warning, responsibility, or known duty."
+  },
+  {
+    "name": "Nothingness",
+    "resonance": "Dissonant",
+    "opposite": "Existence",
+    "description": "The desire for erasure of presence, memory, pattern, and ultimately being itself."
+  },
+  {
+    "name": "Order",
+    "resonance": "Harmonic",
+    "opposite": "Chaos",
+    "description": "The pleasure of creating and maintaining patterns, procedures, hierarchies, and disciplined structures."
+  },
+  {
+    "name": "Passion",
+    "resonance": "Unbound",
+    "opposite": "Banality",
+    "description": "The pleasure of intense experience, emotion, expression, and commitment."
+  },
+  {
+    "name": "Patience",
+    "resonance": "Unbound",
+    "opposite": "Impatience",
+    "description": "The willingness to wait, preserve effort, and act at the proper moment."
+  },
+  {
+    "name": "Peace",
+    "resonance": "Harmonic",
+    "opposite": "War",
+    "description": "The commitment to preventing, ending, or settling organized bloodshed and violent conflict."
+  },
+  {
+    "name": "Pride",
+    "resonance": "Unbound",
+    "opposite": "Humility",
+    "description": "The exaltation of self, status, accomplishment, lineage, or entitlement above others."
+  },
+  {
+    "name": "Privacy",
+    "resonance": "Unbound",
+    "opposite": "Intrusion",
+    "description": "The desire to reserve one's thoughts, experiences, affairs, and expressions for oneself or for those one chooses."
+  },
+  {
+    "name": "Resentment",
+    "resonance": "Dissonant",
+    "opposite": "Gratitude",
+    "description": "The fixation upon grievance, deprivation, insult, or a benefit believed wrongly denied."
+  },
+  {
+    "name": "Sadness",
+    "resonance": "Unbound",
+    "opposite": "Joy",
+    "description": "The experience and cultivation of melancholy, mourning, grief, and reserved sorrow."
+  },
+  {
+    "name": "Sloth",
+    "resonance": "Unbound",
+    "opposite": "Diligence",
+    "description": "The avoidance of necessary effort and the preference for inactivity when action is due."
+  },
+  {
+    "name": "Sovereignty",
+    "resonance": "Unbound",
+    "opposite": "Subjugation",
+    "description": "The commitment to self-direction, autonomy, and the right to control one’s own will or polity."
+  },
+  {
+    "name": "Subjugation",
+    "resonance": "Dissonant",
+    "opposite": "Sovereignty",
+    "description": "The commitment to controlling another will, community, or polity through coercion and hierarchy."
+  },
+  {
+    "name": "Temperance",
+    "resonance": "Unbound",
+    "opposite": "Gluttony",
+    "description": "The commitment to restraining appetite, consumption, and excess."
+  },
+  {
+    "name": "Truth",
+    "resonance": "Harmonic",
+    "opposite": "Falsehood",
+    "description": "The commitment to accurate representation, honest testimony, and revelation of what is."
+  },
+  {
+    "name": "Vengeance",
+    "resonance": "Dissonant",
+    "opposite": "Forgiveness",
+    "description": "The continued pursuit of retribution for an injury, even after immediate danger has passed."
+  },
+  {
+    "name": "Vigilance",
+    "resonance": "Harmonic",
+    "opposite": "Negligence",
+    "description": "The active watch over a person, place, charge, boundary, or responsibility."
+  },
+  {
+    "name": "War",
+    "resonance": "Dissonant",
+    "opposite": "Peace",
+    "description": "The pursuit and execution of organized violent conflict, including its planning, contest, and victory."
+  },
+  {
+    "name": "Wisdom",
+    "resonance": "Harmonic",
+    "opposite": "Folly",
+    "description": "Judgment informed by experience, consequence, context, and the long view."
+  }
+]

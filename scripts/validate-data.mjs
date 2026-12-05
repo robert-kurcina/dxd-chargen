@@ -1,5 +1,6 @@
 import { getSizeForBuild } from "../public/character-creator/physical-scale.mjs";
 import fs from 'node:fs';
+import { getDomainResonance } from '../src/data/domain-resonance.mjs';
 import path from 'node:path';
 
 const dataDir = path.resolve('src/data');
@@ -150,7 +151,36 @@ const heritageNames = new Set(heritage.map((entry) => entry.name));
 const environHeritageNames = new Set(heritage.filter((entry) => entry.kind === 'environs').map((entry) => entry.name));
 const cultureHeritageNames = new Set(heritage.filter((entry) => entry.kind === 'culture').map((entry) => entry.name));
 const societyHeritageNames = new Set(heritage.filter((entry) => entry.kind === 'society').map((entry) => entry.name));
-const deityNames = new Set(read('deities.json').map((entry) => entry.deity));
+const deityRecords = read('deities.json');
+const deityNames = new Set(deityRecords.map((entry) => entry.deity));
+const domainCatalog = read('deityDomains.json');
+const domainByName = new Map(domainCatalog.map((entry) => [entry.name, entry]));
+if (domainCatalog.length !== 60 || domainByName.size !== 60) throw new Error('Expected 60 unique Domains');
+for (const resonance of ['Harmonic', 'Dissonant', 'Unbound']) {
+  if (domainCatalog.filter((entry) => entry.resonance === resonance).length !== 20) {
+    throw new Error(`Expected 20 ${resonance} Domains`);
+  }
+}
+for (const entry of domainCatalog) {
+  if (!entry.description || entry.name === entry.opposite || domainByName.get(entry.opposite)?.opposite !== entry.name) {
+    throw new Error(`Invalid Domain definition or duality: ${entry.name}`);
+  }
+}
+for (const deity of deityRecords) {
+  const seen = new Set();
+  getDomainResonance(deity.domains, domainCatalog);
+  for (const entry of deity.domains) {
+    const name = entry.replace(/^\[/, '').split('-')[0];
+    if (seen.has(name) || seen.has(domainByName.get(name).opposite)) throw new Error(`Duplicate or opposed Domain for ${deity.deity}: ${name}`);
+    seen.add(name);
+  }
+}
+const everia = getDomainResonance(deityRecords.find((entry) => entry.deity === 'Everia').domains, domainCatalog);
+if (everia.predominant !== 'Harmonic' || everia.scores.Dissonant !== 0 || everia.scores.Unbound !== 0) {
+  throw new Error('Everia must remain entirely Harmonic');
+}
+if (getDomainResonance(['[Chaos-2]', 'Artifice-2'], domainCatalog).predominant !== 'Mixed') throw new Error('Highest DPR tie must remain mixed');
+if (getDomainResonance(['Harmony-1', 'Joy-4', 'Passion-3'], domainCatalog).predominant !== 'Unbound') throw new Error('Harmony alone must not determine Resonance');
 const empireNames = new Set(read('empires.json').map((entry) => entry.name));
 const settlementProfileKeys = new Set();
 for (const profile of settlementProfiles) {
