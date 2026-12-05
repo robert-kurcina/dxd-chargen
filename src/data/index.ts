@@ -15,6 +15,8 @@ import magicItemsRaw from './magicItems.json';
 import characteristicCosts from './characteristicCosts.json';
 import citystatesRaw from './citystates.json';
 import deitiesRaw from './deities.json';
+import deityDomains from './deityDomains.json';
+import { getDomainResonance } from './domain-resonance.mjs';
 import descriptors from './descriptors.json';
 import disabilitiesRaw from './disabilities.json';
 import economicStatuses from './economicStatuses.json';
@@ -88,7 +90,10 @@ const magicItems = withCatalogIds(
   (item) => item.name,
 );
 const citystates = withCatalogIds(citystatesRaw, 'citystate', (item) => item.name);
-const deities = withCatalogIds(deitiesRaw, 'deity', (item) => item.deity);
+const deities = withCatalogIds(deitiesRaw, 'deity', (item) => item.deity).map((item) => ({
+  ...item,
+  domainResonance: getDomainResonance(item.domains, deityDomains),
+}));
 const professions = withCatalogIds(professionsRaw, 'trade', (item) => item.trade);
 const beliefs = withCatalogIds(beliefsRaw, 'belief', (item) => item.keyword);
 const disabilities = withCatalogIds(disabilitiesRaw, 'disability', (item) => `${item.d66}-${item.disability}`);
@@ -131,6 +136,7 @@ const sarnaLenData = {
   characteristicCosts,
   citystates,
   deities,
+  deityDomains,
   descriptors,
   disabilities,
   economicStatuses,
