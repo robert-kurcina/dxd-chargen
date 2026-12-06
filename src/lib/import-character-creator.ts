@@ -6,6 +6,7 @@ import { createEmptyCharacterDraft, migrateCharacterDraft, type CharacterDraft, 
 import { makeCatalogId } from '@/data/catalog-policy';
 import { physicalBreakdown } from '@/lib/rules/properties';
 import { reconstructImportedAttributeRolls } from '@/lib/rules/intrinsics';
+import { importedAffinity } from '@/lib/rules/imported-affinity';
 import { syncSocialRankTitle } from '@/lib/rules/background';
 import { importedCapabilityReconciliation, unresolvedBroadGrants } from '@/lib/rules/proficiencies';
 import { ammunitionNote, inventoryAllowsCustomAppend, normalizeArmorWearState } from '@/lib/rules/utilities';
@@ -435,12 +436,6 @@ const SPELL_ALIASES: Record<string, string> = {
   'turn undead': 'Turn Undying',
   'cure minor wound': 'Cure Minor Wounds',
   'cure wounds': 'Cure Minor Wounds',
-};
-const TRADE_CRITICAL_ATTRIBUTES: Record<string, string[]> = {
-  Academic: ['INT','KNO','POW'], Cleric: ['INT','KNO','PRE','POW'], Entertainer: ['REF','INT','PRE'],
-  Knight: ['PRE','POW','STR','FOR'], Mariner: ['PRE','POW','STR','FOR'], Rabble: ['REF','STR','FOR'],
-  Ranger: ['PRE','POW','STR','FOR'], Rogue: ['CCA','RCA','REF','INT'], Service: ['INT','KNO','POW'],
-  Warrior: ['PRE','POW','STR','FOR'], Wizard: ['INT','KNO','PRE','POW'],
 };
 const normalizeItemName = (value: string) => {
   let name = value.trim().replace(/\bcuin\b/gi, 'cubic-inch').replace(/\btacklebox\b/gi, 'tackle box');
@@ -1112,10 +1107,9 @@ function toDraft(raw: LegacyCharacter, portraitDataUrl: string, sheet: LegacyCha
       ?? sarnaLenData.socialRanks.find((rank) => rank.society === formative.society);
     if (importedRank) draft.background.socialRankTitle = defaultImportedSocialRankTitle(importedRank, draft.background.gender);
   }
-  const critical = TRADE_CRITICAL_ATTRIBUTES[profession.trade] ?? [];
-  draft.intrinsics.affinityAttribute = critical.length
-    ? critical.reduce((best, candidate) => Number(attributes[candidate.toLowerCase()] ?? -Infinity) > Number(attributes[best.toLowerCase()] ?? -Infinity) ? candidate : best, critical[0])
-    : (biology.affinity === 'ZED' ? null : biology.affinity ?? null);
+  // A legacy final rating is not an original Attribute Roll. Preserve only
+  // an explicitly recorded Affinity; do not manufacture a tie decision.
+  draft.intrinsics.affinityAttribute = importedAffinity(biology.affinity);
   draft.intrinsics.zed = typeof attributes.zed === 'number' ? attributes.zed : null;
   draft.intrinsics.attributeMethod = 'imported';
   draft.intrinsics.attributes = ['CCA', 'RCA', 'REF', 'INT', 'KNO', 'PRE', 'POW', 'STR', 'FOR', 'MOV'].flatMap((name) => {
@@ -1207,7 +1201,7 @@ export async function importCharacterCreatorData(root: string) {
       };
       existingDraft.intrinsics = { ...existingDraft.intrinsics,
         wealthRank: existingDraft.intrinsics.wealthRank ?? repaired.intrinsics.wealthRank,
-        affinityAttribute: repaired.intrinsics.affinityAttribute ?? existingDraft.intrinsics.affinityAttribute,
+        affinityAttribute: existingDraft.intrinsics.affinityAttribute ?? repaired.intrinsics.affinityAttribute,
         ...(raw.details?.genebase?.group === 'Hobit' ? {
           childOfStrife: repaired.intrinsics.childOfStrife, strifePairingId: repaired.intrinsics.strifePairingId,
           strifeFatherLineageId: repaired.intrinsics.strifeFatherLineageId,
