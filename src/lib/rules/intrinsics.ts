@@ -304,7 +304,8 @@ export function setAttributeBaseValues(
       attributeMethod: method,
       attributeArrayId: arrayId,
       attributes,
-      affinityAttribute: null,
+      // Retain a previously chosen tie if it remains eligible; syncIntrinsics
+      // rechecks the complete Critical set after the new recorded rolls.
       zed: null,
     },
   };
@@ -531,12 +532,21 @@ export function directZedAdjustment(draft: CharacterDraft, data: StaticData) {
   return nonPlayerAdjustmentsForAttribute('ZED', draft, data).reduce((sum, adjustment) => sum + adjustment.amount, 0);
 }
 
-export function calculateZed(draft: CharacterDraft, data: StaticData) {
+export function zedBreakdown(draft: CharacterDraft, data: StaticData) {
   const affinity = draft.intrinsics.affinityAttribute;
   if (!affinity || !affinityCandidates(draft, data).includes(affinity as RolledAttribute)) return null;
-  const affinityValue = draft.intrinsics.attributes.find((entry) => entry.name === affinity)?.base;
-  if (affinityValue == null) return null;
-  return affinityValue + directZedAdjustment(draft, data) + Math.max(0, draft.intrinsics.zedPurchasedIncrease);
+  const roll = draft.intrinsics.attributes.find((entry) => entry.name === affinity)?.base;
+  if (roll == null) return null;
+  const adjustments = nonPlayerAdjustmentsForAttribute('ZED', draft, data);
+  const ageModifier = adjustments.filter(entry => entry.sourceDetail === `${draft.background.ageGroup} Age Group modifier`).reduce((sum, entry) => sum + entry.amount, 0);
+  const otherAdjustment = adjustments.reduce((sum, entry) => sum + entry.amount, 0) - ageModifier;
+  const purchasedIncrease = Math.max(0, draft.intrinsics.zedPurchasedIncrease);
+  return { affinity, roll, ageModifier, otherAdjustment, purchasedIncrease, adjustments,
+    total: roll + ageModifier + otherAdjustment + purchasedIncrease };
+}
+
+export function calculateZed(draft: CharacterDraft, data: StaticData) {
+  return zedBreakdown(draft, data)?.total ?? null;
 }
 
 export function pointBuySpent(draft: CharacterDraft, data: StaticData) {
