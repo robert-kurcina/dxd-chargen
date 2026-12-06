@@ -21,13 +21,13 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import SuspenseSpinner from '@/components/suspense-spinner';
-import type { CharacterDraft, SourcedSelection } from '@/lib/character-draft';
+import { isLegacyImportedCharacter, type CharacterDraft, type SourcedSelection } from '@/lib/character-draft';
 import { getAttributeDm } from '@/lib/character-logic';
 import {
   ROLLED_ATTRIBUTES,
   affinityCandidates,
   candidateAttributeValues,
-  directZedAdjustment,
+  zedBreakdown,
   getFinalAttributeValue,
   hasAllRolledAttributes,
   getLineageName,
@@ -540,10 +540,18 @@ function TradeStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepVal
 function ZedStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue'>) {
   const pkg = getTradePackage(draft, data);
   const candidates = affinityCandidates(draft, data);
-  const direct = directZedAdjustment(draft, data);
+  const breakdown = zedBreakdown(draft, data);
   const totalPurchased = totalPurchasedAttributeIncreases(draft);
   const purchaseCost = zedPurchaseSkillpointCost(draft, data);
 
+  if (isLegacyImportedCharacter(draft)) {
+    return <div className="space-y-2 rounded-lg border p-4 text-sm">
+      <h3 className="font-semibold">Recorded ZED and Affinity</h3>
+      <p>Affinity: {draft.intrinsics.affinityAttribute ?? 'Not recorded'}</p>
+      <p>ZED: {draft.intrinsics.zed ?? 'Not recorded'}</p>
+      <p className="text-muted-foreground">Imported values are preserved. Reconstructed Attribute Rolls do not establish a new Affinity or authorize new purchases.</p>
+    </div>;
+  }
   if (!pkg || !hasAllRolledAttributes(draft)) {
     return <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">Assign the nine Attribute Rolls and a Trade first.</div>;
   }
@@ -587,14 +595,15 @@ function ZedStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue
               <div className="mt-1 text-xl font-semibold">{draft.intrinsics.affinityAttribute}</div>
             </div>
             <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">Direct ZED adjustment</div>
-              <div className="mt-1 text-xl font-semibold">{formatSigned(direct)}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Recorded Affinity Roll</div>
+              <div className="mt-1 text-xl font-semibold">{breakdown?.roll ?? '—'}</div>
             </div>
             <div>
               <div className="text-xs uppercase tracking-wide text-muted-foreground">ZED</div>
               <div className="mt-1 text-2xl font-semibold">{draft.intrinsics.zed ?? '—'}</div>
             </div>
           </div>
+          {breakdown && <div className="mt-3 text-sm text-muted-foreground">Age Group {formatSigned(breakdown.ageModifier)}; other ZED adjustments {formatSigned(breakdown.otherAdjustment)}; purchased {formatSigned(breakdown.purchasedIncrease)}.</div>}
           <Separator className="my-4" />
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
