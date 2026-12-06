@@ -244,10 +244,11 @@ export function buildForgeDiagnostics(data: StaticData): ForgeDiagnostic[] {
 
   // Independent fixture: Universal Table, Index -10 through 31 (Sarna Len Book II).
   const expectedDms = [-9, -8, -8, -7, -7, -6, -6, -5, -5, -4, -4, -3, -3, -2, -2, -1, -1, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12];
+  const fixtures = [...expectedDms.map((expected, offset) => ({ value: offset - 10, expected })),
+    { value: -20, expected: -14 }, { value: 40, expected: 17 }, { value: 50, expected: 22 }, { value: 60, expected: 27 }];
   const dmDivergence: string[] = [];
   for (const attribute of attributeDefinitions.map((entry) => entry.abbreviation)) {
-    for (const [offset, expected] of expectedDms.entries()) {
-      const value = offset - 10;
+    for (const { value, expected } of fixtures) {
       const runtime = getAttributeDm(value);
       const alternate = calculateAttributeDM(attribute, value);
       if (runtime !== expected || alternate !== expected) dmDivergence.push(`${attribute} ${value}: expected ${expected}, runtime ${runtime}, compatibility ${alternate}`);
@@ -256,7 +257,7 @@ export function buildForgeDiagnostics(data: StaticData): ForgeDiagnostic[] {
   tests.push(result(
     'attribute-dm-helper-divergence', 'Attributes', 'Attribute DM helpers match the Universal Table',
     dmDivergence.length ? 'fail' : 'pass',
-    dmDivergence.length ? `${dmDivergence.length} value/Attribute combinations disagree with the Universal Table.` : 'Both helpers match all 42 original Universal Table DMs for each Attribute.',
+    dmDivergence.length ? `${dmDivergence.length} value/Attribute combinations disagree with the Universal Table.` : 'Both helpers match all 42 original Universal Table DMs and four out-of-table signed/high ratings for each Attribute.',
     dmDivergence.slice(0, 20),
   ));
 
