@@ -242,18 +242,21 @@ export function buildForgeDiagnostics(data: StaticData): ForgeDiagnostic[] {
     missingPointBuy.map(String),
   ));
 
+  // Independent fixture: Universal Table, Index -10 through 31 (Sarna Len Book II).
+  const expectedDms = [-9, -8, -8, -7, -7, -6, -6, -5, -5, -4, -4, -3, -3, -2, -2, -1, -1, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12];
   const dmDivergence: string[] = [];
   for (const attribute of attributeDefinitions.map((entry) => entry.abbreviation)) {
-    for (let value = 4; value <= 14; value += 1) {
+    for (const [offset, expected] of expectedDms.entries()) {
+      const value = offset - 10;
       const runtime = getAttributeDm(value);
       const alternate = calculateAttributeDM(attribute, value);
-      if (runtime !== alternate) dmDivergence.push(`${attribute} ${value}: runtime getAttributeDm=${runtime}, alternate calculateAttributeDM=${alternate}`);
+      if (runtime !== expected || alternate !== expected) dmDivergence.push(`${attribute} ${value}: expected ${expected}, runtime ${runtime}, compatibility ${alternate}`);
     }
   }
   tests.push(result(
-    'attribute-dm-helper-divergence', 'Attributes', 'Alternate Attribute-DM helper agrees with active runtime helper',
-    dmDivergence.length ? 'warn' : 'pass',
-    dmDivergence.length ? `${dmDivergence.length} value/Attribute combinations diverge. The active Forge uses getAttributeDm; the alternate helper should not be treated as authoritative.` : 'No helper divergence detected.',
+    'attribute-dm-helper-divergence', 'Attributes', 'Attribute DM helpers match the Universal Table',
+    dmDivergence.length ? 'fail' : 'pass',
+    dmDivergence.length ? `${dmDivergence.length} value/Attribute combinations disagree with the Universal Table.` : 'Both helpers match all 42 original Universal Table DMs for each Attribute.',
     dmDivergence.slice(0, 20),
   ));
 

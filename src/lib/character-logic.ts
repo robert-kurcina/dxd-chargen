@@ -1130,20 +1130,10 @@ export function generateDivision(data: StaticData, hierarchy: MilitaryHierarchy,
 
 
 /**
- * Calculates the Attribute Dice Modifier (DM) for a given attribute value.
- * The calculation rule (flooring vs. ceiling) differs between attributes based on analysis of the sample data.
- * @param attributeName The name/abbreviation of the attribute (e.g., 'CCA', 'REF').
- * @param attributeValue The numeric score of the attribute.
- * @returns The calculated Dice Modifier.
+ * Compatibility entry point: all Attributes use the same Universal Table DM.
+ * The Attribute name is retained for existing callers, not for calculation.
  */
-export function calculateAttributeDM(attributeName: string, attributeValue: number): number {
-  const floorAttributes = new Set(['CCA', 'POW', 'STR', 'MOV', 'ZED']);
-  
-  if (floorAttributes.has(attributeName.toUpperCase())) {
-    return Math.floor((attributeValue - 7) / 2);
-  } else {
-    // For attributes: RCA, REF, INT, KNO, PRE, FOR, SIZ
-    return Math.ceil((attributeValue - 7) / 2);
-  }
+export function calculateAttributeDM(_attributeName: string, attributeValue: number): number {
+  return getAttributeDm(attributeValue);
 }
 
