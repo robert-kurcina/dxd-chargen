@@ -87,6 +87,7 @@ function randomStream(seed: number, sequence: number) {
   return { next: () => { let t = (seed + Math.imul(++position, 0x6D2B79F5)) | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }, position: () => position };
 }
 export function generatePreset(before: CharacterDraft, data: StaticData, options: PresetOptions, eligible: GenerationEligibility = allowEverything): CharacterDraft {
+  if (before.zeroRatedSkills?.entries.length) throw new GenerationConflict('This character has Skills acquired during play. Use a new character for preset generation.');
   const context = creationContext(before);
   const preset = mechanicalPresets(data).find(p => p.id === options.presetId);
   if (!preset || !eligible('preset', preset.id))
