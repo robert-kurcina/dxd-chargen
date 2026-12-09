@@ -57,6 +57,7 @@ export function inspectZeroRatedSkills(draft: CharacterDraft, data: StaticData) 
     seen.add(identity);
     const required = specializationRequirement(recordSelection(record, definition), draft, data);
     if (required.qualifierRequired && !record.scope) errors.push(text + ': record the required Type or area of application.');
+    if (record.scope && !required.qualifierRequired && (!definition.trait.includes(' > ') || definition.keywords?.includes('Interdisciplinary'))) errors.push(text + ': this Skill does not use that scope.');
     if (record.scope && required.qualifierOptions.length && !required.qualifierOptions.some(option => key(option) === key(record.scope!))) {
       warnings.push(text + ': scope is not in the current catalogue; verify the recorded GM adjudication.');
     }
@@ -64,6 +65,7 @@ export function inspectZeroRatedSkills(draft: CharacterDraft, data: StaticData) 
     const overlaps = positive.some(selection => {
       if ((selection.level ?? 1) <= 0) return false;
       const owned = traitDefinitionForSelection(selection, data);
+      if (owned && !owned.isSkill) return false;
       if (key(baseName(owned?.trait ?? selection.name)) !== key(baseName(definition.trait))) return false;
       if (!record.scope) return true;
       const scopes = Object.keys(specializationRanksForSelection(selection, draft, data));
