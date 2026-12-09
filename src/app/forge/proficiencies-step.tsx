@@ -226,7 +226,7 @@ function FamiliarSkillsSection({ data, draft, setDraft }: Omit<ProficienciesStep
       <h3 className="font-semibold">Familiar Skills — in-play record</h3>
       <Badge variant="outline">{records.length}/{maximum} retained</Badge>
     </div>
-    <p className="text-xs text-muted-foreground">Untrained: Skill absent. Familiar: !SkillFoo, Level 0, removes only the Lacking Skill penalty. Trained: SkillFoo X, Level 1 or higher. Familiarity is acquired during play by Pivotons or Major NPCs, never purchased with the Character Creation budget.</p>
+    <p className="text-xs text-muted-foreground">Untrained: Skill absent. Familiar: !SkillFoo, Level 0, removes only the Lacking Skill penalty. Trained: SkillFoo X, Level 1 or higher. Familiarity is acquired during play by Pivotons or Major NPCs, never purchased with the Character Creation budget. Advancement to Trained is adjudicated separately; do not buy a duplicate starting Skill.</p>
     {records.map(record => {
       const definition = traitDefinitionForSelection(record, data);
       const name = (definition?.trait ?? record.name).split(' > ')[0].replace(/\s+X$/, '');
@@ -345,7 +345,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
                 <div className="truncate text-sm font-medium">{trait.trait}</div>
                 <div className="text-xs text-muted-foreground">{trait.category} • IM {trait.im}</div>
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={() => setDraft((current) => addAdditionalSkill(current, trait.catalogId, data))}><Plus className="h-4 w-4" /> Add</Button>
+              <Button type="button" size="sm" variant="outline" disabled={(draft.proficiencies.familiarSkills ?? []).some(entry => entry.catalogId === trait.catalogId)} onClick={() => setDraft((current) => addAdditionalSkill(current, trait.catalogId, data))}><Plus className="h-4 w-4" /> {(draft.proficiencies.familiarSkills ?? []).some(entry => entry.catalogId === trait.catalogId) ? 'Familiar' : 'Add'}</Button>
             </div>
           ))}
         </div>
