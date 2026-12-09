@@ -225,7 +225,7 @@ const CAPABILITY_ALIASES: Record<string, string> = {
 };
 
 function capabilityBase(value: string) {
-  const base = value.replace(/^[§$]\s*/, '').replace(/^\[/, '').replace(/\]$/, '').split(' > ')[0].replace(/\s+X$/, '').trim().toLowerCase();
+  const base = value.replace(/^!\s*/, '').replace(/^[§$]\s*/, '').replace(/^\[/, '').replace(/\]$/, '').split(' > ')[0].replace(/\s+X$/, '').trim().toLowerCase();
   return base === 'zedsurge' ? 'v-zedsurge' : base;
 }
 
@@ -242,7 +242,8 @@ function normalizeCapabilitySelection(selection: SourcedSelection): SourcedSelec
   const alias = CAPABILITY_ALIASES[selection.name.trim().toLowerCase()];
   const aliased = alias ? { ...selection, name: alias } : selection;
   const definition = capabilityDefinition(aliased);
-  const level = Math.max(1, Math.trunc(selection.level ?? 1));
+  const level = selection.level === 0 || /^!/.test(selection.name) ? 0 : Math.max(1, Math.trunc(selection.level ?? 1));
+  if (level === 0) return { ...aliased, ...(definition ? { catalogId: definition.catalogId } : {}), name: aliased.name.replace(/^!\s*/, ''), level: 0, specializationRanks: {} };
   if (!definition) return { ...aliased, level };
   // Ordinary Detect is a Skill and remains unspecialized. Explicit Detect X is
   // the catalogue's Genetic Trait and retains its required Type specialization.
