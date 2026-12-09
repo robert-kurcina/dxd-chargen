@@ -8,6 +8,7 @@
  */
 
 import { normalizeDesires, type DesireSelection } from '@/lib/rules/desires';
+import { assertPositiveCreationSelections, readZeroRatedSkills, type ZeroRatedSkillLedger } from '@/lib/zero-rated-skill-record';
 
 export type SelectionSource =
   | 'player'
@@ -103,6 +104,8 @@ export type CharacterDraft = {
   creation?: { version: 1; presetId: string | null; locks: string[]; seed: number; sequence: number };
   /** Optional for legacy drafts; missing means the Default/unassigned campaign. */
   campaignId?: string | null;
+  /** Familiarization acquired during play, not part of the Forge creation allocation. */
+  zeroRatedSkills?: ZeroRatedSkillLedger;
   /** Stable filesystem/library identity. It is independent of the character name and survives version saves. */
   characterId: string | null;
   updatedAt: string | null;
@@ -423,9 +426,12 @@ export function migrateCharacterDraft(value: unknown): CharacterDraft {
     const importedCapabilities = Array.isArray(current.proficiencies.importedCapabilities)
       ? current.proficiencies.importedCapabilities
       : Array.isArray(current.proficiencies.purchased) ? current.proficiencies.purchased : [];
+    const zeroRatedSkills = readZeroRatedSkills(current.zeroRatedSkills);
+    for (const selections of [current.proficiencies.granted, current.proficiencies.additionalSkills, importedCapabilities, current.proficiencies.languages]) assertPositiveCreationSelections(selections);
     return {
       ...current,
       schemaVersion: 11,
+      ...(zeroRatedSkills !== undefined ? { zeroRatedSkills } : {}),
       characterId: typeof current.characterId === 'string' && current.characterId.trim() ? current.characterId.trim() : null,
       completedSteps: normalizeCompletedStepIds(current.completedSteps),
       warnings: normalizeWarningStepIds(current.warnings),
