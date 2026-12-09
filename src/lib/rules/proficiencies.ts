@@ -2,6 +2,7 @@ import tradeQualification from '@/data/tradeQualification.json';
 import type { StaticData } from '@/data';
 import type {
   CharacterDraft,
+  FamiliarSkillRecord,
   LanguageModifier,
   LanguageSelection,
   PmlVirtuosityChoice,
@@ -93,6 +94,7 @@ function traitDefinitionById(id: string | undefined, data: StaticData) {
 function canonicalTraitBase(value: string) {
   const isInterdisciplinary = /^\s*§/.test(value);
   const base = value
+    .replace(/^!\s*/, '')
     .replace(/^[§$]\s*/, '')
     .replace(/^\[/, '')
     .replace(/\]$/, '')
@@ -391,6 +393,10 @@ export function specializationRequirement(selection: SourcedSelection, draft: Ch
 }
 
 export function specializationIssue(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  if (selection.level === 0) {
+    return specializationRequirement(selection, draft, data).qualifierRequired && !selection.specialization?.trim()
+      ? 'Record the applicable Type or qualifier (no specialization rank).' : null;
+  }
   const requirement = specializationRequirement(selection, draft, data);
   const qualifier = explicitSpecialization(selection, draft);
   const ranks = levelSpecializationRanksForSelection(selection, draft);
@@ -444,6 +450,7 @@ export function levelSpecializationRanksForSelection(selection: SourcedSelection
 }
 
 export function specializationRanksForSelection(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  if (selection.level === 0) return {};
   const stored = selection.specializationRanks ?? draft.proficiencies.grantSpecializationRanks[selection.id] ?? {};
   const ranks: Record<string, number> = { ...stored };
   const explicit = selection.specialization?.trim() || draft.proficiencies.grantSpecializations[selection.id]?.trim();
@@ -539,7 +546,79 @@ export function compressedCapabilities(draft: CharacterDraft, data: StaticData):
       ? item.sources.every(isNativeSprint) ? ' (Intrinsic)' : ' (Skill)' : '';
     item.display = `${item.name}${item.level > 1 ? ` ${item.level}` : ''}${sprintKind}${specs.length ? ` > { ${specs.join(', ')} }` : ''}`;
   }
+  // Familiarity is a separate in-play record. Never count it as a duplicate
+  // grant, purchased level, specialization, or positive Skill benefit.
+  for (const selection of draft.proficiencies.familiarSkills ?? []) {
+    const definition = traitDefinitionForSelection(selection, data);
+    if (!definition || !familiarSkillEligible(definition) || selection.level !== 0) continue;
+    const name = definition.trait.split(' > ')[0].replace(/\s+X$/, '').trim();
+    const key = canonicalTraitKey(name);
+    if (groups.has(key)) continue; // trained rating takes precedence
+    groups.set(key, { name, level: 0, isSkill: true, specializations: {}, sources: [selection],
+      display: `!${name}${selection.specialization ? ` > ${selection.specialization}` : ''}` });
+  }
   return [...groups.values()].sort((a,b) => a.name.localeCompare(b.name));
+}
+
+export function familiarSkillEligible(trait: StaticData['traits'][number]) {
+  const im = parseIM(trait.im);
+  return trait.isSkill && !trait.isDisability && !trait.isVirtuosity && (im === 1 || im === 2);
+}
+
+export function familiarSkillSelfTaught(trait: StaticData['traits'][number]) {
+  return familiarSkillEligible(trait) && (trait.isPsychology || trait.keywords?.some(keyword =>
+    ['existential', 'psychology', 'social'].includes(keyword.toLowerCase())));
+}
+
+export function familiarSkillLimit(draft: CharacterDraft) {
+  const dm = (name: string) => {
+    const value = getFinalAttributeValue(name, draft);
+    return value == null ? 0 : getAttributeDm(value);
+  };
+  return Math.max(1, 3 + Math.max(dm('KNO'), dm('INT')));
+}
+
+export type FamiliarSkillInput = {
+  acquisition: FamiliarSkillRecord['acquisition'];
+  sourceDetail: string;
+  trainingMonths: number;
+  specialization?: string;
+  /** The GM/player confirms this was acquired in play by a Pivoton or Major NPC. */
+  confirmedInPlay: boolean;
+};
+
+export function familiarSkillIssue(draft: CharacterDraft, traitId: string, input: FamiliarSkillInput, data: StaticData): string | null {
+  const definition = traitDefinitionById(traitId, data);
+  if (!definition || !familiarSkillEligible(definition)) return 'Only IM 1 and IM 2 Skills may be Familiar.';
+  if (!input.confirmedInPlay) return 'Confirm acquisition during play by a Pivoton or Major NPC.';
+  if ((draft.proficiencies.familiarSkills ?? []).length >= familiarSkillLimit(draft)) return 'Maximum retained Familiar Skills reached.';
+  const key = canonicalTraitKey(definition.trait);
+  if (compressedCapabilities(draft, data).some(entry => canonicalTraitKey(entry.name) === key)
+      || (draft.proficiencies.importedCapabilities ?? []).some(entry => canonicalTraitKey(entry.name) === key && !/^!/.test(entry.name) && (entry.level ?? 1) > 0)) return 'Skill is already Familiar or Trained.';
+  if (!['mentor', 'collaborator', 'self-taught'].includes(input.acquisition)) return 'Choose a training source.';
+  if (input.acquisition === 'self-taught' && !familiarSkillSelfTaught(definition)) return 'This Skill requires a qualified mentor or training collaborator.';
+  if (!input.sourceDetail.trim()) return 'Record the training source and experience, including the mentor or collaborator rating when applicable.';
+  if (!Number.isFinite(input.trainingMonths) || input.trainingMonths < 0) return 'Record actual Months of training.';
+  const candidate: SourcedSelection = { id: 'familiar-check', catalogId: traitId, name: definition.trait, source: 'player', level: 0, specialization: input.specialization };
+  if (specializationRequirement(candidate, draft, data).qualifierRequired && !input.specialization?.trim()) return 'Record the required Type or qualifier.';
+  return null;
+}
+
+export function addFamiliarSkill(draft: CharacterDraft, traitId: string, input: FamiliarSkillInput, data: StaticData): CharacterDraft {
+  if (familiarSkillIssue(draft, traitId, input, data)) return draft;
+  const definition = traitDefinitionById(traitId, data)!;
+  const record: FamiliarSkillRecord = {
+    id: `familiar-${traitId}`, catalogId: traitId, name: definition.trait, source: 'player', level: 0,
+    acquisition: input.acquisition, sourceDetail: input.sourceDetail.trim(), trainingMonths: input.trainingMonths,
+    baseSkillpoints: Math.floor(parseIM(definition.im) / 2),
+    ...(input.specialization?.trim() ? { specialization: input.specialization.trim() } : {}),
+  };
+  return { ...draft, proficiencies: { ...draft.proficiencies, familiarSkills: [...(draft.proficiencies.familiarSkills ?? []), record] } };
+}
+
+/** Record a GM/player-authorized drop. Campaign session limits are adjudicated at the table. */
+export function removeFamiliarSkill(draft: CharacterDraft, id: string): CharacterDraft {
+  return { ...draft, proficiencies: { ...draft.proficiencies, familiarSkills: (draft.proficiencies.familiarSkills ?? []).filter(entry => entry.id !== id) } };
 }
 
 export function setGrantSpecialization(draft: CharacterDraft, grantId: string, specialization: string) {
@@ -572,10 +651,17 @@ export function importedCapabilityReconciliation(draft: CharacterDraft, data: St
   const authored = new Map(compressedCapabilities(draft, data).map((entry) => [canonicalTraitKey(entry.name), entry]));
   return (draft.proficiencies.importedCapabilities ?? []).map((imported) => {
     const match = authored.get(canonicalTraitKey(imported.name)) ?? null;
-    const importedLevel = Math.max(1, imported.level ?? 1);
+    const importedLevel = imported.level === 0 || /^!/.test(imported.name) ? 0 : Math.max(1, imported.level ?? 1);
     if (!match) return { imported, status: 'new', authored: null, message: 'New in imported data; add it under Additional Traits and Skills.' };
     if (importedLevel > match.level) return { imported, status: 'exceeds', authored: match, message: `Imported level ${importedLevel} exceeds authored level ${match.level}.` };
     if (importedLevel < match.level) return { imported, status: 'below', authored: match, message: `Imported level ${importedLevel} is below authored level ${match.level}.` };
+    if (importedLevel === 0) {
+      const importedScope = imported.specialization?.trim().toLowerCase() ?? '';
+      const authoredScope = match.sources[0]?.specialization?.trim().toLowerCase() ?? '';
+      return importedScope === authoredScope
+        ? { imported, status: 'match', authored: match, message: 'Matches recorded Familiarity.' }
+        : { imported, status: 'specialization-mismatch', authored: match, message: 'Familiarity matches, but Type or scope differs.' };
+    }
     const importedSpecs = normalizedImportedSpecializationEntries(imported);
     const authoredSpecs = Object.entries(match.specializations).map(([name, rank]) => `${name.toLowerCase()}::${rank}`).sort();
     if (JSON.stringify(importedSpecs) !== JSON.stringify(authoredSpecs)) return { imported, status: 'specialization-mismatch', authored: match, message: 'Level matches, but qualifier or specializations differ.' };
@@ -587,6 +673,7 @@ export function capabilityDispositionCounts(draft: CharacterDraft, data: StaticD
   const capabilities = compressedCapabilities(draft, data);
   let distressing = 0; let ameliorative = 0;
   for (const capability of capabilities) {
+    if (capability.level === 0) continue;
     const definitions = capability.sources.map((source) => traitDefinitionForSelection(source, data)).filter(Boolean);
     if (definitions.some((definition) => Boolean(definition?.isDistressing))) distressing += 1;
     if (definitions.some((definition) => Boolean(definition?.isAmeliorative))) ameliorative += 1;
@@ -797,6 +884,7 @@ export function skillpointBudget(draft: CharacterDraft, data: StaticData) {
 export function addAdditionalSkill(draft: CharacterDraft, traitId: string, data: StaticData) {
   const trait = traitDefinitionById(traitId, data);
   if (!trait || trait.isDisability || Math.max(0, parseIM(trait.im)) <= 0 || !canAcquireAdditionalTrait(trait, draft, data)) return draft;
+  if ((draft.proficiencies.familiarSkills ?? []).some(entry => canonicalTraitKey(entry.name) === canonicalTraitKey(trait.trait))) return draft;
   let ordinal = 1;
   while (draft.proficiencies.additionalSkills.some(entry => entry.id === `additional-${traitId}-${ordinal}`)) ordinal += 1;
   const selection: SourcedSelection = {

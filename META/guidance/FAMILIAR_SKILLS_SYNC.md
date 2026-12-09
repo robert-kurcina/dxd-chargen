@@ -1,0 +1,9 @@
+# Familiar Skills — DXD Core synchronization
+
+Source: [meta-dxd #371](https://github.com/robert-kurcina/meta-dxd/pull/371), [vault-sarnalen #378](https://github.com/robert-kurcina/vault-sarnalen/pull/378), and author clarification dated 2026-12-08. Untrained is absence, Familiar is !SkillFoo (Level 0), and Trained is Level 1 or higher.
+
+The Forge records Familiarity separately from starting grants and Additional Traits and Skills purchases. The player or GM confirms acquisition during play by a Pivoton or Major NPC. Eligible IM 1–2 Skills use half IM (drop fractions) Skillpoints and half IM Months, with actual time and training source retained. Self-taught acquisition is permitted only for Existential, Psychology or Social Skills in that range. Scope is recorded without specialization ranks. The normal retention limit is max(1, 3 + higher KNO/INT DM). A Familiar Skill grants no positive Skill or disposition contribution, and does not spend the Character Creation pool or combine with duplicate positive grants.
+
+This is a character-record editor, not a campaign advancement engine. Actual mentor/Teach ratings, GM Fiat, additional learning expenditures, acquisition timing and the once-per-session drop are confirmed by the GM/player rather than independently resolved. Full in-play promotion and credit settlement are not implemented; the creation purchase button cannot silently promote a Familiar Skill. Existing imports preserve explicit zero ratings as reference records. No starting generation automatically assigns Familiarity.
+
+Regression command: node --test scripts/familiar-skills.test.mjs. CI is configured to run this alongside integrated character qualification. Local build/test and browser checks are unavailable in the connector-only environment; validate via CI and local checkout before release.

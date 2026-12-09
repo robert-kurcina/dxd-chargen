@@ -21,6 +21,13 @@ import type { CharacterDraft, LanguageSelection } from '@/lib/character-draft';
 import { selectedSettlementOption } from '@/lib/settlement-context';
 import {
   addAdditionalSkill,
+  addFamiliarSkill,
+  familiarSkillEligible,
+  familiarSkillSelfTaught,
+  familiarSkillLimit,
+  familiarSkillIssue,
+  removeFamiliarSkill,
+  type FamiliarSkillInput,
   addProficiencyLanguage,
   additionalSkillCost,
   ageRankValue,
@@ -73,6 +80,7 @@ function SpecializationGuide() {
   return <details className="mb-4 rounded-lg border bg-muted/20 p-3">
     <summary className="min-h-8 cursor-pointer font-medium">Skill level and specialization rank</summary>
     <div className="mt-3 space-y-3 text-sm">
+      <p>Untrained Skills are absent; Familiar Skills are written !SkillFoo (Level 0) and grant no positive DM. Trained Skills are Level 1 or higher.</p>
       <p>A Broad Skill's level gives DM +X. A relevant specialization adds +1D per specialization rank. If no rank is written after a specialization, it is rank 1.</p>
       <p><strong>Science 4 &gt; Chemistry 2</strong> gives DM +4 for Science, plus DM +2D when Chemistry applies. The 4 is the skill level; the 2 is the specialization rank.</p>
       <dl className="space-y-2">
@@ -191,6 +199,63 @@ function GrantedTraitsStep({ data, draft, setDraft }: Omit<ProficienciesStepProp
   </div>;
 }
 
+function FamiliarSkillsSection({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
+  const [traitId, setTraitId] = useState('');
+  const [acquisition, setAcquisition] = useState<FamiliarSkillInput['acquisition']>('mentor');
+  const [sourceDetail, setSourceDetail] = useState('');
+  const [months, setMonths] = useState('');
+  const [scope, setScope] = useState('');
+  const [confirmedInPlay, setConfirmedInPlay] = useState(false);
+  const records = draft.proficiencies.familiarSkills ?? [];
+  const maximum = familiarSkillLimit(draft);
+  const current = compressedCapabilities(draft, data);
+  const eligible = data.traits.filter(familiarSkillEligible).sort((a, b) => a.trait.localeCompare(b.trait));
+  const selected = eligible.find(trait => trait.catalogId === traitId);
+  const candidate = selected ? { id: 'familiar-check', catalogId: traitId, name: selected.trait, source: 'player' as const, level: 0 } : null;
+  const requirement = candidate ? specializationRequirement(candidate, draft, data) : null;
+  const input: FamiliarSkillInput = { acquisition, sourceDetail, trainingMonths: months.trim() ? Number(months) : Number.NaN, specialization: scope, confirmedInPlay };
+  const issue = traitId ? familiarSkillIssue(draft, traitId, input, data) : 'Choose a Skill.';
+  const changeSkill = (value: string) => {
+    setTraitId(value);
+    setAcquisition('mentor');
+    setMonths('');
+    setScope('');
+  };
+  return <section className="space-y-3 rounded-lg border p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-semibold">Familiar Skills — in-play record</h3>
+      <Badge variant="outline">{records.length}/{maximum} retained</Badge>
+    </div>
+    <p className="text-xs text-muted-foreground">Untrained: Skill absent. Familiar: !SkillFoo, Level 0, removes only the Lacking Skill penalty. Trained: SkillFoo X, Level 1 or higher. Familiarity is acquired during play by Pivotons or Major NPCs, never purchased with the Character Creation budget. Advancement to Trained is adjudicated separately; do not buy a duplicate starting Skill.</p>
+    {records.map(record => {
+      const definition = traitDefinitionForSelection(record, data);
+      const name = (definition?.trait ?? record.name).split(' > ')[0].replace(/\s+X$/, '');
+      const active = current.some(entry => entry.level === 0 && entry.sources.some(source => source.id === record.id));
+      return <div key={record.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-2">
+        <div><div className="font-medium">!{name}{record.specialization ? ` > ${record.specialization}` : ''} <Badge variant="outline">Familiar · 0</Badge></div>
+        <p className="text-xs text-muted-foreground">{record.acquisition} · {record.baseSkillpoints} base Skillpoints · {record.trainingMonths} Months · {record.sourceDetail}</p>
+        {!active && <p className="text-xs text-destructive">Review: a trained rating or invalid catalogue entry supersedes this record.</p>}</div>
+        <Button type="button" variant="ghost" size="icon" aria-label={`Drop Familiarity in ${name}`} onClick={() => {
+          if (window.confirm('Drop this Familiar Skill? The GM must authorize the once-per-gaming-session drop. No Skillpoints are refunded.')) setDraft(previous => removeFamiliarSkill(previous, record.id));
+        }}><Trash2 className="h-4 w-4" /></Button>
+      </div>;
+    })}
+    <div className="grid gap-2 sm:grid-cols-2">
+      <div className="space-y-1"><Label>Skill (IM 1 or 2)</Label><Select value={traitId} onValueChange={changeSkill}><SelectTrigger><SelectValue placeholder="Choose Skill" /></SelectTrigger><SelectContent>{eligible.map(trait => <SelectItem key={trait.catalogId} value={trait.catalogId}>{trait.trait} · IM {trait.im}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-1"><Label>Acquisition</Label><Select value={acquisition} onValueChange={value => setAcquisition(value as FamiliarSkillInput['acquisition'])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="mentor">Qualified mentor</SelectItem><SelectItem value="collaborator">Training collaborator (subject Level 3+)</SelectItem>{selected && familiarSkillSelfTaught(selected) && <SelectItem value="self-taught">Self-taught through experience</SelectItem>}</SelectContent></Select></div>
+      <div className="space-y-1 sm:col-span-2"><Label htmlFor="familiar-source">Training source and practice</Label><Input id="familiar-source" value={sourceDetail} onChange={event => setSourceDetail(event.target.value)} placeholder="Mentor/collaborator and ratings, or relevant experience" /></div>
+      <div className="space-y-1"><Label htmlFor="familiar-months">Actual Months trained</Label><Input id="familiar-months" type="number" min="0" step="any" value={months} onChange={event => setMonths(event.target.value)} /></div>
+      {candidate && <div className="space-y-1"><Label htmlFor="familiar-scope">{requirement?.qualifierLabel ?? 'Type / scope (if applicable)'}</Label><Input id="familiar-scope" value={scope} onChange={event => setScope(event.target.value)} placeholder="No specialization rank" /></div>}
+    </div>
+    {selected && <p className="text-xs text-muted-foreground">Base cost: {Math.floor(Number(selected.im) / 2)} Skillpoints; normal training: {Number(selected.im) / 2} Months. Record actual time after GM Fiat, and settle any other learning costs at the table.</p>}
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirmedInPlay} onChange={event => setConfirmedInPlay(event.target.checked)} /><span>Confirm this is a Pivoton or Major NPC's in-play acquisition, approved by the GM, including training eligibility, time and expenditure.</span></label>
+    <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" disabled={Boolean(issue)} onClick={() => {
+      setDraft(previous => addFamiliarSkill(previous, traitId, input, data));
+      setTraitId(''); setSourceDetail(''); setMonths(''); setScope(''); setConfirmedInPlay(false);
+    }}><Plus className="h-4 w-4" /> Assign Familiar</Button>{issue && traitId && <span className="text-xs text-muted-foreground">{issue}</span>}</div>
+  </section>;
+}
+
 function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
   const [query, setQuery] = useState('');
   const budget = skillpointBudget(draft, data);
@@ -263,6 +328,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
         </section>
       )}
 
+      <FamiliarSkillsSection data={data} draft={draft} setDraft={setDraft} />
       <section className="space-y-3">
         <div>
           <h3 className="font-semibold">Trait and Skill catalogue</h3>
@@ -279,7 +345,7 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
                 <div className="truncate text-sm font-medium">{trait.trait}</div>
                 <div className="text-xs text-muted-foreground">{trait.category} • IM {trait.im}</div>
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={() => setDraft((current) => addAdditionalSkill(current, trait.catalogId, data))}><Plus className="h-4 w-4" /> Add</Button>
+              <Button type="button" size="sm" variant="outline" disabled={(draft.proficiencies.familiarSkills ?? []).some(entry => entry.catalogId === trait.catalogId)} onClick={() => setDraft((current) => addAdditionalSkill(current, trait.catalogId, data))}><Plus className="h-4 w-4" /> {(draft.proficiencies.familiarSkills ?? []).some(entry => entry.catalogId === trait.catalogId) ? 'Familiar' : 'Add'}</Button>
             </div>
           ))}
         </div>

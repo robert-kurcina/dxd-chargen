@@ -42,6 +42,10 @@ export function parseTalent(fullTraitString: string): {
     traitStr = traitStr.substring(1);
   }
 
+  // Explicit Familiarity is Level 0, not an unnumbered Level 1 Skill.
+  const familiar = traitStr.startsWith('!');
+  if (familiar) traitStr = traitStr.substring(1).trim();
+
   // 2. Check for disability and remove brackets for parsing
   const disability = isDisability(traitStr);
   if (disability) {
@@ -75,7 +79,7 @@ export function parseTalent(fullTraitString: string): {
 
   return {
     name,
-    level,
+    level: familiar ? 0 : level,
     specialization,
     isDisability: disability,
     asterisks,

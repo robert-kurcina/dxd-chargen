@@ -81,13 +81,15 @@ function listInventory(items: CharacterDraft['utilities']['equipment']) {
 
 function selectionRecord(selection: SourcedSelection) {
   const name = selection.name.split(' > ')[0].replace(/\s+X$/, '');
-  const level = Math.max(1, selection.level ?? 1);
+  const level = selection.level === 0 ? 0 : Math.max(1, selection.level ?? 1);
   const specialization = selection.specialization?.trim();
+  if (level === 0) return `!${name.replace(/^!/, '')}${specialization ? ` > ${specialization}` : ''}`;
   return `${name} ${level}${specialization ? ` > ${specialization}` : ''}`;
 }
 
 function capabilityKey(value: string) {
   return value
+    .replace(/^!\s*/, '')
     .replace(/^[§$]\s*/, '')
     .replace(/^\[/, '')
     .replace(/\]$/, '')
@@ -112,6 +114,7 @@ function projectedCapabilities(draft: CharacterDraft, data: StaticData) {
     const stripped = entry.name.replace(/^[§$]\s*/, '').replace(/^\[/, '').replace(/\]$/, '').replace(/\s+X$/, '');
     const name = interdisciplinary ? `§${stripped}` : stripped;
     const specs = Object.entries(entry.specializations).sort(([a], [b]) => a.localeCompare(b)).map(([value, rank]) => interdisciplinary && rank > 1 ? `+${value}` : `${value}${rank > 1 ? `-${rank}` : ''}`).join(', ');
+    if (entry.level === 0) return entry.display;
     if (disability) return `[${name}${entry.level > 1 ? `-${entry.level}` : ''}${specs ? ` > ${specs}` : ''}]`;
     return `${name}${entry.level > 1 ? `-${entry.level}` : ''}${specs ? ` > ${specs}` : ''}`;
   };
@@ -127,7 +130,8 @@ function projectedCapabilities(draft: CharacterDraft, data: StaticData) {
     const disability = Boolean(definition?.isDisability);
     const stripped = selection.name.split(' > ')[0].replace(/^[§$]\s*/, '').replace(/^\[/, '').replace(/\]$/, '').replace(/\s+X$/, '');
     const name = interdisciplinary ? `§${stripped}` : stripped;
-    const level = Math.max(1, selection.level ?? 1);
+    const level = selection.level === 0 || /^!/.test(selection.name) ? 0 : Math.max(1, selection.level ?? 1);
+    if (level === 0) return `!${name.replace(/^!/, '')}${selection.specialization ? ` > ${selection.specialization}` : ''}`;
     const specs = Object.entries(specializationRanksForSelection(selection, draft, data))
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([value, rank]) => interdisciplinary && rank > 1 ? `+${value}` : `${value}${rank > 1 ? `-${rank}` : ''}`)
