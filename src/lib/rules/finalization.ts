@@ -5,6 +5,8 @@ import { assessIntrinsicStep, isIntrinsicStep } from './intrinsics';
 import { assessProficiencyStep, isProficiencyStep } from './proficiencies';
 import { assessPropertyStep, isPropertyStep } from './properties';
 import { assessUtilityStep, isUtilityStep } from './utilities';
+import { inspectZeroRatedSkills } from './zero-rated-skills';
+import { assertPositiveCreationSelections } from '@/lib/zero-rated-skill-record';
 
 export type ValidationSeverity = 'error' | 'warning';
 
@@ -95,6 +97,13 @@ export function validateCharacterDraft(draft: CharacterDraft, data: StaticData):
   }
 
   issues.push(...catalogIntegrityIssues(draft, data));
+  const zero = inspectZeroRatedSkills(draft, data);
+  const zeroIssue = (severity: ValidationSeverity, message: string) => issues.push({ severity, step: 'proficiencies-additional-traits-skills', stepTitle: 'Zero-rated Skills', message });
+  for (const message of zero.errors) zeroIssue('error', message);
+  for (const message of zero.warnings) zeroIssue('warning', message);
+  try {
+    for (const selections of [draft.proficiencies.granted, draft.proficiencies.additionalSkills, draft.proficiencies.importedCapabilities, draft.proficiencies.languages]) assertPositiveCreationSelections(selections);
+  } catch (error) { zeroIssue('error', error instanceof Error ? error.message : 'Invalid starting Skill Level.'); }
   for (const warning of draft.warnings) {
     issues.push({ severity: 'warning', step: warning.step, stepTitle: warning.step, message: warning.message });
   }

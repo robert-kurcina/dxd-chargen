@@ -822,6 +822,8 @@ export function updateAdditionalSkill(
   selectionId: string,
   changes: Partial<Pick<SourcedSelection, 'level' | 'specialization' | 'specializationRanks'>>,
 ) {
+  // A zero-level request is not a starting purchase or a downgrade to Familiarization.
+  if (changes.level === 0) return draft;
   const additionalSkills = draft.proficiencies.additionalSkills.map((selection) => {
     if (selection.id !== selectionId) return selection;
     const level = changes.level == null ? selection.level : Math.max(1, Math.min(9, Math.trunc(changes.level)));

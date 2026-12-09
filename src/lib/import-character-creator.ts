@@ -86,6 +86,10 @@ const importedDisplay = (name: string, detail: string) => ({ ...selection(name),
 
 function importedCapabilitySelection(item: any): SourcedSelection {
   const base = selection(item?.name ?? String(item ?? ''), 'player', item?.rank);
+  // Historical creator exports use bare rank 0 for unnumbered capabilities.
+  // Only the new explicit ! notation denotes Familiarization; never reinterpret old ranks.
+  if (base.name.trim().startsWith('!')) throw new Error('Import Zero-rated Skills using the structured post-creation record, not the legacy capability list.');
+  if (base.level === 0) base.level = 1;
   const specialization = typeof item?.specialization === 'string' && item.specialization.trim()
     ? item.specialization.trim()
     : undefined;
