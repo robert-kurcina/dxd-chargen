@@ -86,6 +86,7 @@ const importedDisplay = (name: string, detail: string) => ({ ...selection(name),
 
 function importedCapabilitySelection(item: any): SourcedSelection {
   const base = selection(item?.name ?? String(item ?? ''), 'player', item?.rank);
+  if (base.name.trim().startsWith('!') || base.level === 0) throw new Error('Import Zero-rated Skills using the structured post-creation record, not the legacy capability list.');
   const specialization = typeof item?.specialization === 'string' && item.specialization.trim()
     ? item.specialization.trim()
     : undefined;
