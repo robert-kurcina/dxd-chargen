@@ -49,6 +49,7 @@ function sourceSelection(name: string, suffix = name): SourcedSelection {
 function sourceCapability(item: LegacyCapability): SourcedSelection | null {
   const name = text(item.name);
   if (!name) return null;
+  if (name.startsWith('!') || item.rank === 0) throw new Error('Zero-rated Skills require a separate post-creation training record.');
   const specializations = (item.specializations ?? [])
     .map((entry) => ({ name: text(entry.name), rank: Math.max(1, Math.trunc(Number(entry.rank) || 1)) }))
     .filter((entry) => entry.name);
