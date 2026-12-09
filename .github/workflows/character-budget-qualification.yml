@@ -15,4 +15,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: node --test scripts/familiar-skills.test.mjs
+      - run: npm run typecheck
       - run: node scripts/character-budget-qualification.mjs
