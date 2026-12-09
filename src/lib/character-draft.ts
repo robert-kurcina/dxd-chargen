@@ -423,9 +423,12 @@ export function migrateCharacterDraft(value: unknown): CharacterDraft {
     current.utilities.portraitDataUrl ??= '';
     current.utilities.portraitSourceDataUrl ??= '';
     const pending = Math.max(0, Number(current.finances?.pendingSpentGp) || 0);
-    const importedCapabilities = Array.isArray(current.proficiencies.importedCapabilities)
+    const importedReference = Array.isArray(current.proficiencies.importedCapabilities)
       ? current.proficiencies.importedCapabilities
       : Array.isArray(current.proficiencies.purchased) ? current.proficiencies.purchased : [];
+    // Pre-Familiarization imported reference snapshots may encode unnumbered ranks as zero.
+    // Keep their former interpretation; only the separate in-play record defines Level 0.
+    const importedCapabilities = importedReference.map(entry => entry.level === 0 && !entry.name.trim().startsWith('!') ? { ...entry, level: 1 } : entry);
     const zeroRatedSkills = readZeroRatedSkills(current.zeroRatedSkills);
     for (const selections of [current.proficiencies.granted, current.proficiencies.additionalSkills, importedCapabilities, current.proficiencies.languages]) assertPositiveCreationSelections(selections);
     return {
