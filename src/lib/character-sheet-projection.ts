@@ -1,5 +1,6 @@
 import type { StaticData } from '@/data';
 import { formatDesires } from '@/lib/rules/desires';
+import { inspectZeroRatedSkills } from '@/lib/rules/zero-rated-skills';
 import type { CharacterDraft, SourcedSelection } from '@/lib/character-draft';
 import { getAttributeDm } from '@/lib/character-logic';
 import {
@@ -149,11 +150,12 @@ function projectedCapabilities(draft: CharacterDraft, data: StaticData) {
   const skillTerms = [
     ...skills.map((entry) => ({ text: format(entry), unresolved: requiresSpecialization(entry) })),
     ...importedSkills.map(importedTerm),
-  ].sort((left, right) => left.text.replace(/^[§$\[]\s*/, '').localeCompare(right.text.replace(/^[§$\[]\s*/, ''), undefined, { sensitivity: 'base', numeric: true }));
+    ...inspectZeroRatedSkills(draft, data).terms,
+  ].sort((left, right) => left.text.replace(/^[!§$\[]+\s*/, '').localeCompare(right.text.replace(/^[!§$\[]+\s*/, ''), undefined, { sensitivity: 'base', numeric: true }));
   const traitTerms = [
     ...traits.map((entry) => ({ text: format(entry), unresolved: requiresSpecialization(entry) })),
     ...importedTraits.map(importedTerm),
-  ].sort((left, right) => left.text.replace(/^[§$\[]\s*/, '').localeCompare(right.text.replace(/^[§$\[]\s*/, ''), undefined, { sensitivity: 'base', numeric: true }));
+  ].sort((left, right) => left.text.replace(/^[!§$\[]+\s*/, '').localeCompare(right.text.replace(/^[!§$\[]+\s*/, ''), undefined, { sensitivity: 'base', numeric: true }));
   const pidginTerms = [...pidgin.map(format), ...importedPidgin.map(importedFormat)];
   return { skills: skillTerms.map((entry) => entry.text).join(', '), traits: traitTerms.map((entry) => entry.text).join(', '), pidgin: pidginTerms.join(', '), skillsUnresolved: skillTerms.some((entry) => entry.unresolved), traitsUnresolved: traitTerms.some((entry) => entry.unresolved), skillTerms, traitTerms };
 }
