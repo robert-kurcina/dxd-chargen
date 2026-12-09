@@ -81,8 +81,9 @@ function listInventory(items: CharacterDraft['utilities']['equipment']) {
 
 function selectionRecord(selection: SourcedSelection) {
   const name = selection.name.split(' > ')[0].replace(/\s+X$/, '');
-  const level = Math.max(1, selection.level ?? 1);
+  const level = selection.level === 0 ? 0 : Math.max(1, selection.level ?? 1);
   const specialization = selection.specialization?.trim();
+  if (level === 0) return `!${name.replace(/^!/, '')}${specialization ? ` > ${specialization}` : ''}`;
   return `${name} ${level}${specialization ? ` > ${specialization}` : ''}`;
 }
 
