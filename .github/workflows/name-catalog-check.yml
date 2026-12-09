@@ -18,5 +18,6 @@ jobs:
       - run: npm run validate:data
       - run: node --test scripts/physiological-limits.test.mjs scripts/skillpoint-equivalence.test.mjs scripts/capability-combination.test.mjs scripts/creation-skillpoint-accounting.test.mjs scripts/movement-gaits.test.mjs
       - run: npm run test:zed
+      - run: node --test scripts/zero-rated-skills.test.mjs
       - run: npm run typecheck
       - run: npm run build
