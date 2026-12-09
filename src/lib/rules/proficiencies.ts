@@ -594,7 +594,7 @@ export function familiarSkillIssue(draft: CharacterDraft, traitId: string, input
   if ((draft.proficiencies.familiarSkills ?? []).length >= familiarSkillLimit(draft)) return 'Maximum retained Familiar Skills reached.';
   const key = canonicalTraitKey(definition.trait);
   if (compressedCapabilities(draft, data).some(entry => canonicalTraitKey(entry.name) === key)
-      || (draft.proficiencies.importedCapabilities ?? []).some(entry => canonicalTraitKey(entry.name) === key && (entry.level ?? 1) > 0)) return 'Skill is already Familiar or Trained.';
+      || (draft.proficiencies.importedCapabilities ?? []).some(entry => canonicalTraitKey(entry.name) === key && !/^!/.test(entry.name) && (entry.level ?? 1) > 0)) return 'Skill is already Familiar or Trained.';
   if (!['mentor', 'collaborator', 'self-taught'].includes(input.acquisition)) return 'Choose a training source.';
   if (input.acquisition === 'self-taught' && !familiarSkillSelfTaught(definition)) return 'This Skill requires a qualified mentor or training collaborator.';
   if (!input.sourceDetail.trim()) return 'Record the training source and experience, including the mentor or collaborator rating when applicable.';
@@ -655,6 +655,13 @@ export function importedCapabilityReconciliation(draft: CharacterDraft, data: St
     if (!match) return { imported, status: 'new', authored: null, message: 'New in imported data; add it under Additional Traits and Skills.' };
     if (importedLevel > match.level) return { imported, status: 'exceeds', authored: match, message: `Imported level ${importedLevel} exceeds authored level ${match.level}.` };
     if (importedLevel < match.level) return { imported, status: 'below', authored: match, message: `Imported level ${importedLevel} is below authored level ${match.level}.` };
+    if (importedLevel === 0) {
+      const importedScope = imported.specialization?.trim().toLowerCase() ?? '';
+      const authoredScope = match.sources[0]?.specialization?.trim().toLowerCase() ?? '';
+      return importedScope === authoredScope
+        ? { imported, status: 'match', authored: match, message: 'Matches recorded Familiarity.' }
+        : { imported, status: 'specialization-mismatch', authored: match, message: 'Familiarity matches, but Type or scope differs.' };
+    }
     const importedSpecs = normalizedImportedSpecializationEntries(imported);
     const authoredSpecs = Object.entries(match.specializations).map(([name, rank]) => `${name.toLowerCase()}::${rank}`).sort();
     if (JSON.stringify(importedSpecs) !== JSON.stringify(authoredSpecs)) return { imported, status: 'specialization-mismatch', authored: match, message: 'Level matches, but qualifier or specializations differ.' };
@@ -666,6 +673,7 @@ export function capabilityDispositionCounts(draft: CharacterDraft, data: StaticD
   const capabilities = compressedCapabilities(draft, data);
   let distressing = 0; let ameliorative = 0;
   for (const capability of capabilities) {
+    if (capability.level === 0) continue;
     const definitions = capability.sources.map((source) => traitDefinitionForSelection(source, data)).filter(Boolean);
     if (definitions.some((definition) => Boolean(definition?.isDistressing))) distressing += 1;
     if (definitions.some((definition) => Boolean(definition?.isAmeliorative))) ameliorative += 1;
@@ -876,6 +884,7 @@ export function skillpointBudget(draft: CharacterDraft, data: StaticData) {
 export function addAdditionalSkill(draft: CharacterDraft, traitId: string, data: StaticData) {
   const trait = traitDefinitionById(traitId, data);
   if (!trait || trait.isDisability || Math.max(0, parseIM(trait.im)) <= 0 || !canAcquireAdditionalTrait(trait, draft, data)) return draft;
+  if ((draft.proficiencies.familiarSkills ?? []).some(entry => canonicalTraitKey(entry.name) === canonicalTraitKey(trait.trait))) return draft;
   let ordinal = 1;
   while (draft.proficiencies.additionalSkills.some(entry => entry.id === `additional-${traitId}-${ordinal}`)) ordinal += 1;
   const selection: SourcedSelection = {
