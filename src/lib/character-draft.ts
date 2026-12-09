@@ -38,6 +38,14 @@ export type SourcedSelection = {
   specializationRanks?: Record<string, number>;
 };
 
+/** A campaign-acquired Skill at Level 0. Not a creation purchase or package grant. */
+export type FamiliarSkillRecord = SourcedSelection & {
+  level: 0;
+  acquisition: 'mentor' | 'collaborator' | 'self-taught';
+  trainingMonths: number;
+  baseSkillpoints: number;
+};
+
 export type DraftAttribute = {
   name: string;
   /** Recorded creation roll. For legacy imports this is reconstructed from the immutable Recorded Value. */
@@ -182,6 +190,7 @@ export type CharacterDraft = {
     /** @deprecated schema <=9 import bucket; migrated into importedCapabilities and kept empty thereafter. */
     purchased?: SourcedSelection[];
     additionalSkills: SourcedSelection[];
+    familiarSkills?: FamiliarSkillRecord[];
     languages: LanguageSelection[];
   };
   properties: {
@@ -349,6 +358,7 @@ export function createEmptyCharacterDraft(): CharacterDraft {
       importedCapabilities: [],
       purchased: [],
       additionalSkills: [],
+      familiarSkills: [],
       languages: [],
     },
     properties: {
@@ -436,7 +446,7 @@ export function migrateCharacterDraft(value: unknown): CharacterDraft {
         pendingSpentGp: 0,
       },
       intrinsics: { ...current.intrinsics, strifeMixedLineage: current.intrinsics.strifeMixedLineage ?? false, strifeBonusParent: current.intrinsics.strifeBonusParent ?? null },
-      proficiencies: { ...current.proficiencies, importedCapabilities, purchased: [] },
+      proficiencies: { ...current.proficiencies, importedCapabilities, purchased: [], familiarSkills: Array.isArray(current.proficiencies.familiarSkills) ? current.proficiencies.familiarSkills : [] },
       properties: { ...current.properties, statureAdjustment: current.properties.statureAdjustment ?? 0, buildAdjustment: current.properties.buildAdjustment ?? 0 },
       utilities: {
         ...current.utilities,
