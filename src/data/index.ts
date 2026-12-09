@@ -53,7 +53,7 @@ import socialRanksRaw from './socialRanks.json';
 import speciesRaw from './species.json';
 import tragedySeedsRaw from './tragedySeeds.json';
 import traitsRaw from './traits.json';
-import { latentVirtuosityThreshold, latentVirtuosityThresholds, latentPackageValue } from './latent-virtuosity';
+import { latentVirtuosityThreshold, latentVirtuosityThresholds } from './latent-virtuosity';
 import traitKeywords from './traitKeywords.json';
 import universalTable from './universal-table.json';
 import wealthTitles from './wealthTitles.json';
@@ -178,7 +178,6 @@ const sarnaLenData = {
   tragedySeeds,
   traits,
   latentVirtuosityThresholds,
-  latentPackageValue,
   traitKeywords,
   universalTable,
   wealthTitles,
