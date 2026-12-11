@@ -17,3 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 `meta-dxd` owns shared DXD/Sarna Len guidance and cross-repository coordination. Read its [shared guidance](../meta-dxd/guidance/DXD_SARNA_LEN.md) and [coordination policy](../meta-dxd/coordination/REPOSITORIES.md) when work affects shared rules, terminology, source interpretation, or multiple repositories. Sibling links assume both repositories are checked out beside each other; if unavailable, identify the missing guidance before making shared-rule decisions.
 
 Keep application implementation and execution status here. Record shared decisions in `meta-dxd` and link to them instead of maintaining competing copies. Application canon-sync records and release evidence remain here as provenance; they do not independently establish new game canon.
+
+## Tombstone exclusion
+
+Apply [TOMBSTONE.md](TOMBSTONE.md) before ordinary search or context construction. Exclude `_tombstone/` at any depth and legacy aliases; use active paths if filtering is unavailable. Retrieve retired material only for explicit historical tasks.
