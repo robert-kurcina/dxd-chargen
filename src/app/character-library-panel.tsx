@@ -371,7 +371,12 @@ export default function CharacterLibraryPanel({
   const exportSelectedCharacters = async () => {
     setExportConfirmOpen(false); setExporting(true); setMessage('Building character PDF…'); setError('');
     try {
-      const selected = characters.filter((entry) => selectedIds.has(entry.idName)).sort((left, right) => compareText(left.name || left.idName, right.name || right.idName) || compareText(left.idName, right.idName));
+      const selected = characters
+        .filter((entry) => selectedIds.has(entry.idName))
+        .sort((left, right) =>
+          compareText(left.name.trim() || left.idName, right.name.trim() || right.idName)
+          || compareText(left.idName, right.idName)
+        );
       const pageImages: string[] = [];
       for (const entry of selected) {
         const response = await fetch(`/api/character-files/${encodeURIComponent(entry.idName)}`, { cache: 'no-store' });

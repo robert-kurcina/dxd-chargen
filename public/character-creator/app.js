@@ -564,46 +564,30 @@ import {
     });
   }
 
-  function wrappedLines(context, value, maxWidth) {
-    return String(value ?? "").split("\n").flatMap((paragraph) => {
-      if (!paragraph || context.measureText(paragraph).width <= maxWidth) return [paragraph];
-      const lines = [];
-      let line = "";
-      paragraph.split(/\s+/).forEach((word) => {
-        const candidate = line ? `${line} ${word}` : word;
-        if (line && context.measureText(candidate).width > maxWidth) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = candidate;
-        }
-      });
-      lines.push(line);
-      return lines;
-    });
-  }
-
-  function drawMultilineText(context, value, rect, style, verticallyCentered = false) {
-    const fontSize = Number.parseFloat(style.fontSize) || 12;
-    const lineHeight = Number.parseFloat(style.lineHeight) || fontSize * 1.12;
-    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
-    const paddingRight = Number.parseFloat(style.paddingRight) || 0;
-    const paddingTop = Number.parseFloat(style.paddingTop) || 0;
-    context.save();
-    context.beginPath();
-    context.rect(rect.x, rect.y, rect.width, rect.height);
-    context.clip();
-    context.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
-    context.fillStyle = style.color;
-    context.textBaseline = "top";
-    context.textAlign = style.textAlign === "center" ? "center" : "left";
-    const lines = wrappedLines(context, value, rect.width - paddingLeft - paddingRight);
-    const x = style.textAlign === "center" ? rect.x + rect.width / 2 : rect.x + paddingLeft;
-    const y = verticallyCentered && lines.length === 1
-      ? rect.y + Math.max(0, (rect.height - lineHeight) / 2)
-      : rect.y + paddingTop;
-    lines.forEach((line, index) => context.fillText(line, x, y + index * lineHeight));
-    context.restore();
+  async function drawSheetFields(context, page, width, height) {
+    // Use browser layout for form controls, wrapped text and styled history spans.
+    // Images are painted separately so the SVG only needs the field layer.
+    const layer = page.cloneNode(false);
+    layer.style.cssText = "background: transparent; box-shadow: none";
+    const fields = page.querySelector(".sheet-fields").cloneNode(true);
+    fields.querySelectorAll("img").forEach((image) => image.remove());
+    // XML serialization reads attributes and child nodes, not live form values.
+    fields.querySelectorAll("input").forEach((input) => input.setAttribute("value", input.value));
+    fields.querySelectorAll("textarea").forEach((area) => { area.textContent = area.value; });
+    const style = document.createElement("style");
+    style.textContent = [...document.styleSheets]
+      .filter((sheet) => sheet.ownerNode?.matches('link[rel="stylesheet"]'))
+      .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+      .join("\n");
+    layer.append(style, fields);
+    const markup = new XMLSerializer().serializeToString(layer);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+      <foreignObject width="100%" height="100%">${markup}</foreignObject>
+    </svg>`;
+    const image = new Image();
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await image.decode();
+    context.drawImage(image, 0, 0);
   }
 
   function drawCoverImage(context, image, rect) {
@@ -657,28 +641,7 @@ import {
       );
     }
 
-    const textElements = page.querySelectorAll(".history-keyword, .field:not(.back-notes-editor), .equipment-properties-rich, .back-note-text, .back-note-catalog-properties");
-    textElements.forEach((element) => {
-      const rect = element.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const style = getComputedStyle(element);
-      drawMultilineText(context, element.value ?? element.textContent, {
-        x: (rect.x - pageRect.x) * scaleX,
-        y: (rect.y - pageRect.y) * scaleY,
-        width: rect.width * scaleX,
-        height: rect.height * scaleY,
-      }, {
-        color: style.color,
-        fontFamily: style.fontFamily,
-        fontSize: `${Number.parseFloat(style.fontSize) * scaleX}px`,
-        fontWeight: style.fontWeight,
-        lineHeight: `${Number.parseFloat(style.lineHeight) * scaleY}px`,
-        paddingLeft: `${Number.parseFloat(style.paddingLeft) * scaleX}px`,
-        paddingRight: `${Number.parseFloat(style.paddingRight) * scaleX}px`,
-        paddingTop: `${Number.parseFloat(style.paddingTop) * scaleY}px`,
-        textAlign: style.textAlign,
-      }, element.tagName === "INPUT");
-    });
+    await drawSheetFields(context, page, width, height);
     return canvas;
   }
 
