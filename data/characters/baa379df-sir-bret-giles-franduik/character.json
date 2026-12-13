@@ -451,7 +451,8 @@
         "level": 1,
         "catalogId": "trait-v-fortitude-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 51,

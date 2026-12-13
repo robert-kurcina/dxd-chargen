@@ -14,14 +14,18 @@ function run(args) {
   const result = spawnSync(npmCommand, args, {
     cwd: projectRoot,
     stdio: "inherit",
+    // Windows batch files require cmd.exe. Only pass fixed arguments here.
+    shell: process.platform === "win32",
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-if (!existsSync(nextBinary)) {
+if (!existsSync(nextBinary) || !existsSync(resolve(projectRoot, "node_modules/next/dist/bin/next"))) {
   console.log("Installing locked dependencies...");
-  run(["ci"]);
+  // npm 10 attempts a node-gyp build despite better-sqlite3 shipping prebuilds.
+  run(process.platform === "win32" ? ["ci", "--ignore-scripts"] : ["ci"]);
+  if (process.platform === "win32") run(["rebuild", "esbuild"]);
 }
 
 run(["run", "dev"]);

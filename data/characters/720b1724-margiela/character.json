@@ -477,7 +477,8 @@
         "level": 2,
         "catalogId": "trait-wares-x-ware"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 44,

@@ -366,7 +366,7 @@
     "languages": [
       {
         "id": "import-auldfar",
-        "name": "Ershthikal",
+        "name": "Ershthikal (retired)",
         "source": "player",
         "kind": "proficiency",
         "primary": false,
@@ -580,7 +580,8 @@
         "level": 1,
         "catalogId": "trait-v-powerhouse-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 53,

@@ -565,7 +565,8 @@
         "level": 1,
         "catalogId": "trait-trapmaster-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 53,

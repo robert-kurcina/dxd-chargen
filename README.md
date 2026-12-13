@@ -227,8 +227,13 @@ bash scripts/run-local.sh
 ```
 
 ```bat
-scripts\run-local.cmd
+.\scripts\run-local.cmd
 ```
+
+In Windows PowerShell, use the batch launcher above if execution policy blocks
+`npm.ps1`. It also avoids an unnecessary SQLite native build on npm 10.
+To repair a partial install, run `npm.cmd ci --ignore-scripts` followed by
+`npm.cmd rebuild esbuild`, then launch again.
 
 Or manually:
 

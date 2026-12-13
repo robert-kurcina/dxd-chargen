@@ -523,7 +523,8 @@
         "level": 1,
         "catalogId": "trait-wise-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 21,

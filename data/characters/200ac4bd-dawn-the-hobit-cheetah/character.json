@@ -439,7 +439,8 @@
         "level": 1,
         "specialization": "Sword"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 34,

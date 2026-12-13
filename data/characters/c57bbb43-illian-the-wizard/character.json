@@ -637,7 +637,8 @@
         "level": 2,
         "catalogId": "trait-v-intense-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 50,

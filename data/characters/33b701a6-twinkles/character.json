@@ -463,7 +463,7 @@
       },
       {
         "id": "import-ershthikal",
-        "name": "Ershthikal",
+        "name": "Ershthikal (retired)",
         "source": "player",
         "kind": "proficiency",
         "primary": false,
@@ -640,7 +640,8 @@
         "level": 2,
         "catalogId": "trait-wise-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 50,

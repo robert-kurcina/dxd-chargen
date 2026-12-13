@@ -444,7 +444,8 @@
         "source": "player",
         "level": 4
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 46,

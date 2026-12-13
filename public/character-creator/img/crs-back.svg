@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 756">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3, .cls-4, .cls-5, .cls-6 {
+        fill: #fff;
+      }
+
+      .cls-1, .cls-7, .cls-8, .cls-9, .cls-10 {
+        font-family: Brunine, Brunine;
+      }
+
+      .cls-1, .cls-9 {
+        font-size: 11.31px;
+      }
+
+      .cls-11 {
+        stroke-width: .25px;
+      }
+
+      .cls-11, .cls-12, .cls-13, .cls-14, .cls-15 {
+        fill: none;
+      }
+
+      .cls-11, .cls-12, .cls-15, .cls-6 {
+        stroke: #000;
+      }
+
+      .cls-16 {
+        letter-spacing: 0em;
+      }
+
+      .cls-2, .cls-13, .cls-5, .cls-17, .cls-18 {
+        font-size: 6px;
+      }
+
+      .cls-2, .cls-5, .cls-18 {
+        font-family: BookAntiqua-Bold, 'Book Antiqua';
+        font-weight: 700;
+      }
+
+      .cls-19 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-3, .cls-14 {
+        stroke: #231f20;
+      }
+
+      .cls-3, .cls-14, .cls-15 {
+        stroke-miterlimit: 10;
+      }
+
+      .cls-7 {
+        font-size: 21px;
+      }
+
+      .cls-20 {
+        letter-spacing: 0em;
+      }
+
+      .cls-21 {
+        font-size: 10px;
+      }
+
+      .cls-21, .cls-13, .cls-17 {
+        font-family: BookAntiqua, 'Book Antiqua';
+      }
+
+      .cls-22 {
+        letter-spacing: -.05em;
+      }
+
+      .cls-13, .cls-5 {
+        stroke: #fff;
+      }
+
+      .cls-8, .cls-9, .cls-10 {
+        fill: #231f20;
+      }
+
+      .cls-8, .cls-23 {
+        font-size: 9px;
+      }
+
+      .cls-24 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-25 {
+        letter-spacing: .02em;
+      }
+
+      .cls-26 {
+        fill: #ccc;
+      }
+
+      .cls-23 {
+        font-family: GoudyOldStyleT-Regular, 'Goudy Old Style';
+      }
+
+      .cls-23, .cls-17 {
+        fill: #7f7f80;
+      }
+
+      .cls-27 {
+        letter-spacing: -.04em;
+      }
+
+      .cls-10 {
+        font-size: 14px;
+      }
+
+      .cls-15 {
+        stroke-linecap: square;
+        stroke-width: 2px;
+      }
+    </style>
+  </defs>
+  <g id="LOGO">
+    <g id="deco">
+      <path d="M576,756v-296.96s-10.33,128.55-32.42,183.37c-22.09,54.82-270.17,113.59-270.17,113.59h302.59Z"/>
+    </g>
+  </g>
+  <g id="FRONT">
+    <g id="OTHER">
+      <text class="cls-10" transform="translate(32.88 355.62)"><tspan x="0" y="0">Notes</tspan></text>
+      <text class="cls-7" transform="translate(32.88 37.09)"><tspan x="0" y="0">Name</tspan></text>
+      <text class="cls-10" transform="translate(32.88 61.09)"><tspan x="0" y="0">Weapons, Armor, and Equipment</tspan></text>
+      <g>
+        <text class="cls-21" transform="translate(32.88 75.43)"><tspan x="0" y="0">Item</tspan></text>
+        <line class="cls-15" x1="31.69" y1="78.48" x2="542.04" y2="78.48"/>
+      </g>
+      <g>
+        <text class="cls-21" transform="translate(161.25 75.43)"><tspan x="0" y="0">Properties</tspan></text>
+        <line class="cls-15" x1="160.06" y1="78.48" x2="542.04" y2="78.48"/>
+      </g>
+      <line class="cls-15" x1="31.69" y1="364.27" x2="542.04" y2="364.27"/>
+    </g>
+    <g>
+      <text class="cls-8" transform="translate(140.86 677.86)"><tspan x="0" y="0">Lift</tspan></text>
+      <text class="cls-8" transform="translate(168.3 677.86)"><tspan x="0" y="0">Shoulder</tspan></text>
+      <text class="cls-8" transform="translate(207.45 677.86)"><tspan x="0" y="0">Carry</tspan></text>
+      <text class="cls-10" transform="translate(138.81 654.73)"><tspan x="0" y="0">Carrying</tspan></text>
+      <rect class="cls-14" x="140.86" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="140.86" y="680.73" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="173.01" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="173.01" y="680.73" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="205.17" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="205.17" y="680.73" width="23.78" height="20.14"/>
+      <text class="cls-23" transform="translate(140.86 664.27)"><tspan class="cls-19" x="0" y="0">w</tspan><tspan x="5.56" y="0">eight pounds</tspan></text>
+    </g>
+    <g>
+      <text class="cls-18" transform="translate(97.9 742.16)"><tspan x="0" y="0">MPH</tspan></text>
+      <text class="cls-18" transform="translate(31.46 742.16)"><tspan x="0" y="0">Agility</tspan></text>
+      <line class="cls-11" x1="30.33" y1="736.33" x2="54.11" y2="736.33"/>
+      <line class="cls-11" x1="94.65" y1="735.89" x2="118.43" y2="735.89"/>
+    </g>
+    <g>
+      <text class="cls-8" transform="translate(30.33 677.86)"><tspan x="0" y="0">Walk</tspan></text>
+      <text class="cls-8" transform="translate(62.49 677.86)"><tspan x="0" y="0">Jog</tspan></text>
+      <text class="cls-8" transform="translate(94.65 677.86)"><tspan x="0" y="0">Run</tspan></text>
+      <text class="cls-10" transform="translate(30.33 654.73)"><tspan x="0" y="0">Movement</tspan></text>
+      <rect class="cls-14" x="30.33" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="30.33" y="680.73" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="62.49" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="62.49" y="680.73" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="94.65" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="94.65" y="680.73" width="23.78" height="20.14"/>
+      <text class="cls-23" transform="translate(30.33 664.27)"><tspan class="cls-24" x="0" y="0">f</tspan><tspan x="2.47" y="0">e</tspan><tspan class="cls-20" x="6.24" y="0">e</tspan><tspan x="9.93" y="0">t per </tspan><tspan class="cls-22" x="28.65" y="0">1</tspan><tspan x="32.72" y="0">0-second </tspan><tspan class="cls-27" x="65.79" y="0">T</tspan><tspan x="70.93" y="0">urn</tspan></text>
+    </g>
+    <g>
+      <text class="cls-8" transform="translate(309.16 677.86)"><tspan x="0" y="0">Lob</tspan></text>
+      <text class="cls-8" transform="translate(277.02 677.86)"><tspan x="0" y="0">Pitch</tspan></text>
+      <text class="cls-8" transform="translate(244.85 677.86)"><tspan x="0" y="0">Hurl</tspan></text>
+      <text class="cls-10" transform="translate(244.85 654.73)"><tspan x="0" y="0">Throwing</tspan></text>
+      <g>
+        <text class="cls-13" transform="translate(252.51 731.34)"><tspan x="0" y="0">+0 OR</tspan></text>
+        <text class="cls-13" transform="translate(287.56 731.34)"><tspan x="0" y="0">3 OR</tspan></text>
+        <text class="cls-13" transform="translate(317.72 731.34)"><tspan x="0" y="0">-3 OR</tspan></text>
+      </g>
+      <g>
+        <text class="cls-17" transform="translate(252.55 731.34)"><tspan x="0" y="0">DM -3</tspan></text>
+        <text class="cls-17" transform="translate(282.33 731.34)"><tspan x="0" y="0">DM +0</tspan></text>
+        <text class="cls-17" transform="translate(314.49 731.34)"><tspan x="0" y="0">DM +3</tspan></text>
+      </g>
+      <rect class="cls-14" x="244.85" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="244.85" y="680.73" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="277" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="277" y="680.73" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="309.16" y="704.34" width="23.78" height="20.14"/>
+      <rect class="cls-14" x="309.16" y="680.73" width="23.78" height="20.14"/>
+      <text class="cls-23" transform="translate(244.85 664.27)"><tspan class="cls-19" x="0" y="0">w</tspan><tspan x="5.56" y="0">eight in pounds</tspan></text>
+    </g>
+    <g>
+      <text class="cls-8" transform="translate(351.17 677.86)"><tspan x="0" y="0">Up</tspan></text>
+      <text class="cls-8" transform="translate(383.77 677.86)"><tspan x="0" y="0">Broad</tspan></text>
+      <text class="cls-8" transform="translate(416.38 677.86)"><tspan x="0" y="0">Down</tspan></text>
+      <text class="cls-10" transform="translate(351.17 654.73)"><tspan x="0" y="0">Jumping</tspan></text>
+      <g>
+        <rect class="cls-3" x="351.17" y="704.34" width="23.78" height="20.14"/>
+        <rect class="cls-14" x="351.17" y="680.73" width="23.78" height="20.14"/>
+        <rect class="cls-3" x="383.33" y="704.34" width="23.78" height="20.14"/>
+        <rect class="cls-14" x="383.33" y="680.73" width="23.78" height="20.14"/>
+        <rect class="cls-3" x="415.49" y="704.34" width="23.78" height="20.14"/>
+        <rect class="cls-14" x="415.49" y="680.73" width="23.78" height="20.14"/>
+      </g>
+      <text class="cls-23" transform="translate(351.17 664.27)"><tspan x="0" y="0">di</tspan><tspan class="cls-16" x="7.07" y="0">s</tspan><tspan class="cls-25" x="10.04" y="0">t</tspan><tspan x="12.9" y="0">ance in </tspan><tspan class="cls-24" x="40.85" y="0">f</tspan><tspan x="43.32" y="0">e</tspan><tspan class="cls-20" x="47.1" y="0">e</tspan><tspan x="50.78" y="0">t</tspan></text>
+    </g>
+    <g id="misc">
+      <rect class="cls-4" x="439.27" y="14.36" width="120.91" height="621.94"/>
+      <g id="matrix">
+        <g>
+          <rect class="cls-4" x="454.25" y="78.22" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(456.75 75.6)"><tspan x="0" y="0">Index</tspan></text>
+          <text class="cls-9" transform="translate(499.86 75.6)"><tspan x="0" y="0">Scalar</tspan></text>
+          <text class="cls-9" transform="translate(542.24 75.6)"><tspan x="0" y="0">DM</tspan></text>
+          <text class="cls-9" transform="translate(461.28 88.3)"><tspan x="0" y="0">-10</tspan></text>
+          <text class="cls-9" transform="translate(499.86 88.3)"><tspan x="0" y="0">1</tspan></text>
+          <text class="cls-9" transform="translate(542.24 88.3)"><tspan x="0" y="0">-9</tspan></text>
+          <line class="cls-15" x1="454.25" y1="78.22" x2="566.52" y2="78.22"/>
+          <rect class="cls-26" x="454.25" y="91.84" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 101.92)"><tspan x="0" y="0">-9</tspan></text>
+          <text class="cls-9" transform="translate(499.86 101.92)"><tspan x="0" y="0">1.2</tspan></text>
+          <text class="cls-9" transform="translate(542.24 101.92)"><tspan x="0" y="0">-8</tspan></text>
+          <rect class="cls-4" x="454.25" y="105.46" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(466.97 115.54)"><tspan x="0" y="0">-8</tspan></text>
+          <text class="cls-9" transform="translate(499.86 115.54)"><tspan x="0" y="0">1.5</tspan></text>
+          <text class="cls-9" transform="translate(542.24 115.54)"><tspan x="0" y="0">-8</tspan></text>
+          <rect class="cls-26" x="454.25" y="119.08" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 129.16)"><tspan x="0" y="0">-7</tspan></text>
+          <text class="cls-9" transform="translate(499.86 129.16)"><tspan x="0" y="0">2.0</tspan></text>
+          <text class="cls-9" transform="translate(542.24 129.16)"><tspan x="0" y="0">-7</tspan></text>
+          <rect class="cls-4" x="454.25" y="132.7" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 142.78)"><tspan x="0" y="0">-6</tspan></text>
+          <text class="cls-9" transform="translate(499.86 142.78)"><tspan x="0" y="0">2.5</tspan></text>
+          <text class="cls-9" transform="translate(542.24 142.78)"><tspan x="0" y="0">-7</tspan></text>
+          <rect class="cls-26" x="454.25" y="146.32" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 156.4)"><tspan x="0" y="0">-5</tspan></text>
+          <text class="cls-9" transform="translate(499.86 156.4)"><tspan x="0" y="0">3</tspan></text>
+          <text class="cls-9" transform="translate(542.24 156.4)"><tspan x="0" y="0">-6</tspan></text>
+          <rect class="cls-4" x="454.25" y="159.95" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 170.03)"><tspan x="0" y="0">-4</tspan></text>
+          <text class="cls-9" transform="translate(499.86 170.03)"><tspan x="0" y="0">4</tspan></text>
+          <text class="cls-9" transform="translate(542.24 170.03)"><tspan x="0" y="0">-6</tspan></text>
+          <rect class="cls-26" x="454.25" y="173.57" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 183.65)"><tspan x="0" y="0">-3</tspan></text>
+          <text class="cls-9" transform="translate(499.86 183.65)"><tspan x="0" y="0">5</tspan></text>
+          <text class="cls-9" transform="translate(542.24 183.65)"><tspan x="0" y="0">-5</tspan></text>
+          <rect class="cls-4" x="454.25" y="187.19" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 197.27)"><tspan x="0" y="0">-2</tspan></text>
+          <text class="cls-9" transform="translate(499.86 197.27)"><tspan x="0" y="0">6</tspan></text>
+          <text class="cls-9" transform="translate(542.24 197.27)"><tspan x="0" y="0">-5</tspan></text>
+          <rect class="cls-26" x="454.25" y="200.81" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(467.09 210.89)"><tspan x="0" y="0">-1</tspan></text>
+          <text class="cls-9" transform="translate(499.86 210.89)"><tspan x="0" y="0">8</tspan></text>
+          <text class="cls-9" transform="translate(542.24 210.89)"><tspan x="0" y="0">-4</tspan></text>
+          <rect class="cls-4" x="454.25" y="214.43" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 224.52)"><tspan x="0" y="0">0</tspan></text>
+          <text class="cls-9" transform="translate(499.86 224.52)"><tspan x="0" y="0">10</tspan></text>
+          <text class="cls-9" transform="translate(542.24 224.52)"><tspan x="0" y="0">-4</tspan></text>
+          <rect class="cls-26" x="454.25" y="228.05" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 238.14)"><tspan x="0" y="0">1</tspan></text>
+          <text class="cls-9" transform="translate(499.86 238.14)"><tspan x="0" y="0">12</tspan></text>
+          <text class="cls-9" transform="translate(542.24 238.14)"><tspan x="0" y="0">-3</tspan></text>
+          <rect class="cls-4" x="454.25" y="241.68" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 251.76)"><tspan x="0" y="0">2</tspan></text>
+          <text class="cls-9" transform="translate(499.86 251.76)"><tspan x="0" y="0">15</tspan></text>
+          <text class="cls-9" transform="translate(542.24 251.76)"><tspan x="0" y="0">-3</tspan></text>
+          <rect class="cls-26" x="454.25" y="255.3" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 265.38)"><tspan x="0" y="0">3</tspan></text>
+          <text class="cls-9" transform="translate(499.86 265.38)"><tspan x="0" y="0">20</tspan></text>
+          <text class="cls-9" transform="translate(542.24 265.38)"><tspan x="0" y="0">-2</tspan></text>
+          <rect class="cls-4" x="454.25" y="268.92" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 279)"><tspan x="0" y="0">4</tspan></text>
+          <text class="cls-9" transform="translate(499.86 279)"><tspan x="0" y="0">25</tspan></text>
+          <text class="cls-9" transform="translate(542.24 279)"><tspan x="0" y="0">-2</tspan></text>
+          <rect class="cls-26" x="454.25" y="282.54" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 292.62)"><tspan x="0" y="0">5</tspan></text>
+          <text class="cls-9" transform="translate(499.86 292.62)"><tspan x="0" y="0">30</tspan></text>
+          <text class="cls-9" transform="translate(542.24 292.62)"><tspan x="0" y="0">-1</tspan></text>
+          <rect class="cls-4" x="454.25" y="296.16" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 306.24)"><tspan x="0" y="0">6</tspan></text>
+          <text class="cls-9" transform="translate(499.86 306.24)"><tspan x="0" y="0">40</tspan></text>
+          <text class="cls-9" transform="translate(542.24 306.24)"><tspan x="0" y="0">-1</tspan></text>
+          <rect x="454.25" y="309.79" width="112.27" height="13.62"/>
+          <text class="cls-1" transform="translate(470.42 319.87)"><tspan x="0" y="0">7</tspan></text>
+          <text class="cls-1" transform="translate(499.86 319.87)"><tspan x="0" y="0">50</tspan></text>
+          <text class="cls-1" transform="translate(542.24 319.87)"><tspan x="0" y="0">+0</tspan></text>
+          <rect class="cls-4" x="454.25" y="323.41" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.31 333.49)"><tspan x="0" y="0">8</tspan></text>
+          <text class="cls-9" transform="translate(499.86 333.49)"><tspan x="0" y="0">60</tspan></text>
+          <text class="cls-9" transform="translate(542.24 333.49)"><tspan x="0" y="0">+1</tspan></text>
+          <rect class="cls-26" x="454.25" y="337.03" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(470.42 347.11)"><tspan x="0" y="0">9</tspan></text>
+          <text class="cls-9" transform="translate(499.86 347.11)"><tspan x="0" y="0">80</tspan></text>
+          <text class="cls-9" transform="translate(542.24 347.11)"><tspan x="0" y="0">+1</tspan></text>
+          <text class="cls-9" transform="translate(464.62 360.73)"><tspan x="0" y="0">10</tspan></text>
+          <text class="cls-9" transform="translate(499.86 360.73)"><tspan x="0" y="0">100</tspan></text>
+          <text class="cls-9" transform="translate(542.24 360.73)"><tspan x="0" y="0">+2</tspan></text>
+          <rect class="cls-26" x="454.25" y="364.27" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 374.35)"><tspan x="0" y="0">11</tspan></text>
+          <text class="cls-9" transform="translate(499.86 374.35)"><tspan x="0" y="0">120</tspan></text>
+          <text class="cls-9" transform="translate(542.24 374.35)"><tspan x="0" y="0">+2</tspan></text>
+          <rect class="cls-4" x="454.25" y="377.89" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 387.98)"><tspan x="0" y="0">12</tspan></text>
+          <text class="cls-9" transform="translate(499.86 387.98)"><tspan x="0" y="0">150</tspan></text>
+          <text class="cls-9" transform="translate(542.24 387.98)"><tspan x="0" y="0">+3</tspan></text>
+          <rect class="cls-26" x="454.25" y="391.52" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 401.6)"><tspan x="0" y="0">13</tspan></text>
+          <text class="cls-9" transform="translate(499.86 401.6)"><tspan x="0" y="0">200</tspan></text>
+          <text class="cls-9" transform="translate(542.24 401.6)"><tspan x="0" y="0">+3</tspan></text>
+          <rect class="cls-4" x="454.25" y="405.14" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 415.22)"><tspan x="0" y="0">14</tspan></text>
+          <text class="cls-9" transform="translate(499.86 415.22)"><tspan x="0" y="0">250</tspan></text>
+          <text class="cls-9" transform="translate(542.24 415.22)"><tspan x="0" y="0">+4</tspan></text>
+          <rect class="cls-26" x="454.25" y="418.76" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 428.84)"><tspan x="0" y="0">15</tspan></text>
+          <text class="cls-9" transform="translate(499.86 428.84)"><tspan x="0" y="0">300</tspan></text>
+          <text class="cls-9" transform="translate(542.24 428.84)"><tspan x="0" y="0">+4</tspan></text>
+          <rect class="cls-4" x="454.25" y="432.38" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 442.46)"><tspan x="0" y="0">16</tspan></text>
+          <text class="cls-9" transform="translate(499.86 442.46)"><tspan x="0" y="0">400</tspan></text>
+          <text class="cls-9" transform="translate(542.24 442.46)"><tspan x="0" y="0">+5</tspan></text>
+          <rect class="cls-26" x="454.25" y="446" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 456.08)"><tspan x="0" y="0">17</tspan></text>
+          <text class="cls-9" transform="translate(499.86 456.08)"><tspan x="0" y="0">500</tspan></text>
+          <text class="cls-9" transform="translate(542.24 456.08)"><tspan x="0" y="0">+5</tspan></text>
+          <rect class="cls-4" x="454.25" y="459.62" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.51 469.71)"><tspan x="0" y="0">18</tspan></text>
+          <text class="cls-9" transform="translate(499.86 469.71)"><tspan x="0" y="0">600</tspan></text>
+          <text class="cls-9" transform="translate(542.24 469.71)"><tspan x="0" y="0">+6</tspan></text>
+          <rect class="cls-26" x="454.25" y="473.25" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 483.33)"><tspan x="0" y="0">19</tspan></text>
+          <text class="cls-9" transform="translate(499.86 483.33)"><tspan x="0" y="0">800</tspan></text>
+          <text class="cls-9" transform="translate(542.24 483.33)"><tspan x="0" y="0">+6</tspan></text>
+          <rect class="cls-4" x="454.25" y="486.87" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 496.95)"><tspan x="0" y="0">20</tspan></text>
+          <text class="cls-9" transform="translate(499.86 496.95)"><tspan x="0" y="0">1000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 496.95)"><tspan x="0" y="0">+7</tspan></text>
+          <rect class="cls-26" x="454.25" y="500.49" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 510.57)"><tspan x="0" y="0">21</tspan></text>
+          <text class="cls-9" transform="translate(499.86 510.57)"><tspan x="0" y="0">1200</tspan></text>
+          <text class="cls-9" transform="translate(542.24 510.57)"><tspan x="0" y="0">+7</tspan></text>
+          <rect class="cls-4" x="454.25" y="514.11" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 524.19)"><tspan x="0" y="0">22</tspan></text>
+          <text class="cls-9" transform="translate(499.86 524.19)"><tspan x="0" y="0">1500</tspan></text>
+          <text class="cls-9" transform="translate(542.24 524.19)"><tspan x="0" y="0">+8</tspan></text>
+          <rect class="cls-26" x="454.25" y="527.73" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 537.82)"><tspan x="0" y="0">23</tspan></text>
+          <text class="cls-9" transform="translate(499.86 537.82)"><tspan x="0" y="0">2000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 537.82)"><tspan x="0" y="0">+8</tspan></text>
+          <rect class="cls-4" x="454.25" y="541.36" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 551.44)"><tspan x="0" y="0">24</tspan></text>
+          <text class="cls-9" transform="translate(499.86 551.44)"><tspan x="0" y="0">2500</tspan></text>
+          <text class="cls-9" transform="translate(542.24 551.44)"><tspan x="0" y="0">+9</tspan></text>
+          <rect class="cls-26" x="454.25" y="554.98" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 565.06)"><tspan x="0" y="0">25</tspan></text>
+          <text class="cls-9" transform="translate(499.86 565.06)"><tspan x="0" y="0">3000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 565.06)"><tspan x="0" y="0">+9</tspan></text>
+          <rect class="cls-4" x="454.25" y="568.6" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 578.68)"><tspan x="0" y="0">26</tspan></text>
+          <text class="cls-9" transform="translate(499.86 578.68)"><tspan x="0" y="0">4000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 578.68)"><tspan x="0" y="0">+10</tspan></text>
+          <rect class="cls-26" x="454.25" y="582.22" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 592.3)"><tspan x="0" y="0">27</tspan></text>
+          <text class="cls-9" transform="translate(499.86 592.3)"><tspan x="0" y="0">5000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 592.3)"><tspan x="0" y="0">+10</tspan></text>
+          <rect class="cls-26" x="454.25" y="609.46" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 619.55)"><tspan x="0" y="0">29</tspan></text>
+          <text class="cls-9" transform="translate(499.86 619.55)"><tspan x="0" y="0">8000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 619.55)"><tspan x="0" y="0">+11</tspan></text>
+          <rect class="cls-4" x="454.25" y="595.84" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.51 605.92)"><tspan x="0" y="0">28</tspan></text>
+          <text class="cls-9" transform="translate(499.86 605.92)"><tspan x="0" y="0">6000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 605.92)"><tspan x="0" y="0">+11</tspan></text>
+          <rect class="cls-4" x="454.25" y="623.09" width="112.27" height="13.62"/>
+          <text class="cls-9" transform="translate(464.62 633.17)"><tspan x="0" y="0">30</tspan></text>
+          <text class="cls-9" transform="translate(499.86 633.17)"><tspan x="0" y="0">10000</tspan></text>
+          <text class="cls-9" transform="translate(542.24 633.17)"><tspan x="0" y="0">+12</tspan></text>
+          <rect class="cls-12" x="454.25" y="350.65" width="112.27" height="13.62"/>
+        </g>
+      </g>
+    </g>
+    <g>
+      <rect class="cls-6" x="453.22" y="708.7" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="493.95" y="708.7" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="534.69" y="708.7" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="453.22" y="658.17" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="493.95" y="658.17" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="534.69" y="658.17" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="453.22" y="685.33" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="493.95" y="685.33" width="32.95" height="15.54"/>
+      <rect class="cls-6" x="534.69" y="685.33" width="32.95" height="15.54"/>
+      <g>
+        <text class="cls-2" transform="translate(453.22 707.01)"><tspan x="0" y="0">Profile</tspan></text>
+        <text class="cls-2" transform="translate(506.24 707.01)"><tspan x="0" y="0">Stature</tspan></text>
+        <text class="cls-2" transform="translate(534.69 707.02)"><tspan x="0" y="0">Build</tspan></text>
+        <text class="cls-2" transform="translate(487.47 707.23)"><tspan x="0" y="0">=</tspan></text>
+        <text class="cls-2" transform="translate(529 707.23)"><tspan x="0" y="0">+</tspan></text>
+        <text class="cls-18" transform="translate(453.22 656.49)"><tspan x="0" y="0">Physicality</tspan></text>
+        <text class="cls-18" transform="translate(493.95 656.49)"><tspan x="0" y="0">Gasp Limit</tspan></text>
+        <text class="cls-5" transform="translate(534.69 656.49)"><tspan x="0" y="0">Sleep Limit</tspan></text>
+        <text class="cls-18" transform="translate(534.69 656.49)"><tspan x="0" y="0">Sleep Limit</tspan></text>
+        <text class="cls-2" transform="translate(487.47 656.7)"><tspan x="0" y="0">=</tspan></text>
+        <text class="cls-18" transform="translate(453.22 683.64)"><tspan x="0" y="0">Frame</tspan></text>
+        <text class="cls-2" transform="translate(506.24 683.64)"><tspan x="0" y="0">Stature</tspan></text>
+        <text class="cls-2" transform="translate(534.69 683.64)"><tspan x="0" y="0">Build</tspan></text>
+        <text class="cls-2" transform="translate(528.31 683.86)"><tspan x="0" y="0">&amp;</tspan></text>
+        <text/>
+      </g>
+    </g>
+    <rect class="cls-6" x="405.84" y="57.21" width="32.95" height="15.54"/>
+    <rect class="cls-6" x="366.84" y="57.21" width="32.95" height="15.54"/>
+    <text class="cls-18" transform="translate(385.46 53.08)"><tspan x="0" y="0">Total</tspan></text>
+    <text class="cls-18" transform="translate(418.94 53.08)"><tspan x="0" y="0">Burden</tspan></text>
+  </g>
+</svg>

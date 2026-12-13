@@ -456,7 +456,8 @@
         "level": 2,
         "catalogId": "trait-suss-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 13,

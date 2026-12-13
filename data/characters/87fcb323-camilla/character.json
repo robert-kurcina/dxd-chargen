@@ -37,7 +37,7 @@
     {
       "step": "proficiencies-imported-traits-skills-talents",
       "code": "imported-capability-exceptions",
-      "message": "21 imported capability exceptions require reconciliation in Additional Traits and Skills."
+      "message": "22 imported capability exceptions require reconciliation in Additional Traits and Skills."
     }
   ],
   "background": {
@@ -1034,7 +1034,8 @@
         "level": 1,
         "catalogId": "trait-v-compass-x"
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 41,

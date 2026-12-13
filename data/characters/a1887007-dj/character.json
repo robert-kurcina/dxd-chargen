@@ -400,7 +400,8 @@
         "source": "player",
         "level": 3
       }
-    ]
+    ],
+    "familiarSkills": []
   },
   "properties": {
     "stature": 50,
