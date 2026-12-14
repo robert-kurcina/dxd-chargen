@@ -41,13 +41,13 @@ P9 gates final P6/P8 visual qualification and further PDF-specific stamp work. S
 ## P9.1 — CI-first qualification (next executable task)
 
 - [x] Record Windows setup blocker: Node 24.24.0, better-sqlite3 13.0.3 invokes node-gyp rebuild, VS2019 missing VC++ toolset. Native compilation cause remains open.
-- [ ] Add opt-in GitHub Actions workflow to execute existing prototype on isolated loopback server; pin tested runtime and tools, upload reports/PDFs/screenshots/logs on success or failure.
+- [x] Add opt-in GitHub Actions workflow `.github/workflows/crs-vector-pdf-qualification.yml` to execute the existing prototype on an isolated Ubuntu 24.04 runner and loopback server, using Node 24.24.0 (candidate runtime, not yet qualified). Upload available reports/PDFs/screenshots/logs even on failure. Dispatch after merge; no runtime pass claimed.
 - [ ] Run workflow, resolve harness failures and inspect real artifacts; record run URL and structural/visual results. No author-side toolchain installation required.
 - [ ] Determine production vector export integration after evidence; retain platform-specific font qualification gaps.
 
 ## P10 — Ordinary application setup (parallel recovery)
 
-- [ ] Audit locked native dependency install behavior and supported Node ABI/platform matrix; establish why Windows builds from source.
+- [ ] Audit locked native dependency install behavior and supported Node ABI/platform matrix; establish why Windows builds from source. Existing `scripts/run-local.mjs` already bypasses install scripts on Windows and rebuilds esbuild only when Next is absent. Investigate this existing workaround rather than introducing a second launcher; verify SQLite native binding before calling it a complete recovery. Do not ask author to run it as an unqualified fix.
 - [ ] Qualify minimal installation/startup on Windows x64 and macOS arm64, including native SQLite load and non-destructive smoke test.
 - [ ] Pin tested runtime and document/reuse minimal setup/start scripts with actionable diagnostics; separate research tools from normal use.
 - [ ] Assess later packaging options only if needed; no unapproved database replacement.
