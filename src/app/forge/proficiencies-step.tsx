@@ -179,8 +179,43 @@ function SpecializationControls({ selection, data, draft, onQualifierChange, onC
   };
   const unused = requirement.specializationOptions.find((option) => (ranks[option] ?? 0) < perChoiceMaximum && (!requirement.ordinaryDistinct || !Object.keys(ranks).some(name => name.trim().toLowerCase() === option.toLowerCase())));
   return <div className="space-y-2">
-    {requirement.qualifierRequired && <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-medium text-muted-foreground">{requirement.qualifierLabel}</span>{requirement.qualifierOptions.length ? <Select value={qualifier} onValueChange={onQualifierChange}><SelectTrigger className="h-8 w-[200px]"><SelectValue placeholder={`Choose ${requirement.qualifierLabel}`} /></SelectTrigger><SelectContent>{Array.from(new Set([...requirement.qualifierOptions, ...(qualifier ? [qualifier] : [])])).map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select> : <Input className="h-8 w-[200px]" value={qualifier} onChange={(event) => onQualifierChange(event.target.value)} placeholder={`Enter ${requirement.qualifierLabel}`} />}</div>}
-    {(requirement.specializationMaximum > 0 || entries.length > 0) && <div className="flex flex-wrap items-center gap-2"><Badge variant={usedSlots < requirement.specializationMinimum || usedSlots > requirement.specializationMaximum ? 'destructive' : 'outline'}>{requirement.specializationLabel} {usedSlots}/{requirement.specializationMinimum === requirement.specializationMaximum ? requirement.specializationMaximum : `${requirement.specializationMinimum}–${requirement.specializationMaximum}`}</Badge>{entries.map(([name, rank]) => <div key={name} className="flex items-center gap-1">{rank > 1 && requirement.specializationRankMaximum === 2 && <span className="font-semibold">+</span>}{requirement.specializationOptions.includes(name) ? <Select value={name} onValueChange={(value) => replace(name, value)}><SelectTrigger className="h-8 w-[180px]"><SelectValue /></SelectTrigger><SelectContent>{requirement.specializationOptions.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select> : <Input className="h-8 w-[180px]" defaultValue={name} onBlur={(event) => replace(name, event.target.value)} />}{rank > 1 && (requirement.specializationRankMaximum === 2 ? <Badge variant="secondary">Talented</Badge> : <Badge variant="secondary">×{rank}</Badge>)}<Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${name} specialization`} onClick={() => removeOne(name)}><Trash2 className="h-3.5 w-3.5" /></Button></div>)}{usedSlots < requirement.specializationMaximum && requirement.specializationOptions.length > 0 && <Button type="button" size="sm" variant="outline" disabled={!unused} onClick={() => addChoice(unused)}><Plus className="h-3.5 w-3.5" /> {requirement.specializationLabel}</Button>}{usedSlots < requirement.specializationMaximum && (requirement.specializationOptions.length === 0 || requirement.ordinaryDistinct) && <><Input className="h-8 w-[180px]" value={custom} onChange={(event) => setCustom(event.target.value)} placeholder={`Add ${requirement.specializationLabel}`} /><Button type="button" size="sm" variant="outline" disabled={!custom.trim()} onClick={() => addChoice()}><Plus className="h-3.5 w-3.5" /> Add</Button></>}</div>}
+    {requirement.qualifierRequired && (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium">{requirement.qualifierLabel} (required)</span>
+        {requirement.qualifierOptions.length ? (
+          <Select value={qualifier} onValueChange={onQualifierChange}>
+            <SelectTrigger aria-label={requirement.qualifierLabel ?? 'Qualifier'} aria-required="true" className="h-8 w-[200px] max-w-full">
+              <SelectValue placeholder={`Choose ${requirement.qualifierLabel}`} />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from(new Set([...requirement.qualifierOptions, ...(qualifier ? [qualifier] : [])])).map(option =>
+                <SelectItem key={option} value={option}>{option}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        ) : (
+          <Input aria-label={requirement.qualifierLabel ?? 'Qualifier'} aria-required="true" className="h-8 w-[200px] max-w-full"
+            value={qualifier} onChange={event => onQualifierChange(event.target.value)}
+            placeholder={`Enter ${requirement.qualifierLabel}`} />
+        )}
+        {qualifier && requirement.qualifierOptions.length > 0 && (
+          <Button type="button" size="icon" variant="ghost" className="h-8 w-8 hover:text-destructive"
+            aria-label={`Clear ${requirement.qualifierLabel} selection for ${selection.name}`}
+            title={`Clear ${qualifier}`} onClick={() => onQualifierChange('')}>
+            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {requirement.specializationMaximum === 0 && qualifier && entries.length === 0 && (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <Check aria-hidden="true" className="size-3.5" /> Choice complete
+          </span>
+        )}
+      </div>
+    )}
+    {(requirement.specializationMaximum > 0 || entries.length > 0) && <div className="flex flex-wrap items-center gap-2"><Badge variant={usedSlots < requirement.specializationMinimum || usedSlots > requirement.specializationMaximum ? 'destructive' : 'outline'}>
+      {requirement.specializationMaximum === 0
+        ? 'Review and remove extra saved choices'
+        : `${requirement.specializationLabel} - ${usedSlots} of ${requirement.specializationMaximum} selected${requirement.specializationMinimum === 0 ? ' (optional)' : ' (' + requirement.specializationMinimum + ' required)'}`}
+    </Badge>{entries.map(([name, rank]) => <div key={name} className="flex items-center gap-1">{rank > 1 && requirement.specializationRankMaximum === 2 && <span className="font-semibold">+</span>}{requirement.specializationOptions.includes(name) ? <Select value={name} onValueChange={(value) => replace(name, value)}><SelectTrigger className="h-8 w-[180px]"><SelectValue /></SelectTrigger><SelectContent>{requirement.specializationOptions.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent></Select> : <Input className="h-8 w-[180px]" defaultValue={name} onBlur={(event) => replace(name, event.target.value)} />}{rank > 1 && (requirement.specializationRankMaximum === 2 ? <Badge variant="secondary">Talented</Badge> : <Badge variant="secondary">×{rank}</Badge>)}<Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${name} specialization`} onClick={() => removeOne(name)}><Trash2 className="h-3.5 w-3.5" /></Button></div>)}{usedSlots < requirement.specializationMaximum && requirement.specializationOptions.length > 0 && <Button type="button" size="sm" variant="outline" disabled={!unused} onClick={() => addChoice(unused)}><Plus className="h-3.5 w-3.5" /> {requirement.specializationLabel}</Button>}{usedSlots < requirement.specializationMaximum && (requirement.specializationOptions.length === 0 || requirement.ordinaryDistinct) && <><Input className="h-8 w-[180px]" value={custom} onChange={(event) => setCustom(event.target.value)} placeholder={`Add ${requirement.specializationLabel}`} /><Button type="button" size="sm" variant="outline" disabled={!custom.trim()} onClick={() => addChoice()}><Plus className="h-3.5 w-3.5" /> Add</Button></>}</div>}
   </div>;
 }
 

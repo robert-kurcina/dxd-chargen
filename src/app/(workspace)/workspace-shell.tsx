@@ -25,6 +25,24 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
   const [confirm, setConfirm] = useState<'save' | 'reset' | null>(null);
   const backupInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      const panel = menu.current;
+      if (!panel?.open || event.composedPath().includes(panel)) return;
+      const focused = document.activeElement;
+      panel.open = false;
+      if (focused instanceof HTMLElement && panel.contains(focused)) focused.blur();
+    };
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('focusin', dismiss, true);
+    // Clicks inside the sheet iframe do not bubble to the workspace.
+    window.addEventListener('blur', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('focusin', dismiss, true);
+      window.removeEventListener('blur', dismiss);
+    };
+  }, []);
   const scrollPositions = useRef<Partial<Record<WorkspaceTab, number>>>({});
   useLayoutEffect(() => {
     window.scrollTo(0, scrollPositions.current[activeTab] ?? 0);

@@ -233,7 +233,7 @@ export function setPmlVirtuosityChoice(
 }
 
 function explicitSpecialization(selection: SourcedSelection, draft: CharacterDraft) {
-  return draft.proficiencies.grantSpecializations[selection.id]?.trim() || selection.specialization?.trim() || null;
+  return (draft.proficiencies.grantSpecializations[selection.id] ?? selection.specialization)?.trim() || null;
 }
 
 export function contextualGrantSpecialization(
@@ -393,6 +393,16 @@ export function specializationRequirement(selection: SourcedSelection, draft: Ch
   const definition = traitDefinitionForSelection(selection, data);
   const ordinaryDistinct = Boolean(definition?.isSkill && !definition.isVirtuosity && !definition.isGenetic && !definition.isDisability);
   const placeholder = placeholderForSelection(selection);
+  // Expert's weapon is the scope of the whole rank. Do not offer the
+  // same list again as optional, ranked specializations.
+  if (base === 'expert') {
+    return {
+      qualifierRequired: true, qualifierLabel: placeholder || 'Weapon',
+      qualifierOptions: BROAD_SPECIALIZATIONS.expert,
+      specializationMinimum: 0, specializationMaximum: 0,
+      specializationOptions: [], specializationLabel: 'Specialization',
+    };
+  }
   const qualifierRequired = base === 'trained' && selection.level === 0 ? true : local?.qualifierRequired ?? Boolean(placeholder);
   const qualifierLabel = qualifierRequired ? (local?.qualifierLabel ?? (placeholder || 'Specialization')) : null;
   const qualifierOptions = qualifierLabel ? (dynamicOptionsForLabel(qualifierLabel, selection, draft, data).length ? dynamicOptionsForLabel(qualifierLabel, selection, draft, data) : (BROAD_SPECIALIZATIONS[base] ?? [])) : [];
@@ -412,6 +422,8 @@ export function specializationRequirement(selection: SourcedSelection, draft: Ch
 export function resolvedQualifier(selection: SourcedSelection, draft: CharacterDraft, data: StaticData): string | null {
   const requirement = specializationRequirement(selection, draft, data);
   if (!requirement.qualifierRequired) return null;
+  // An explicitly cleared choice must stay empty when defaults are synced.
+  if ((draft.proficiencies.grantSpecializations[selection.id] ?? selection.specialization) === '') return null;
   const explicit = explicitSpecialization(selection, draft);
   if (explicit && !genericSpecialization(explicit)) return explicit;
   // Interdisciplinary group qualifiers have their own existing semantics.
@@ -759,8 +771,7 @@ export function removeFamiliarSkill(draft: CharacterDraft, id: string): Characte
 export function setGrantSpecialization(draft: CharacterDraft, grantId: string, specialization: string) {
   const grantSpecializations = { ...draft.proficiencies.grantSpecializations };
   const value = specialization.trim();
-  if (value) grantSpecializations[grantId] = value;
-  else delete grantSpecializations[grantId];
+  grantSpecializations[grantId] = value;
   return { ...draft, proficiencies: { ...draft.proficiencies, grantSpecializations } };
 }
 

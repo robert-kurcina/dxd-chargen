@@ -1,6 +1,6 @@
 {
   "schemaVersion": 11,
-  "updatedAt": "2026-08-20T03:43:54.646Z",
+  "updatedAt": "2026-12-14T23:02:20.080Z",
   "completedSteps": [
     "background-region-settlement",
     "background-demographics",
@@ -32,12 +32,12 @@
     {
       "step": "proficiencies-granted-skills-traits-talents",
       "code": "unresolved-broad-specializations",
-      "message": "Granted Skill/Trait specializations still require review: Expert, Studies, Title."
+      "message": "Granted Skill/Trait specializations still require review: Expert, History, Nightvision, Poisons, Studies."
     },
     {
       "step": "proficiencies-imported-traits-skills-talents",
       "code": "imported-capability-exceptions",
-      "message": "18 imported capability exceptions require reconciliation in Additional Traits and Skills."
+      "message": "22 imported capability exceptions require reconciliation in Additional Traits and Skills."
     }
   ],
   "background": {
@@ -345,14 +345,17 @@
     "affinityAttribute": "INT",
     "zedPurchasedIncrease": 0,
     "zed": 14,
-    "wealthRank": 17
+    "wealthRank": 16
   },
   "proficiencies": {
     "pml": 1,
     "pmlVirtuosityChoices": [],
     "grantSpecializations": {
       "heritage-society-aristocrats:trait-read-x-language:8": "Coro",
-      "heritage-society-aristocrats:trait-riding-x-type:9": "Horse"
+      "heritage-society-aristocrats:trait-riding-x-type:9": "Horse",
+      "grant-trade-rogue-assassin-expert-x-weapon-1": "Swords",
+      "heritage-society-aristocrats:trait-title-x-region:11": "Argeleb Twins > Balun",
+      "heritage-society-aristocrats:trait-enemies-x-settlement:2": "Corom"
     },
     "grantSpecializationRanks": {
       "heritage-society-aristocrats:trait-history-x-region:6": {
@@ -367,8 +370,12 @@
       "heritage-environs-swamp:trait-survival-x-environ:3": {
         "Swamp": 1
       },
-      "grant-alef-group-baseline-survival-1": {
-        "Swamp": 1
+      "grant-trade-rogue-assassin-expert-x-weapon-1": {},
+      "heritage-society-aristocrats:trait-gambling-x-game:5": {},
+      "heritage-society-aristocrats:trait-section-courtcraft-x-skill:3": {
+        "Suss": 1,
+        "History": 1,
+        "Read": 1
       }
     },
     "granted": [
@@ -438,9 +445,26 @@
         "level": 1
       },
       {
-        "id": "heritage-society-aristocrats:trait-section-studies-x-skill:3",
-        "catalogId": "trait-section-studies-x-type",
-        "name": "§Studies X > Type",
+        "id": "heritage-society-aristocrats:trait-coward-x:1",
+        "catalogId": "trait-coward-x",
+        "name": "[Coward X]",
+        "source": "heritage",
+        "sourceDetail": "society: Aristocrats; maturity *1",
+        "level": 2
+      },
+      {
+        "id": "heritage-society-aristocrats:trait-enemies-x-settlement:2",
+        "catalogId": "trait-enemies-x-settlement",
+        "name": "[Enemies X > Settlement]",
+        "source": "heritage",
+        "sourceDetail": "society: Aristocrats; maturity *1",
+        "level": 2,
+        "specialization": "Any"
+      },
+      {
+        "id": "heritage-society-aristocrats:trait-section-courtcraft-x-skill:3",
+        "catalogId": "trait-section-courtcraft-x-skill",
+        "name": "§Courtcraft X > Skill",
         "source": "heritage",
         "sourceDetail": "society: Aristocrats; maturity *2",
         "level": 3
@@ -560,7 +584,7 @@
       {
         "id": "grant-alef-group-baseline-nightvision-0",
         "catalogId": "trait-nightvision-x-type",
-        "name": "Nightvision X > Type",
+        "name": "Nightvision",
         "source": "species",
         "sourceDetail": "Alef Group baseline",
         "level": 2
@@ -568,7 +592,7 @@
       {
         "id": "grant-alef-group-baseline-survival-1",
         "catalogId": "trait-survival-x-environ",
-        "name": "Survival X > Environ",
+        "name": "Survival",
         "source": "species",
         "sourceDetail": "Alef Group baseline",
         "level": 1
@@ -580,6 +604,15 @@
         "source": "species",
         "sourceDetail": "Alef Group baseline; maturity *2",
         "level": 1
+      },
+      {
+        "id": "grant-alef-group-baseline-strange-disarming-3",
+        "catalogId": "trait-strange-x-prejudice",
+        "name": "Strange",
+        "source": "species",
+        "sourceDetail": "Alef Group baseline",
+        "level": 2,
+        "specialization": "Disarming"
       },
       {
         "id": "grant-akrunai-line-v-compass-0",
@@ -606,60 +639,44 @@
         "level": 1
       },
       {
-        "id": "grant-trade-rogue-detect-x-0",
-        "catalogId": "trait-detect-x-type",
-        "name": "Detect X",
-        "source": "trade",
-        "sourceDetail": "Rogue Trade",
-        "level": 1
-      },
-      {
-        "id": "grant-trade-rogue-lockpicking-x-1",
+        "id": "grant-trade-rogue-lockpicking-x-0",
         "catalogId": "trait-lockpicking-x",
         "name": "Lockpicking X",
         "source": "trade",
-        "sourceDetail": "Rogue Trade",
+        "sourceDetail": "Rogue Trade; maturity rank 0",
         "level": 3
       },
       {
-        "id": "grant-trade-rogue-pidgin-x-type-and-region-lingo-2",
+        "id": "grant-trade-rogue-pidgin-x-type-and-region-lingo-1",
         "catalogId": "trait-pidgin-x-type-and-region",
         "name": "Pidgin X > Type & Region",
         "source": "trade",
-        "sourceDetail": "Rogue Trade",
+        "sourceDetail": "Rogue Trade; maturity rank 0",
         "level": 1,
         "specialization": "Lingo"
       },
       {
-        "id": "grant-trade-rogue-quick-x-3",
+        "id": "grant-trade-rogue-quick-x-2",
         "catalogId": "trait-quick-x",
         "name": "Quick X",
         "source": "trade",
-        "sourceDetail": "Rogue Trade",
+        "sourceDetail": "Rogue Trade; maturity rank 0",
         "level": 1
       },
       {
-        "id": "grant-trade-rogue-sneaky-x-4",
+        "id": "grant-trade-rogue-sneaky-x-3",
         "catalogId": "trait-sneaky-x",
         "name": "Sneaky X",
         "source": "trade",
-        "sourceDetail": "Rogue Trade",
+        "sourceDetail": "Rogue Trade; maturity rank 0",
         "level": 2
-      },
-      {
-        "id": "grant-trade-rogue-assassin-disguise-x-0",
-        "catalogId": "trait-disguise-x",
-        "name": "Disguise X",
-        "source": "trade",
-        "sourceDetail": "Rogue — Assassin",
-        "level": 4
       },
       {
         "id": "grant-trade-rogue-assassin-expert-x-weapon-1",
         "catalogId": "trait-expert-x-technical-weapon",
-        "name": "Expert X > Technical Weapon",
+        "name": "Expert X > Weapon",
         "source": "trade",
-        "sourceDetail": "Rogue — Assassin",
+        "sourceDetail": "Rogue — Assassin; maturity rank 3",
         "level": 2
       },
       {
@@ -667,7 +684,7 @@
         "catalogId": "trait-gossip-x",
         "name": "Gossip X",
         "source": "trade",
-        "sourceDetail": "Rogue — Assassin",
+        "sourceDetail": "Rogue — Assassin; maturity rank 3",
         "level": 2
       },
       {
@@ -675,7 +692,7 @@
         "catalogId": "trait-leadership-x",
         "name": "Leadership X",
         "source": "trade",
-        "sourceDetail": "Rogue — Assassin",
+        "sourceDetail": "Rogue — Assassin; maturity rank 3",
         "level": 2
       },
       {
@@ -683,8 +700,16 @@
         "catalogId": "trait-poisons-x-type",
         "name": "Poisons X > Type",
         "source": "trade",
-        "sourceDetail": "Rogue — Assassin",
-        "level": 2
+        "sourceDetail": "Rogue — Assassin; maturity rank 3",
+        "level": 1
+      },
+      {
+        "id": "grant-trade-rogue-assassin-detect-x-5",
+        "catalogId": "trait-detect-x-type",
+        "name": "Detect X",
+        "source": "trade",
+        "sourceDetail": "Rogue — Assassin; maturity rank 3",
+        "level": 1
       }
     ],
     "purchased": [],
@@ -696,10 +721,10 @@
         "source": "player",
         "kind": "default",
         "primary": true,
-        "baseLevel": 8,
+        "baseLevel": 7,
         "improvements": 0,
         "accentRemoved": false,
-        "level": 8,
+        "level": 7,
         "catalogId": "language-coro",
         "modifiers": []
       },
@@ -709,10 +734,10 @@
         "source": "player",
         "kind": "proficiency",
         "primary": false,
-        "baseLevel": 5,
+        "baseLevel": 4,
         "improvements": 0,
         "accentRemoved": false,
-        "level": 5,
+        "level": 4,
         "catalogId": "language-rasiya",
         "modifiers": []
       },
@@ -740,8 +765,8 @@
         "sourceDetail": "Language proficiency",
         "kind": "proficiency",
         "primary": false,
-        "baseLevel": 2,
-        "level": 2,
+        "baseLevel": 3,
+        "level": 3,
         "improvements": 0,
         "accentRemoved": false,
         "modifiers": [
@@ -756,8 +781,8 @@
         "sourceDetail": "Language proficiency",
         "kind": "proficiency",
         "primary": false,
-        "baseLevel": 1,
-        "level": 1,
+        "baseLevel": 2,
+        "level": 2,
         "improvements": 0,
         "accentRemoved": false,
         "modifiers": [
@@ -917,7 +942,10 @@
         "name": "Nightvision X > Type",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-nightvision-x-type"
+        "catalogId": "trait-nightvision-x-type",
+        "specializationRanks": {
+          "Infravision": 1
+        }
       },
       {
         "id": "import-peerage",
@@ -951,7 +979,8 @@
         "name": "Poison X > Type",
         "source": "player",
         "level": 4,
-        "catalogId": "trait-poison-x-type"
+        "catalogId": "trait-poison-x-type",
+        "specialization": "Dread Lotus"
       },
       {
         "id": "import-prestidigitation",
@@ -1006,10 +1035,10 @@
       },
       {
         "id": "import-studies",
-        "name": "§Studies X > Type",
+        "name": "§Letters X > Skill",
         "source": "player",
         "level": 3,
-        "catalogId": "trait-section-studies-x-type"
+        "catalogId": "trait-section-letters-x-skill"
       },
       {
         "id": "import-surefooted",
@@ -1077,7 +1106,7 @@
     "stature": 41,
     "build": 31,
     "baseBuild": 37,
-    "weightAdjustment": -6,
+    "weightAdjustment": 0,
     "heightInches": 58,
     "weightPounds": 45,
     "siz": 6,
@@ -1116,8 +1145,8 @@
       "RangeDefend": 5,
       "manapool": 13
     },
-    "statureAdjustment": -2,
-    "buildAdjustment": -2
+    "statureAdjustment": 0,
+    "buildAdjustment": -1
   },
   "utilities": {
     "spells": [],
@@ -1217,5 +1246,12 @@
     "gpSpent": 0,
     "pendingSpentGp": 0
   },
-  "characterId": null
+  "characterId": "87fcb323",
+  "creation": {
+    "version": 1,
+    "presetId": null,
+    "locks": [],
+    "seed": 838149141,
+    "sequence": 0
+  }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Fragment,
+  type ReactNode,
   useEffect,
   useMemo,
   useRef,
@@ -473,6 +473,20 @@ function keyDrivers(
   }
 }
 
+function scoreStep(label: string) {
+  switch (label) {
+    case "Stature": case "Build": case "Profile": case "Height": case "Weight":
+      return "properties-height-weight";
+    case "PML": return "proficiencies-pml";
+    case "Affinity": return "intrinsics-zed";
+    case "Wealth Rank": return "intrinsics-wealth";
+    case "Social Rank": return "background-social-rank";
+    case "Trade Rank": return "intrinsics-trade-specialization";
+    case "Distressing": case "Ameliorative": return "proficiencies-additional-traits-skills";
+    default: return "properties-calculations";
+  }
+}
+
 export default function Worksheet({
   data,
   draft,
@@ -507,6 +521,7 @@ export default function Worksheet({
   const router = useRouter();
   const assignmentPanelRef = useRef<HTMLDivElement>(null);
 
+  const [stepRequest, setStepRequest] = useState(0);
   const pendingStepFocus = useRef(false);
   useEffect(() => {
     if (view !== "design" || !pendingStepFocus.current) return;
@@ -516,10 +531,11 @@ export default function Worksheet({
       assignmentPanelRef.current?.querySelector<HTMLElement>("#active-step-title")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [view, activeStepValue]);
+  }, [view, activeStepValue, stepRequest]);
 
   const selectStep = (stepValue: string) => {
     pendingStepFocus.current = true;
+    setStepRequest(count => count + 1);
     if (view === "profile") router.push("/");
     setActiveStepValue(stepValue);
     mobileNav.close();
@@ -527,6 +543,25 @@ export default function Worksheet({
       assignmentPanelRef.current?.scrollTo({ top: 0, behavior: "auto" }),
     );
   };
+
+  function summaryEntry(step: string, children: ReactNode, style = "", key?: string) {
+    const className = cn("block w-full min-w-0 text-left", style);
+    if (view !== "design") return <div key={key} className={className}>{children}</div>;
+    return (
+      <button key={key} type="button" onClick={() => selectStep(step)}
+        title={allSteps.find(item => item.value === step)?.title}
+        className={cn(className, "rounded hover:bg-muted hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring")}>
+        {children}
+      </button>
+    );
+  }
+
+  function summaryRow(label: string, value: ReactNode, step: string, columns = "grid-cols-[1fr_auto]") {
+    return summaryEntry(step, <>
+      <span className="text-muted-foreground">{label}</span>
+      <span className="min-w-0 break-words">{value}</span>
+    </>, cn("grid items-start gap-x-3", columns), label);
+  }
 
   const updateDraft: Dispatch<SetStateAction<CharacterDraft>> = setDraft;
 
@@ -601,6 +636,12 @@ export default function Worksheet({
   );
   const derived = useMemo(() => calculateProperties(panelDraft, data), [panelDraft, data]);
   const compressed = compressedCapabilities(panelDraft, data);
+  function capabilityStep(item: (typeof compressed)[number]) {
+    const includes = (rows: typeof item.sources) => item.sources.some(source => rows.includes(source));
+    if (includes(panelDraft.background.disabilities)) return "background-disabilities";
+    if (item.level === 0 || includes(panelDraft.proficiencies.additionalSkills)) return "proficiencies-additional-traits-skills";
+    return "proficiencies-granted-skills-traits-talents";
+  }
   const compressedSkills = compressed.filter((item) => item.isSkill);
   const compressedTraits = compressed.filter((item) => !item.isSkill);
   const panelLanguages = recordedLanguages(panelDraft.proficiencies.languages).sort(
@@ -1137,11 +1178,11 @@ export default function Worksheet({
         >
           <CardHeader className="pb-3">
             <div className="flex items-start gap-3">
-              <img
+              {summaryEntry("notes-portrait", <img
                 src={panelDraft.utilities.portraitDataUrl || "/character-creator/img/portrait-placeholder.png"}
                 alt={panelDraft.utilities.portraitDataUrl ? "Character portrait" : "Default character portrait"}
                 className="aspect-[294/248] w-28 rounded border object-cover"
-              />
+              />, "max-w-28 shrink-0")}
               <div>
                 <CardTitle className="text-base" role="heading" aria-level={2}>Profile</CardTitle>
                 <CardDescription>Character summary</CardDescription>
@@ -1173,27 +1214,17 @@ export default function Worksheet({
               id="character-identity"
               title="Identity"
             >
-              <div className="font-medium">
-                {panelDraft.utilities.name || "Unnamed character"}
-              </div>
-              <dl className="mt-3 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
-                <dt className="text-muted-foreground">Region</dt>
-                <dd>
-                  {(() => {
+              {summaryEntry("utilities-name", panelDraft.utilities.name || "Unnamed character", "font-medium")}
+              <div className="mt-3 space-y-2">
+                {summaryRow("Region", (() => {
                     const region = regionByDraft(panelDraft, data);
                     const geo = geographicRegionName(panelDraft, data);
                     return (
                       [geo, region?.name].filter(Boolean).join(" / ") || "—"
                     );
-                  })()}
-                </dd>
-                <dt className="text-muted-foreground">Settlement</dt>
-                <dd>
-                  {selectedSettlementDisplayName(panelDraft, data) ?? "—"}
-                </dd>
-                <dt className="text-muted-foreground">Heritage</dt>
-                <dd className="text-left">
-                  {[
+                  })(), "background-region-settlement", "grid-cols-[100px_1fr]")}
+                {summaryRow("Settlement", selectedSettlementDisplayName(panelDraft, data) ?? "—", "background-region-settlement", "grid-cols-[100px_1fr]")}
+                {summaryRow("Heritage", [
                     panelDraft.background.culturalHeritageId,
                     panelDraft.background.environHeritageId,
                     panelDraft.background.societalHeritageId,
@@ -1204,24 +1235,14 @@ export default function Worksheet({
                           ?.name,
                     )
                     .filter(Boolean)
-                    .join(" / ") || "—"}
-                </dd>
-                <dt className="text-muted-foreground">Social Rank Title</dt>
-                <dd>{panelDraft.background.socialRankTitle ?? "—"}</dd>
-                <dt className="text-muted-foreground">Species</dt>
-                <dd>
-                  {speciesChoice?.family.displayName ??
-                    (panelDraft.intrinsics.childOfStrife ? "Humaniki" : "—")}
-                </dd>
-                <dt className="text-muted-foreground">Group</dt>
-                <dd>
-                  {speciesChoice?.group.name ??
+                    .join(" / ") || "—", "background-heritage", "grid-cols-[100px_1fr]")}
+                {summaryRow("Social Rank Title", panelDraft.background.socialRankTitle ?? "—", "background-social-rank", "grid-cols-[100px_1fr]")}
+                {summaryRow("Species", speciesChoice?.family.displayName ??
+                    (panelDraft.intrinsics.childOfStrife ? "Humaniki" : "—"), "intrinsics-species", "grid-cols-[100px_1fr]")}
+                {summaryRow("Group", speciesChoice?.group.name ??
                     getStrifePairing(panelDraft)?.exonym ??
-                    "—"}
-                </dd>
-                <dt className="text-muted-foreground">Lineage</dt>
-                <dd>
-                  {getLineageName(panelDraft, data) ??
+                    "—", "intrinsics-species", "grid-cols-[100px_1fr]")}
+                {summaryRow("Lineage", getLineageName(panelDraft, data) ??
                     (panelDraft.intrinsics.childOfStrife
                       ? [
                           panelDraft.intrinsics.strifeFatherLineageId,
@@ -1238,60 +1259,39 @@ export default function Worksheet({
                           )
                           .filter(Boolean)
                           .join("-")
-                      : "—")}
-                </dd>
-                <dt className="text-muted-foreground">Age Group</dt>
-                <dd>
-                  {panelDraft.background.ageGroup ?? "—"}
+                      : "—"), "intrinsics-species", "grid-cols-[100px_1fr]")}
+                {summaryRow("Age Group", <>{panelDraft.background.ageGroup ?? "—"}
                   {panelDraft.background.ageYears != null
                     ? ` • ${panelDraft.background.ageYears}`
-                    : ""}
-                </dd>
-                <dt className="text-muted-foreground">Belief</dt>
-                <dd>{beliefDisplay}</dd>
-                <dt className="text-muted-foreground">Trade</dt>
-                <dd>
-                  {getTradePackage(panelDraft, data)?.trade ?? "—"}
+                    : ""}</>, "background-demographics", "grid-cols-[100px_1fr]")}
+                {summaryRow("Belief", beliefDisplay, "background-belief-worship", "grid-cols-[100px_1fr]")}
+                {summaryRow("Trade", <>{getTradePackage(panelDraft, data)?.trade ?? "—"}
                   {getTradeSpecialization(panelDraft, data)
                     ? ` > ${getTradeSpecialization(panelDraft, data)?.name}`
-                    : ""}
-                </dd>
-              </dl>
+                    : ""}</>, "intrinsics-trade-specialization", "grid-cols-[100px_1fr]")}
+              </div>
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-background"
               title="Background"
               defaultOpen={false}
             >
-              <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
-                <dt className="text-muted-foreground">Sex / Gender</dt>
-                <dd>
-                  {[panelDraft.background.sex, panelDraft.background.gender]
+              <div className="space-y-2">
+                {summaryRow("Sex / Gender", [panelDraft.background.sex, panelDraft.background.gender]
                     .filter(Boolean)
-                    .join(" / ") || "—"}
-                </dd>
-                <dt className="text-muted-foreground">Handedness</dt>
-                <dd>{panelDraft.background.handedness ?? "—"}</dd>
-                <dt className="text-muted-foreground">Birth Month</dt>
-                <dd>{panelDraft.background.birthMonth ?? "—"}</dd>
-                <dt className="text-muted-foreground">Personality</dt>
-                <dd>
-                  {panelDraft.background.personality
+                    .join(" / ") || "—", "background-demographics", "grid-cols-[100px_1fr]")}
+                {summaryRow("Handedness", panelDraft.background.handedness ?? "—", "background-demographics", "grid-cols-[100px_1fr]")}
+                {summaryRow("Birth Month", panelDraft.background.birthMonth ?? "—", "background-demographics", "grid-cols-[100px_1fr]")}
+                {summaryRow("Personality", panelDraft.background.personality
                     .map((item) => item.name)
-                    .join(", ") || "—"}
-                </dd>
-                <dt className="text-muted-foreground">Desires</dt>
-                <dd>{formatDesires(panelDraft.background.desires) || "—"}</dd>
-                <dt className="text-muted-foreground">Tragedy</dt>
-                <dd>{panelDraft.background.tragedySeedText ?? "—"}</dd>
-                <dt className="text-muted-foreground">Disabilities</dt>
-                <dd>
-                  {panelDraft.background.disabilities
+                    .join(", ") || "—", "background-personality", "grid-cols-[100px_1fr]")}
+                {summaryRow("Desires", formatDesires(panelDraft.background.desires) || "—", "background-desires", "grid-cols-[100px_1fr]")}
+                {summaryRow("Tragedy", panelDraft.background.tragedySeedText ?? "—", "background-tragedy-seed", "grid-cols-[100px_1fr]")}
+                {summaryRow("Disabilities", panelDraft.background.disabilities
                     .map((item) => item.name)
                     .join(", ") ||
-                    (panelDraft.background.disabilitiesReviewed ? "None" : "—")}
-                </dd>
-              </dl>
+                    (panelDraft.background.disabilitiesReviewed ? "None" : "—"), "background-disabilities", "grid-cols-[100px_1fr]")}
+              </div>
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-attributes"
@@ -1304,17 +1304,14 @@ export default function Worksheet({
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {["CCA", "RCA", "REF"].map((name) => (
-                      <div
-                        key={name}
-                        className="rounded border p-2 text-center"
-                      >
+                      summaryEntry(name === "SIZ" ? "properties-height-weight" : name === "MOV" ? "properties-calculations" : "intrinsics-attributes", <>
                         <div className="text-xs text-muted-foreground">
                           {name}
                         </div>
                         <div className="font-semibold">
                           {attributePanelValue(name)}
                         </div>
-                      </div>
+                      </>, "rounded border p-2 text-center", name)
                     ))}
                   </div>
                 </div>
@@ -1324,17 +1321,14 @@ export default function Worksheet({
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {["INT", "KNO", "PRE", "POW"].map((name) => (
-                      <div
-                        key={name}
-                        className="rounded border p-2 text-center"
-                      >
+                      summaryEntry(name === "SIZ" ? "properties-height-weight" : name === "MOV" ? "properties-calculations" : "intrinsics-attributes", <>
                         <div className="text-xs text-muted-foreground">
                           {name}
                         </div>
                         <div className="font-semibold">
                           {attributePanelValue(name)}
                         </div>
-                      </div>
+                      </>, "rounded border p-2 text-center", name)
                     ))}
                   </div>
                 </div>
@@ -1344,10 +1338,7 @@ export default function Worksheet({
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {["STR", "FOR", "MOV", "SIZ"].map((name) => (
-                      <div
-                        key={name}
-                        className="rounded border p-2 text-center"
-                      >
+                      summaryEntry(name === "SIZ" ? "properties-height-weight" : name === "MOV" ? "properties-calculations" : "intrinsics-attributes", <>
                         <div className="text-xs text-muted-foreground">
                           {name}
                         </div>
@@ -1358,7 +1349,7 @@ export default function Worksheet({
                             ? derived.mov
                             : attributePanelValue(name)}
                         </div>
-                      </div>
+                      </>, "rounded border p-2 text-center", name)
                     ))}
                   </div>
                 </div>
@@ -1366,12 +1357,12 @@ export default function Worksheet({
                   <div className="mb-1 text-xs font-semibold text-muted-foreground">
                     Magic
                   </div>
-                  <div className="w-24 rounded border p-2 text-center">
+                  {summaryEntry("intrinsics-zed", <>
                     <div className="text-xs text-muted-foreground">ZED</div>
                     <div className="font-semibold">
                       {panelDraft.intrinsics.zed ?? attributePanelValue("ZED")}
                     </div>
-                  </div>
+                  </>, "max-w-24 rounded border p-2 text-center")}
                 </div>
               </div>
             </PersistentAccordionSection>
@@ -1379,7 +1370,7 @@ export default function Worksheet({
               id="character-calculated"
               title="Calculated Scores"
             >
-              <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+              <div className="space-y-2">
                 {[
                   ["Stature", panelDraft.properties.stature],
                   ["Build", panelDraft.properties.build],
@@ -1390,16 +1381,11 @@ export default function Worksheet({
                   ["Resistance", calc("Resistance")],
                   ["Endurance", calc("Endurance")],
                   ["Recovery Rate", calc("Recovery")],
-                ].map(([name, value]) => (
-                  <Fragment key={String(name)}>
-                    <dt className="text-muted-foreground">{name}</dt>
-                    <dd>{value ?? "—"}</dd>
-                  </Fragment>
-                ))}
-              </dl>
+                ].map(([name, value]) => summaryRow(String(name), value ?? "\u2014", scoreStep(String(name))))}
+              </div>
             </PersistentAccordionSection>
             <PersistentAccordionSection id="character-derived" title="Derived Scores" defaultOpen={false}>
-              <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+              <div className="space-y-2">
                 {[
                   ["Height", derived?.height ?? "—"], ["Weight", derived ? `${formatNumberWithCommas(derived.weightPounds)} lb` : "—"],
                   ["Physicality", derived?.physicality ?? "—"], ["Gasp Limit", derived ? `${derived.gaspTurnsScalar} Turns` : "—"],
@@ -1407,14 +1393,14 @@ export default function Worksheet({
                   ["Run Speed", derived ? `${formatNumberWithCommas(derived.runMph)} mph` : "—"], ["Walk / Jog / Run", derived ? `${derived.walk} / ${derived.jog} / ${derived.run}` : "—"],
                   ["Jump Up / Broad / Down", derived ? `${derived.upward} / ${derived.broad} / ${derived.downward}` : "—"], ["Lob / Pitch / Hurl", derived ? `${derived.lob} / ${derived.pitch} / ${derived.hurl}` : "—"],
                   ["Lift / Shoulder / Carry", derived ? `${derived.lift} / ${derived.shoulder} / ${derived.carry}` : "—"],
-                ].map(([name, value]) => <Fragment key={String(name)}><dt className="text-muted-foreground">{name}</dt><dd>{value}</dd></Fragment>)}
-              </dl>
+                ].map(([name, value]) => summaryRow(String(name), value ?? "\u2014", scoreStep(String(name))))}
+              </div>
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-misc"
               title="Miscellaneous"
             >
-              <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+              <div className="space-y-2">
                 {[
                   ["PML", panelDraft.proficiencies.pml],
                   ["Affinity", panelDraft.intrinsics.affinityAttribute],
@@ -1432,13 +1418,8 @@ export default function Worksheet({
                   ["Manapool", derived?.manapool ?? calc("Manapool")],
                   ["Distressing", dispositionCounts.distressing],
                   ["Ameliorative", dispositionCounts.ameliorative],
-                ].map(([name, value]) => (
-                  <Fragment key={String(name)}>
-                    <dt className="text-muted-foreground">{name}</dt>
-                    <dd>{value ?? "—"}</dd>
-                  </Fragment>
-                ))}
-              </dl>
+                ].map(([name, value]) => summaryRow(String(name), value ?? "\u2014", scoreStep(String(name))))}
+              </div>
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-languages"
@@ -1448,9 +1429,7 @@ export default function Worksheet({
               <div className="space-y-1 text-xs">
                 {panelLanguages.length
                   ? panelLanguages.map((item) => (
-                      <div key={item.id}>
-                        {formatLanguageRecord(item)}
-                      </div>
+                      summaryEntry("proficiencies-languages", formatLanguageRecord(item), "", item.id)
                     ))
                   : "—"}
               </div>
@@ -1463,7 +1442,7 @@ export default function Worksheet({
               <div className="space-y-1 text-xs">
                 {compressedSkills.length
                   ? compressedSkills.map((item) => (
-                      <div key={item.name}>{item.display}</div>
+                      summaryEntry(capabilityStep(item), item.display, "", item.display)
                     ))
                   : "—"}
               </div>
@@ -1476,7 +1455,7 @@ export default function Worksheet({
               <div className="space-y-1 text-xs">
                 {compressedTraits.length
                   ? compressedTraits.map((item) => (
-                      <div key={item.name}>{item.display}</div>
+                      summaryEntry(capabilityStep(item), item.display, "", item.display)
                     ))
                   : "—"}
               </div>
@@ -1486,51 +1465,42 @@ export default function Worksheet({
               title="Utilities"
               defaultOpen={false}
             >
-              <dl className="grid grid-cols-[90px_1fr] gap-x-3 gap-y-2">
-                <dt className="text-muted-foreground">Proper Name</dt>
-                <dd>{panelDraft.utilities.properName || "—"}</dd>
-                <dt className="text-muted-foreground">Spells</dt>
-                <dd>
-                  {panelDraft.utilities.spells
+              <div className="space-y-2">
+                {summaryRow("Proper Name", panelDraft.utilities.properName || "—", "utilities-name", "grid-cols-[100px_1fr]")}
+                {summaryRow("Spells", panelDraft.utilities.spells
                     .map((item) => displaySpellName(item.name))
                     .join(", ") ||
-                    (panelDraft.utilities.spellsReviewed ? "None" : "—")}
-                </dd>
-                <dt className="text-muted-foreground">Gear</dt>
-                <dd>
-                  {panelInventory
+                    (panelDraft.utilities.spellsReviewed ? "None" : "—"), "utilities-spells", "grid-cols-[100px_1fr]")}
+                {summaryRow("Gear", panelInventory
                     .map(
                       (item) =>
                         displayInventoryQuantity(item.name, item.quantity, item.customAppend),
                     )
                     .join(", ") ||
-                    (panelDraft.utilities.gearReviewed ? "None" : "—")}
-                </dd>
-                <dt className="text-muted-foreground">Magic Items</dt>
-                <dd>
-                  {panelDraft.utilities.magicItems
+                    (panelDraft.utilities.gearReviewed ? "None" : "—"), "utilities-starting-gear", "grid-cols-[100px_1fr]")}
+                {summaryRow("Magic Items", panelDraft.utilities.magicItems
                     .map((item) => {
                       const form = magicItemInventoryForm(item, panelDraft, data);
                       const displayName = displayMagicItemQuantity(item.name, item.level ?? 1, item.quantity ?? 1, item.customAppend);
                       return `${displayName}${form ? ` [${form.displayName}, ${formatNumberWithCommas(form.weight)}#]` : ""}`;
                     })
                     .join(", ") ||
-                    (panelDraft.utilities.magicItemsReviewed ? "None" : "—")}
-                </dd>
-              </dl>
+                    (panelDraft.utilities.magicItemsReviewed ? "None" : "—"), "utilities-magic-items", "grid-cols-[100px_1fr]")}
+              </div>
             </PersistentAccordionSection>
             <div className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
-              Skillpoints:{" "}
+              {summaryEntry("proficiencies-additional-traits-skills", <>Skillpoints:{" "}
               {formatNumberWithCommas(
                 skillpointBudget(panelDraft, data).remaining ?? "—",
               )}{" "}
-              remaining. Gear:{" "}
+              remaining.</>)}
+              {summaryEntry("utilities-starting-gear", <>Gear:{" "}
               {formatNumberWithCommas(
                 startingGearTotals(panelDraft, data).costGp,
                 { minimumFractionDigits: 1, maximumFractionDigits: 1 },
               )}{" "}
               / {personalWealthGp(panelDraft, data)?.toLocaleString() ?? "—"}{" "}
-              gp.
+              gp.</>)}
             </div>
             <PersistentAccordionSection
               id="character-notes"
@@ -1540,34 +1510,30 @@ export default function Worksheet({
               <div className="space-y-3 text-xs">
                 <div>
                   {[
-                    `Personality: ${panelDraft.background.personality.map((item) => item.name).join(", ") || "—"}`,
-                    `Desires: ${formatDesires(panelDraft.background.desires) || "—"}`,
-                    `Blemishes: ${
+                    ["background-personality", `Personality: ${panelDraft.background.personality.map((item) => item.name).join(", ") || "—"}`],
+                    ["background-desires", `Desires: ${formatDesires(panelDraft.background.desires) || "—"}`],
+                    ["background-demographics", `Blemishes: ${
                       panelDraft.background.demographicSelections
                         .filter((item) =>
                           /blemish/i.test(item.sourceDetail ?? ""),
                         )
                         .map((item) => item.name)
                         .join(", ") || "—"
-                    }`,
-                    `Notable features: ${
+                    }`],
+                    ["background-demographics", `Notable features: ${
                       panelDraft.background.demographicSelections
                         .filter((item) =>
                           /notable/i.test(item.sourceDetail ?? ""),
                         )
                         .map((item) => item.name)
                         .join(", ") || "—"
-                    }`,
-                    `Tragedy seed: ${panelDraft.background.tragedySeedText ?? "—"}`,
-                    bodyFrameSummary(panelDraft),
-                    strifeSummary(panelDraft, data),
-                  ]
-                    .filter(Boolean)
-                    .map((line) => (
-                      <div key={line}>{line}</div>
-                    ))}
+                    }`],
+                    ["background-tragedy-seed", `Tragedy seed: ${panelDraft.background.tragedySeedText ?? "—"}`],
+                    ["properties-height-weight", bodyFrameSummary(panelDraft)],
+                    ["intrinsics-species", strifeSummary(panelDraft, data)],
+                  ].map(([step, line]) => line && step && summaryEntry(step, line, "", line))}
                 </div>
-                <dl className="grid grid-cols-[70px_1fr] gap-x-2 gap-y-1">
+                <div className="space-y-2">
                   {(
                     [
                       ["Weapons", panelDraft.utilities.weapons],
@@ -1576,33 +1542,22 @@ export default function Worksheet({
                       ["Spells", panelDraft.utilities.spells],
                     ] as const
                   ).map(([label, items]) => (
-                    <Fragment key={label}>
-                      <dt className="font-semibold">{label}</dt>
-                      <dd>
-                        {[...items]
+                    summaryRow(label, [...items]
                           .sort((a, b) =>
                             a.name.localeCompare(b.name, undefined, {
                               sensitivity: "base",
                             }),
                           )
                           .map((item) => label === "Spells" ? displaySpellName(item.name) : displayInventoryQuantity(item.name, "quantity" in item ? item.quantity : 1, "customAppend" in item ? item.customAppend : undefined))
-                          .join(label === "Spells" ? ", " : "; ") || "—"}
-                      </dd>
-                    </Fragment>
+                          .join(label === "Spells" ? ", " : "; ") || "—", label === "Spells" ? "utilities-spells" : "customize-" + label.toLowerCase(), "grid-cols-[70px_1fr]")
                   ))}
-                </dl>
-                <div>
-                  <div className="font-semibold">Notes</div>
-                  <div className="whitespace-pre-wrap">
+                </div>
+                {summaryEntry("notes-overview", <><span className="block font-semibold">Notes</span><span className="whitespace-pre-wrap">
                     {panelDraft.utilities.notes || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="font-semibold">Backstory</div>
-                  <div className="whitespace-pre-wrap">
+                  </span></>)}
+                {summaryEntry("notes-overview", <><span className="block font-semibold">Backstory</span><span className="whitespace-pre-wrap">
                     {panelDraft.utilities.backstory || "—"}
-                  </div>
-                </div>
+                  </span></>)}
               </div>
             </PersistentAccordionSection>
             <PersistentAccordionSection

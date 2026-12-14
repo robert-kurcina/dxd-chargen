@@ -6,7 +6,52 @@ const { default: data } = await import('../src/data/index.ts');
 const { createEmptyCharacterDraft, migrateCharacterDraft } = await import('../src/lib/character-draft.ts');
 const { specializationRequirement, specializationIssue, specializationRanksForSelection, specializationEditingRequirement, syncOrdinarySpecializationDefaults, compressedCapabilities, setGrantSpecializationRanks, skillpointBudget } = await import('../src/lib/rules/proficiencies.ts');
 const { projectCharacterSheet } = await import('../src/lib/character-sheet-projection.ts');
+const { resolvedQualifier, setGrantSpecialization, updateAdditionalSkill } = await import('../src/lib/rules/proficiencies.ts');
+
+test('clearing a dropdown preserves ranks and stays cleared across default sync and reload', () => {
+  const poison = { id: 'poison', name: 'Poison X > Type', source: 'player', level: 4, specialization: 'Dread Lotus' };
+  const riding = { id: 'riding', name: 'Riding X > Type', source: 'trade', level: 2, specialization: 'Horse' };
+  let draft = createEmptyCharacterDraft();
+  draft.proficiencies.granted = [riding];
+  draft.proficiencies.additionalSkills = [poison];
+  draft.proficiencies.importedCapabilities = [{ ...poison, id: 'import-poison', specialization: '' }];
+  assert.equal(resolvedQualifier(poison, draft, data), 'Dread Lotus');
+  draft = updateAdditionalSkill(draft, poison.id, { specialization: '' });
+  draft = setGrantSpecialization(draft, riding.id, '');
+  draft = syncOrdinarySpecializationDefaults(migrateCharacterDraft(JSON.parse(JSON.stringify(draft))), data);
+  const { granted, additionalSkills, importedCapabilities } = draft.proficiencies;
+  for (const row of [granted[0], additionalSkills[0], importedCapabilities[0]]) {
+    assert.equal(resolvedQualifier(row, draft, data), null);
+    assert.ok(specializationIssue(row, draft, data));
+  }
+  assert.equal(additionalSkills[0].level, 4);
+  assert.equal(importedCapabilities[0].level, 4);
+  draft = setGrantSpecialization(draft, riding.id, 'Horse');
+  assert.equal(resolvedQualifier(riding, draft, data), 'Horse');
+});
 const herbal = (patch = {}) => ({ id:'herbal', name:'Herbalism X > Environ', catalogId:'trait-herbalism-x-environ', source:'player', level:4, ...patch });
+
+test('Expert uses one weapon qualifier at every rank and preserves extra saved choices for review', () => {
+  const draft = createEmptyCharacterDraft();
+  for (const label of ['Weapon', 'Technical Weapon']) {
+    for (const level of [1, 2, 9]) {
+      const row = { id: 'expert', name: 'Expert X > ' + label, source: 'trade', level };
+      const req = specializationEditingRequirement(row, draft, data);
+      assert.equal(req.qualifierLabel, label);
+      assert.ok(req.qualifierOptions.includes('Swords'));
+      assert.equal(req.specializationMaximum, 0);
+      assert.deepEqual(req.specializationOptions, []);
+      assert.ok(specializationIssue(row, draft, data));
+      draft.proficiencies.grantSpecializations[row.id] = 'Swords';
+      assert.equal(specializationIssue(row, draft, data), null);
+      assert.deepEqual(specializationRanksForSelection(row, draft, data), { Swords: 1 });
+      const old = { ...row, specializationRanks: { Axes: 1 } };
+      assert.match(specializationIssue(old, draft, data), /excess/);
+      assert.deepEqual(old.specializationRanks, { Axes: 1 });
+      delete draft.proficiencies.grantSpecializations[row.id];
+    }
+  }
+});
 
 test('Camilla: missing historical specialization defaults to Swamp without raising a validation warning', () => {
   const raw = migrateCharacterDraft(JSON.parse(readFileSync(new URL('../data/characters/87fcb323-camilla/character.json', import.meta.url))));
