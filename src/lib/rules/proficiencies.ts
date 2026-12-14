@@ -233,7 +233,7 @@ export function setPmlVirtuosityChoice(
 }
 
 function explicitSpecialization(selection: SourcedSelection, draft: CharacterDraft) {
-  return selection.specialization?.trim() || draft.proficiencies.grantSpecializations[selection.id]?.trim() || null;
+  return draft.proficiencies.grantSpecializations[selection.id]?.trim() || selection.specialization?.trim() || null;
 }
 
 export function contextualGrantSpecialization(
@@ -242,10 +242,10 @@ export function contextualGrantSpecialization(
   data: StaticData,
 ) {
   const explicit = explicitSpecialization(selection, draft);
-  if (explicit) return explicit;
+  if (explicit && !genericSpecialization(explicit)) return explicit;
   if (!selection.name.includes(' > ')) return null;
 
-  const placeholder = selection.name.split(' > ').slice(1).join(' > ').toLowerCase();
+  const placeholder = placeholderForSelection(selection).toLowerCase();
   // A Title is jurisdictional character data, not an origin-derived grant. Even
   // when the character has a known starting region, require the player to state
   // the Region in which the Title is held.
@@ -345,7 +345,7 @@ const LOCAL_SPECIALIZATION_RULES: Record<string, {
 
 function placeholderForSelection(selection: SourcedSelection) {
   return selection.name.includes(' > ')
-    ? selection.name.split(' > ').slice(1).join(' > ').replace(/\s+X$/, '').trim()
+    ? selection.name.split(' > ').slice(1).join(' > ') .replace(/\]$/, '').replace(/\s+X$/, '').trim()
     : '';
 }
 
@@ -403,13 +403,33 @@ export function specializationRequirement(selection: SourcedSelection, draft: Ch
   return { qualifierRequired, qualifierLabel, qualifierOptions, specializationMinimum: 0, specializationMaximum: generic.length ? (ordinaryDistinct && !qualifierRequired ? level : 1) : 0, specializationOptions: generic, specializationLabel: 'Specialization', ...(ordinaryDistinct ? { ordinaryDistinct: true, specializationRankMaximum: 1 } : {}) };
 }
 
+// Only use contextual defaults for scopes already supported by character
+// context. Jurisdictional Titles, disability targets, weapon/armor types,
+// substances and Electives require their own evidence or Forge selection.
+export function resolvedQualifier(selection: SourcedSelection, draft: CharacterDraft, data: StaticData): string | null {
+  const requirement = specializationRequirement(selection, draft, data);
+  if (!requirement.qualifierRequired) return null;
+  const explicit = explicitSpecialization(selection, draft);
+  if (explicit && !genericSpecialization(explicit)) return explicit;
+  // Interdisciplinary group qualifiers have their own existing semantics.
+  if (interdisciplinaryGroupForName(selection.name, data)) return explicit;
+  if (selection.level === 0) return null;
+  const base = canonicalTraitBase(selection.name);
+  const label = requirement.qualifierLabel?.toLowerCase();
+  if (['read','deity','politics'].includes(base) && ['language','deity','region'].includes(label ?? '')) {
+    const value = contextualGrantSpecialization(selection, draft, data);
+    if (value && !genericSpecialization(value)) return value;
+  }
+  return null;
+}
+
 export function specializationIssue(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
   if (selection.level === 0) {
-    return specializationRequirement(selection, draft, data).qualifierRequired && !selection.specialization?.trim()
+    return specializationRequirement(selection, draft, data).qualifierRequired && !resolvedQualifier(selection, draft, data)
       ? 'Record the applicable Type or qualifier (no specialization rank).' : null;
   }
   const requirement = specializationEditingRequirement(selection, draft, data);
-  const qualifier = explicitSpecialization(selection, draft);
+  const qualifier = resolvedQualifier(selection, draft, data);
   const ranks = levelSpecializationRanksForSelection(selection, draft, data);
   const used = Object.values(ranks).reduce((sum, rank) => sum + Math.max(0, rank), 0);
   if (requirement.qualifierRequired && !qualifier) return `Choose ${requirement.qualifierLabel ?? 'a qualifier'}.`;
@@ -510,12 +530,25 @@ export function syncOrdinarySpecializationDefaults(draft: CharacterDraft, data: 
     const ranks = levelSpecializationRanksForSelection(selection, draft, data);
     return Object.keys(ranks).length ? { ...selection, specializationRanks: ranks } : selection;
   };
-  const additionalSkills = draft.proficiencies.additionalSkills.map(assign);
-  const importedCapabilities = (draft.proficiencies.importedCapabilities ?? []).map(assign);
+  const assignQualifier = (selection: SourcedSelection): SourcedSelection => {
+    if (selection.level === 0 || !specializationRequirement(selection,draft,data).qualifierRequired) return selection;
+    const value = resolvedQualifier(selection,draft,data);
+    const explicit = explicitSpecialization(selection,draft);
+    return value && (!explicit || genericSpecialization(explicit)) && value !== explicit
+      ? { ...selection, specialization: value } : selection;
+  };
+  const additionalSkills = draft.proficiencies.additionalSkills.map(entry=>assignQualifier(assign(entry)));
+  const importedCapabilities = (draft.proficiencies.importedCapabilities ?? []).map(entry=>assignQualifier(assign(entry)));
   // Generated grants may be rebuilt; keep their choices in the stable grant map.
   const grantSpecializationRanks = { ...draft.proficiencies.grantSpecializationRanks };
+  const grantSpecializations = { ...draft.proficiencies.grantSpecializations };
   let changed = false;
   for (const entry of draft.proficiencies.granted) {
+    const qualified = assignQualifier(entry);
+    if (qualified !== entry && qualified.specialization) {
+      grantSpecializations[entry.id] = qualified.specialization;
+      changed = true;
+    }
     const assigned = assign(entry);
     if (assigned !== entry && assigned.specializationRanks !== undefined) {
       grantSpecializationRanks[entry.id] = assigned.specializationRanks;
@@ -524,7 +557,7 @@ export function syncOrdinarySpecializationDefaults(draft: CharacterDraft, data: 
   }
   if (!changed && additionalSkills.every((entry,i)=>entry===draft.proficiencies.additionalSkills[i]) &&
       importedCapabilities.every((entry,i)=>entry===draft.proficiencies.importedCapabilities?.[i])) return draft;
-  return { ...draft, proficiencies: { ...draft.proficiencies, granted: draft.proficiencies.granted, grantSpecializationRanks, additionalSkills, importedCapabilities } };
+  return { ...draft, proficiencies: { ...draft.proficiencies, granted: draft.proficiencies.granted, grantSpecializations, grantSpecializationRanks, additionalSkills, importedCapabilities } };
 }
 
 export function specializationRanksForSelection(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
@@ -535,8 +568,9 @@ export function specializationRanksForSelection(selection: SourcedSelection, dra
   }
   const stored = selection.specializationRanks ?? draft.proficiencies.grantSpecializationRanks[selection.id] ?? {};
   const ranks: Record<string, number> = { ...stored };
-  const explicit = selection.specialization?.trim() || draft.proficiencies.grantSpecializations[selection.id]?.trim();
+  const explicit = requirement.qualifierRequired ? resolvedQualifier(selection, draft, data) : explicitSpecialization(selection, draft);
   if (explicit && !genericSpecialization(explicit)) ranks[explicit] = Math.max(1, ranks[explicit] ?? 0);
+  if (requirement.qualifierRequired) return ranks;
   if (Object.keys(ranks).length) return ranks;
   const contextual = contextualGrantSpecialization({ ...selection, specialization: undefined }, draft, data);
   if (contextual && !genericSpecialization(contextual)) return { [contextual]: 1 };
