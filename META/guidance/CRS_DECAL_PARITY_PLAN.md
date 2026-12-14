@@ -82,6 +82,14 @@ Treat P9 as a prerequisite for final P6/P8 visual qualification and further PDF-
 
 Do not claim completion from an SVG filename, a successful download, or unit tests alone. Report the regression commit if established, chosen implementation and trade-offs, actual visual and structural evidence, and remaining blockers.
 
+## P9 decision supersession — 2026-12-14
+
+The author explicitly chose non-vector production PDF export for Windows portability, superseding P9's vector-only production requirement above. Preserve the earlier vector experiment as research, not an active prerequisite. Do not introduce a mandatory renderer service, Poppler, Playwright browser installation, compiler, or other new runtime dependency for exporting a CRS.
+
+[PR #85](https://github.com/robert-kurcina/dxd-chargen/pull/85) implements the production raster standard: 4800 × 6300 pixels at 8 × 10.5 inches (576 × 756 pt), nominal 600 DPI; maximum-quality JPEG encoding; sequential canvas rendering and release; fixed layout coordinates; bundled Comic Neue Bold (700) with primary character values in pure black (#000000), dark-red unresolved entries (#990000), and darker supplementary text. Both individual and Admin batch PDF dimensions were updated. Preserve the static art and existing primary Attribute typeface. No new runtime dependencies.
+
+**Author acceptance:** on 2026-12-14 the author reported that the resulting sheet looks much better and dark red is retained. This establishes qualitative improvement and preservation of warning color, not measured DPI, exhaustive visual parity, or a Windows batch performance benchmark. Automated raster qualification creation encountered a connector error and was not completed. Independent embedded-image dimension/PPI checks, dense-sheet wrapping/clipping review, and full-library batch performance remain open if revisited. Do not require another author-side toolchain installation. Production vector work is deferred until explicitly reopened.
+
 ## P9.1 — CI-first qualification and local setup recovery (priority)
 
 Author direction: stop requiring the author to assemble a local PDF qualification toolchain. Normal application operation and research qualification are distinct. Move the P9 experiment into GitHub Actions; local execution remains optional.
@@ -117,7 +125,8 @@ P9 CI work can proceed in parallel with P10 diagnosis. Do not broaden either int
 - [ ] Complete character library reconciliation recorded.
 - [ ] Manual exceptions and historical identity preserved.
 - [ ] Browser and PDF visual parity qualified.
-- [ ] P9: Forge and administrator PDFs preserve vector backdrops and match Web Sheet typography/spacing, with structural and visual evidence; download behavior preserved.
+- [x] P9: Author accepted the improved non-vector CRS appearance and retained dark-red warnings (PR #85).
+- [ ] P9: Independently verify embedded 600 DPI images, dense-sheet clipping, and individual/batch export reliability if reopened; vector requirement superseded.
 - [ ] P9.1: CI qualification produces reviewable artifacts and actual results without requiring the author to install research tools.
 - [ ] P10: ordinary Windows/macOS installation and startup are qualified with a documented supported runtime and minimal setup; native compilation requirements are explicitly resolved or documented.
 - [ ] Automated regression tests pass; actual results recorded.
@@ -125,4 +134,4 @@ P9 CI work can proceed in parallel with P10 diagnosis. Do not broaden either int
 
 ## Execution and PR boundaries
 
-Current execution status is in the linked checklist. Prioritize P9 export diagnosis and architecture before final visual qualification or further PDF-specific decal work. Continue focused mechanical/import corrections and character reconciliation independently where safe. Do not begin broad character migrations or a replacement decal subsystem. Combine or split only when evidence supports a simpler implementation. Record inspected sources, changes, actual test results, blockers, open decisions and next phase in each PR. Stop at unresolved rule decisions rather than guessing.
+Current execution status is in the linked checklist. P9 production raster architecture is settled; vector development is deferred. Resume remaining mechanical/import work independently; revisit raster verification only as needed. Continue focused mechanical/import corrections and character reconciliation independently where safe. Do not begin broad character migrations or a replacement decal subsystem. Combine or split only when evidence supports a simpler implementation. Record inspected sources, changes, actual test results, blockers, open decisions and next phase in each PR. Stop at unresolved rule decisions rather than guessing.
