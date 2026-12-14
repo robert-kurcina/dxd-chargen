@@ -19,6 +19,7 @@ import {
   recordedLanguages,
   specializationRanksForSelection,
   specializationIssue,
+  specializationRequirement,
   traitDefinitionForSelection,
 } from '@/lib/rules/proficiencies';
 import { calculateProperties, hasRecordedPhysique, type SheetAdjustment } from '@/lib/rules/properties';
@@ -203,10 +204,13 @@ function projectedCapabilities(draft: CharacterDraft, data: StaticData) {
     const interdisciplinary = entry.sources.some((source) => traitDefinitionForSelection(source, data)?.keywords?.includes('Interdisciplinary'));
     const stripped = entry.name.replace(/^[§$]\s*/, '').replace(/^\[/, '').replace(/\]$/, '').replace(/\s+X$/, '');
     const name = interdisciplinary ? `§${stripped}` : stripped;
-    const specs = Object.entries(entry.specializations).sort(([a], [b]) => a.localeCompare(b)).map(([value, rank]) => interdisciplinary && rank > 1 ? `+${value}` : `${value}${rank > 1 ? `-${rank}` : ''}`).join(', ');
+    const distinct = entry.sources.every(source => specializationRequirement(source, draft, data).ordinaryDistinct);
+    const choices = Object.entries(entry.specializations).sort(([a], [b]) => a.localeCompare(b)).map(([value, rank]) => interdisciplinary && rank > 1 ? `+${value}` : `${value}${!distinct && rank > 1 ? `-${rank}` : ''}`);
+    const specs = choices.length > 1 || interdisciplinary && choices.length ? `{ ${choices.join(', ')} }` : choices[0] ?? '';
+    const levelSuffix = entry.level > 1 ? `${distinct || interdisciplinary ? ' ' : '-'}${entry.level}` : '';
     if (entry.level === 0) return entry.display;
-    if (disability) return `[${name}${entry.level > 1 ? `-${entry.level}` : ''}${specs ? ` > ${specs}` : ''}]`;
-    return `${name}${entry.level > 1 ? `-${entry.level}` : ''}${specs ? ` > ${specs}` : ''}`;
+    if (disability) return `[${name}${levelSuffix}${specs ? ` > ${specs}` : ''}]`;
+    return `${name}${levelSuffix}${specs ? ` > ${specs}` : ''}`;
   };
   const authoredKeys = new Set(capabilities.map((entry) => capabilityKey(entry.name)));
   const imported = (draft.proficiencies.importedCapabilities ?? []).filter((selection) => !authoredKeys.has(capabilityKey(selection.name)));
@@ -222,11 +226,12 @@ function projectedCapabilities(draft: CharacterDraft, data: StaticData) {
     const name = interdisciplinary ? `§${stripped}` : stripped;
     const level = selection.level === 0 || /^!/.test(selection.name) ? 0 : Math.max(1, selection.level ?? 1);
     if (level === 0) return `!${name.replace(/^!/, '')}${selection.specialization ? ` > ${selection.specialization}` : ''}`;
-    const specs = Object.entries(specializationRanksForSelection(selection, draft, data))
+    const distinct = specializationRequirement(selection, draft, data).ordinaryDistinct;
+    const choices = Object.entries(specializationRanksForSelection(selection, draft, data))
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([value, rank]) => interdisciplinary && rank > 1 ? `+${value}` : `${value}${rank > 1 ? `-${rank}` : ''}`)
-      .join(', ');
-    const body = `${name}${level > 1 ? `-${level}` : ''}${specs ? ` > ${specs}` : ''}`;
+      .map(([value, rank]) => interdisciplinary && rank > 1 ? `+${value}` : `${value}${!distinct && rank > 1 ? `-${rank}` : ''}`);
+    const specs = choices.length > 1 || interdisciplinary && choices.length ? `{ ${choices.join(', ')} }` : choices[0] ?? '';
+    const body = `${name}${level > 1 ? `${distinct || interdisciplinary ? ' ' : '-'}${level}` : ''}${specs ? ` > ${specs}` : ''}`;
     return disability ? `[${body}]` : body;
   };
   const importedTerm = (selection: SourcedSelection) => ({
