@@ -318,6 +318,14 @@ const LOCAL_SPECIALIZATION_RULES: Record<string, {
   // infer a universal specialization cadence from the chevron notation.
   artist: { cadence: 3, required: false, qualifierRequired: true, qualifierLabel: 'Form', specializationLabel: 'Region' },
   craft: { cadence: 3, required: false, qualifierRequired: true, qualifierLabel: 'Tradecraft', specializationLabel: 'Goods' },
+  // These entries grant a broad DM and an optional additional DM for the
+  // named field. A chevron alone does not make the field a required qualifier.
+  science: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Field', options: BROAD_SPECIALIZATIONS.science },
+  gambling: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Game', options: BROAD_SPECIALIZATIONS.gambling },
+  warfare: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Category', options: BROAD_SPECIALIZATIONS.warfare },
+  poisons: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Type', options: BROAD_SPECIALIZATIONS.poisons },
+  cryptography: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Type' },
+  lore: { cadence: 1, required: false, qualifierRequired: true, qualifierLabel: 'Field', specializationLabel: 'Specialization' },
   herbalism: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Environ' },
   history: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Region' },
   husbandry: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Species Type' },
@@ -456,8 +464,15 @@ export function levelSpecializationRanksForSelection(selection: SourcedSelection
   const stored = selection.specializationRanks ?? draft.proficiencies.grantSpecializationRanks[selection.id];
   if (stored !== undefined || !data) return stored ?? {};
   const requirement = specializationRequirement(selection, draft, data);
-  if (!requirement.ordinaryDistinct || requirement.qualifierRequired || requirement.specializationMaximum < 1 || selection.level === 0) return {};
-  const contextual = contextualGrantSpecialization(selection, draft, data);
+  if (!requirement.ordinaryDistinct || requirement.qualifierRequired || selection.level === 0) return {};
+  const explicit = explicitSpecialization(selection, draft);
+  // Legacy imports sometimes recorded the choice in the qualifier string.
+  // Retain it even when over the limit so validation can report it.
+  if (explicit && !genericSpecialization(explicit)) return { [explicit]: 1 };
+  if (requirement.specializationMaximum < 1) return {};
+  const contextual = contextualGrantSpecialization({ ...selection, specialization: undefined }, {
+    ...draft, proficiencies: { ...draft.proficiencies, grantSpecializations: {} },
+  }, data);
   return contextual && !genericSpecialization(contextual) ? { [contextual]: 1 } : {};
 }
 
@@ -487,7 +502,7 @@ export function syncOrdinarySpecializationDefaults(draft: CharacterDraft, data: 
 export function specializationRanksForSelection(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
   if (selection.level === 0) return {};
   const requirement = specializationRequirement(selection, draft, data);
-  if (requirement.ordinaryDistinct && !requirement.qualifierRequired && requirement.specializationMaximum > 0) {
+  if (requirement.ordinaryDistinct && !requirement.qualifierRequired) {
     return levelSpecializationRanksForSelection(selection, draft, data);
   }
   const stored = selection.specializationRanks ?? draft.proficiencies.grantSpecializationRanks[selection.id] ?? {};
@@ -524,6 +539,9 @@ function duplicateGrantKey(selection: SourcedSelection, draft: CharacterDraft, d
   if (isNativeSprint(selection)) return 'sprint::intrinsic';
   if (interdisciplinaryGroupForName(selection.name, data)) return base;
   const requirement = specializationRequirement(selection, draft, data);
+  // Assigning or changing an optional specialization does not change
+  // the underlying Skill level or the identity of a required qualifier.
+  if (requirement.ordinaryDistinct && !requirement.qualifierRequired) return base;
   if (!requirement.qualifierRequired && !(BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)]?.length)) return base;
   const ranks = specializationRanksForSelection(selection, draft, data);
   const names = Object.keys(ranks).map(name => name.trim().toLowerCase()).sort();
@@ -683,10 +701,8 @@ export function unresolvedAdditionalCapabilities(draft: CharacterDraft, data: St
 export type ImportedCapabilityStatus = 'match' | 'new' | 'exceeds' | 'below' | 'specialization-mismatch';
 export type ImportedCapabilityComparison = { imported: SourcedSelection; status: ImportedCapabilityStatus; authored: CompressedCapability | null; message: string };
 
-function normalizedImportedSpecializationEntries(selection: SourcedSelection) {
-  const ranks: Record<string, number> = { ...(selection.specializationRanks ?? {}) };
-  const explicit = selection.specialization?.trim();
-  if (explicit && !genericSpecialization(explicit)) ranks[explicit] = Math.max(1, ranks[explicit] ?? 0);
+function normalizedImportedSpecializationEntries(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  const ranks = specializationRanksForSelection(selection, draft, data);
   return Object.entries(ranks).map(([name, rank]) => `${name.toLowerCase()}::${rank}`).sort();
 }
 
@@ -705,7 +721,7 @@ export function importedCapabilityReconciliation(draft: CharacterDraft, data: St
         ? { imported, status: 'match', authored: match, message: 'Matches recorded Familiarity.' }
         : { imported, status: 'specialization-mismatch', authored: match, message: 'Familiarity matches, but Type or scope differs.' };
     }
-    const importedSpecs = normalizedImportedSpecializationEntries(imported);
+    const importedSpecs = normalizedImportedSpecializationEntries(imported, draft, data);
     const authoredSpecs = Object.entries(match.specializations).map(([name, rank]) => `${name.toLowerCase()}::${rank}`).sort();
     if (JSON.stringify(importedSpecs) !== JSON.stringify(authoredSpecs)) return { imported, status: 'specialization-mismatch', authored: match, message: 'Level matches, but qualifier or specializations differ.' };
     return { imported, status: 'match', authored: match, message: 'Matches Granted + Additional.' };
@@ -939,13 +955,13 @@ export function addAdditionalSkill(draft: CharacterDraft, traitId: string, data:
     ...(trait.isSkill ? { purchaseMode: 'increment' as const } : {}),
     level: 1,
   };
-  return {
+  return syncOrdinarySpecializationDefaults({
     ...draft,
     proficiencies: {
       ...draft.proficiencies,
       additionalSkills: [...draft.proficiencies.additionalSkills, selection],
     },
-  };
+  }, data);
 }
 
 export function updateAdditionalSkill(
