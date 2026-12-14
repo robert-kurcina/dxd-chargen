@@ -421,6 +421,9 @@ export function syncProperties(draft: CharacterDraft, data: StaticData): Charact
   // scores. Replaying newer Forge rules would double-apply parts of their legacy
   // build (for example Brawn) and inflate SIZ/weight.
   if (completedImport) return draft;
+  // Imported XP is stored alongside derived scores but is never recalculated.
+  const { xp } = draft.properties.calculated;
+  const resources: Record<string, number | string> = xp == null ? {} : { xp };
   const result = calculateProperties(draft, data);
   if (!result) {
     // A loaded, completed sheet may contain authoritative calculated values from
@@ -439,11 +442,12 @@ export function syncProperties(draft: CharacterDraft, data: StaticData): Charact
         weightPounds: null,
         siz: null,
         profile: null,
-        calculated: {},
+        calculated: resources,
       },
     };
   }
   const calculated: Record<string, number | string> = {
+    ...resources,
     Hitpoints: result.hitpoints, Bodypoints: result.bodypoints, Recovery: result.recovery,
     Physicality: result.physicality, GaspLimitTurns: result.gaspTurns, SleepLimitHours: result.sleepHours,
     MaxAdvantage: result.maxAdvantage, Endurance: result.endurance, Resilience: result.resilience, Resistance: result.resistance,

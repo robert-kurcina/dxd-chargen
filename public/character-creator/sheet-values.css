@@ -190,8 +190,13 @@
 #front .field-group-combat .field::-webkit-inner-spin-button { margin: 0; appearance: none; }
 #front .field-group-concerns .field { width: 30.55%; }
 #front .field-group-miscellaneous .field { width: 27.65%; }
-#front .field-group-gm-notes { left: 82.6%; top: 93.35%; width: 14.7%; height: 5.1%; }
-#front .field-group-gm-notes .field { width: 100%; height: 100%; background: rgba(16,16,16,.92); color: #ff8d9c; font-size: 1.35cqw; }
+#front .field-group-resources {
+  left: 88%; top: 93.15%; width: 8.3%; height: 4%;
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  font-size: 1.55cqw;
+}
+#front .field-group-resources .field { width: 100%; min-width: 0; padding: 0; }
 
 /* Derived Distressing/Ameliorative counts sit inside the printed concern circles. */
 #front .field-group-disposition { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }

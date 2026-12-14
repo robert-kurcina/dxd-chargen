@@ -5,7 +5,7 @@ import type { StaticData } from '@/data';
 import type { CharacterDraft } from '@/lib/character-draft';
 import { projectCharacterSheet, type CharacterSheetData } from '@/lib/character-sheet-projection';
 import { calculateProperties } from '@/lib/rules/properties';
-import { adjustedGearValues, formatWeaponDamage, carriedItemWeight, displayInventoryName, displayInventoryQuantity, gearSizeAdjustment, isWornEquipment, resolveWornArmor, type InventoryCategory } from '@/lib/rules/utilities';
+import { adjustedGearValues, availableGoldGp, formatWeaponDamage, carriedItemWeight, displayInventoryName, displayInventoryQuantity, gearSizeAdjustment, isWornEquipment, resolveWornArmor, type InventoryCategory } from '@/lib/rules/utilities';
 import SuspenseSpinner from '@/components/suspense-spinner';
 import { cn } from '@/lib/utils';
 
@@ -184,6 +184,8 @@ export function buildCharacterSheetPayload(draft: CharacterDraft, sheet: Charact
     Distressing: sheet.disposition.distressing,
     Ameliorative: sheet.disposition.ameliorative,
     PML: sheet.pml,
+    XP: draft.properties.calculated.xp ?? '',
+    GP: availableGoldGp(draft, data) ?? '',
     AffinityAttribute: sheet.affinityAttribute ?? '',
     BrawnLevel: derived?.traitAdjustments.brawn ?? 0,
     AllometricCarryAdjustment: derived?.allometric ?? 0,

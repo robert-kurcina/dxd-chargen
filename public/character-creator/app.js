@@ -37,7 +37,7 @@ import {
     ]),
     group("combat", ["HastyActions", "MeleeAttack", "MeleeDefend", "RangeAttack", "RangeDefend", "MaxAdvantage"].map((name) => field(name, "derived"))),
     group("disposition", [field("Distressing", "derived"), field("Ameliorative", "derived")]),
-    group("gm-notes", [field("GMNotes", "area")]),
+    group("resources", [field("XP", "derived"), field("GP", "derived")]),
   ];
 
   const universalIndexes = [
