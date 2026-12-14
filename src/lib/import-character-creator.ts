@@ -9,7 +9,7 @@ import { physicalBreakdown } from '@/lib/rules/properties';
 import { reconstructImportedAttributeRolls } from '@/lib/rules/intrinsics';
 import { importedAffinity } from '@/lib/rules/imported-affinity';
 import { syncSocialRankTitle } from '@/lib/rules/background';
-import { importedCapabilityReconciliation, unresolvedBroadGrants } from '@/lib/rules/proficiencies';
+import { importedCapabilityReconciliation, unresolvedBroadGrants, syncOrdinarySpecializationDefaults } from '@/lib/rules/proficiencies';
 import { ammunitionNote, inventoryAllowsCustomAppend, normalizeArmorWearState } from '@/lib/rules/utilities';
 
 type LegacyCharacter = Record<string, any>;
@@ -979,7 +979,7 @@ function normalizeImportedDraft(draft: CharacterDraft): CharacterDraft {
   };
   const possessions = moveUnmappedPossessionsToNotes(applyLegacyPossessionDecisions(normalized));
   const finalized = normalizeCapabilityStorage(syncSocialRankTitle(normalizeArmorWearState(possessions, sarnaLenData), sarnaLenData));
-  return reconstructImportedAttributeRolls(finalized, sarnaLenData);
+  return syncOrdinarySpecializationDefaults(reconstructImportedAttributeRolls(finalized, sarnaLenData), sarnaLenData);
 }
 
 export function normalizeCharacterDraftForStorage(draft: CharacterDraft) {
