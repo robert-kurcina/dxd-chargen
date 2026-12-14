@@ -587,11 +587,18 @@ import {
     return sheetFontDataPromise;
   }
 
+  const PDF_RASTER_DPI = 600;
+  const PDF_RASTER_WIDTH = 8 * PDF_RASTER_DPI;
+  const PDF_RASTER_HEIGHT = 10.5 * PDF_RASTER_DPI;
+
   async function drawSheetFields(context, page, width, height) {
     // Use browser layout for form controls, wrapped text and styled history spans.
     // Images are painted separately so the SVG only needs the field layer.
     const layer = page.cloneNode(false);
-    layer.style.cssText = "background: transparent; box-shadow: none";
+    // Keep layout at its actual export CSS size, rather than reflowing at
+    // 4800px. Scale the SVG viewBox directly to the print pixel dimensions.
+    const rect = page.getBoundingClientRect();
+    layer.style.cssText = `background: transparent; box-shadow: none; width: ${rect.width}px; height: ${rect.height}px; position: relative; inset: auto; margin: 0`;
     const fields = page.querySelector(".sheet-fields").cloneNode(true);
     fields.querySelectorAll("img").forEach((image) => image.remove());
     // XML serialization reads attributes and child nodes, not live form values.
@@ -607,8 +614,8 @@ import {
     }
     layer.append(style, fields);
     const markup = new XMLSerializer().serializeToString(layer);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-      <foreignObject width="100%" height="100%">${markup}</foreignObject>
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${rect.width} ${rect.height}">
+      <foreignObject width="${rect.width}" height="${rect.height}">${markup}</foreignObject>
     </svg>`;
     const image = new Image();
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -627,12 +634,13 @@ import {
   }
 
   async function renderSheetPage(page) {
-    const width = 1200;
-    const height = 1575;
+    const width = PDF_RASTER_WIDTH;
+    const height = PDF_RASTER_HEIGHT;
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Unable to allocate the 600 DPI CRS canvas.");
     const pageRect = page.getBoundingClientRect();
     const scaleX = width / pageRect.width;
     const scaleY = height / pageRect.height;
@@ -694,7 +702,7 @@ import {
       const imageBytes = dataUrlBytes(image);
       const commands = encoder.encode(`q\n${pageWidth} 0 0 ${pageHeight} 0 0 cm\n/Sheet Do\nQ`);
       objects.set(pageObject, encoder.encode(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Sheet ${imageObject} 0 R >> >> /Contents ${contentObject} 0 R >>`));
-      objects.set(imageObject, { header: encoder.encode(`<< /Type /XObject /Subtype /Image /Width 1200 /Height 1575 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`), body: imageBytes });
+      objects.set(imageObject, { header: encoder.encode(`<< /Type /XObject /Subtype /Image /Width ${PDF_RASTER_WIDTH} /Height ${PDF_RASTER_HEIGHT} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`), body: imageBytes });
       objects.set(contentObject, { header: encoder.encode(`<< /Length ${commands.length} >>\nstream\n`), body: commands });
     });
     const chunks = [encoder.encode("%PDF-1.4\n")];
@@ -724,9 +732,20 @@ import {
       resizeEquipmentRows();
       await Promise.all([document.fonts.load('400 16px "Comic Neue"'), document.fonts.load('700 16px "Comic Neue"')]);
       await document.fonts.ready;
-      const canvases = [];
-      for (const page of pages) canvases.push(await renderSheetPage(page));
-      return canvases.map((canvas) => canvas.toDataURL("image/jpeg", .95));
+      const images = [];
+      for (const page of pages) {
+        const canvas = await renderSheetPage(page);
+        try {
+          const encoded = canvas.toDataURL("image/jpeg", 1);
+          if (!encoded.startsWith("data:image/jpeg;base64,")) throw new Error("600 DPI CRS JPEG encoding failed.");
+          images.push(encoded);
+        } finally {
+          // Release the ~121 MB RGBA backing store before rendering the next side.
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      }
+      return images;
     } finally {
       pages.forEach((page, index) => { page.hidden = originalPages[index].hidden; page.classList.toggle("active", originalPages[index].active); });
       document.body.classList.remove("pdf-exporting");
