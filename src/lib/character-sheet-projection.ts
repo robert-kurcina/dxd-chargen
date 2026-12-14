@@ -1,7 +1,7 @@
 import type { StaticData } from '@/data';
 import { formatDesires } from '@/lib/rules/desires';
 import { inspectZeroRatedSkills } from '@/lib/rules/zero-rated-skills';
-import type { CharacterDraft, SourcedSelection } from '@/lib/character-draft';
+import { isLegacyImportedCharacter, type CharacterDraft, type SourcedSelection } from '@/lib/character-draft';
 import { getAttributeDm } from '@/lib/character-logic';
 import {
   getFinalAttributeValue,
@@ -37,12 +37,75 @@ export function sheetPhysicalIndexes(result: ReturnType<typeof calculateProperti
   };
 }
 
+// Only catalog capabilities and Allometric Scaling get property decals.
+// Mixed categories (e.g. Skill|Genetic) retain the Trait artwork.
+function sheetDecals(draft: CharacterDraft, data: StaticData, entries: SheetAdjustment[]) {
+  const catalog = new Map(data.traits.map(item => [
+    item.trait.replace(/^\[|\]$/g, '').split(' > ')[0].replace(/ X$/, ''), item,
+  ]));
+  const capability = (source: string) => source.replace(/^(Genetic|Learned) Leap$/, 'Leap')
+    .replace('Brawn (Basic Shoulder)', 'Brawn');
+  const decals: SheetAdjustment[] = [];
+  const represented = new Set<string>();
+  for (const entry of entries) {
+    if (entry.family === 'allometric') {
+      decals.push(entry);
+      continue;
+    }
+    const name = capability(entry.source);
+    const definition = catalog.get(name);
+    if (!definition || entry.unit === 'test DM') continue;
+    represented.add(name);
+    decals.push({ ...entry, family: definition.category === 'Skill' ? 'skill' : 'ordinary' });
+  }
+
+  // Legacy ranks annotate the recorded sheet only. Never grant them or
+  // recompute stored values, and defer to known active sources.
+  if (isLegacyImportedCharacter(draft)) {
+    const references = draft.proficiencies.importedCapabilities ?? [];
+    for (const name of ['Athletics', 'Brawn', 'Deity', 'Grit', 'v-Focused', 'Leap', 'Sprint', 'Thrower']) {
+      const definition = catalog.get(name);
+      if (!definition || represented.has(name)) continue;
+      const matches = references.filter(item => item.catalogId === definition.catalogId ||
+        (!item.catalogId && item.name.trim().replace(/ X$/, '') === name));
+      const rank = matches.length === 1 ? matches[0].level : undefined;
+      if (!rank || rank <= 0) continue;
+      function annotate(target: SheetAdjustment['target'], amount: number, condition?: string) {
+        if (!amount) return;
+        const index = ['Carrying', 'Jumping', 'Movement', 'Throwing'].includes(target);
+        decals.push({ target, amount, source: 'Imported ' + name,
+          family: definition?.category === 'Skill' ? 'skill' : 'ordinary',
+          unit: index ? 'index' : 'property', condition,
+          duration: condition ? 'situational' : 'permanent', inclusion: condition ? 'conditional' : 'recorded' });
+      }
+      switch (name) {
+        case 'Athletics': annotate('Endurance', rank); break;
+        case 'Brawn':
+          annotate('Carrying', Math.floor(rank / 3), 'Basic Shoulder only');
+          annotate('Carrying', rank, 'Maximum Lift, Shoulder and Carry only');
+          annotate('Throwing', rank / 2);
+          break;
+        case 'Deity': annotate('Favor Dice', rank); break;
+        case 'Grit':
+        case 'v-Focused': annotate('Resilience', rank); break;
+        case 'Leap': annotate('Jumping', rank); break;
+        case 'Sprint':
+          annotate('Endurance', rank);
+          annotate('Movement', rank, 'Only while sprinting');
+          break;
+        case 'Thrower': annotate('Throwing', rank / 2); break;
+      }
+    }
+  }
+  return decals.map(projectAdjustment);
+}
+
 export function projectAdjustment(entry: SheetAdjustment) {
   const magnitude = Math.abs(entry.amount);
   const sign = entry.amount < 0 ? 'minus' : 'plus';
-  const allo = entry.family === 'allometric';
-  const stem = allo && entry.amount === -5 ? 'allo-minu-5' : `${allo ? 'allo-' : ''}${sign}-${magnitude}`;
-  const filename = Number.isInteger(magnitude) && magnitude >= 1 && magnitude <= 5 ? `decal-${stem}.png` : null;
+  const prefix = { ordinary: '', allometric: 'allo-', skill: 'skill-' }[entry.family];
+  const stem = entry.family === 'allometric' && entry.amount === -5 ? 'allo-minu-5' : `${prefix}${sign}-${magnitude}`;
+  const filename = Number.isInteger(magnitude) && magnitude >= 1 && magnitude <= 6 ? `decal-${stem}.png` : null;
   const signed = `${entry.amount > 0 ? '+' : ''}${entry.amount}`;
   const detail = entry.condition ?? (entry.inclusion === 'recorded'
     ? 'Recorded score preserved. Historical inclusion unknown.' : 'Included in the calculation before limits and rounding.');
@@ -268,6 +331,7 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
   };
   const numberCalc = (key: string) => Number(calculated[key] ?? calculatedAliases[key]?.map((alias) => calculated[alias]).find((value) => value != null)) || 0;
   const derived = calculateProperties(draft, data);
+  const adjustments = sheetDecals(draft, data, derived?.adjustments ?? []);
   const recordedMana = calculated.Manapool ?? calculated.manapool;
   const useRecordedMana = hasRecordedPhysique(draft) && recordedMana != null
     && String(recordedMana).trim() !== '' && Number.isFinite(Number(recordedMana));
@@ -318,7 +382,7 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
 
   return {
     name: draft.utilities.name,
-    adjustments: derived?.adjustments.map(projectAdjustment) ?? [],
+    adjustments,
     properName: draft.utilities.properName,
     affinityAttribute: draft.intrinsics.affinityAttribute,
     details: {

@@ -55,7 +55,19 @@ try {
           if (a.left < bounds.left || a.right > bounds.right || a.top < bounds.top || a.bottom > bounds.bottom) failures.push('clipping');
           for (const other of boxes) {
             if (stamp.contains(other) || other.contains(stamp)) continue;
+            const field = stamp.dataset.target?.replace(' Rate', '').replace(' ', '');
+            if (field && other.dataset.field === field && side === 'front' && field !== 'ZED') {
+              // The printed box starts slightly to the right of the input's padding.
+              const edge = ['Manapool', 'FavorDice'].includes(field) ? 248.37 : 33.54;
+              const overlap = (a.right - bounds.left - bounds.width * edge / 576) / a.width;
+              if (overlap > 0 && Math.abs(overlap - .2) > .01) failures.push([field, overlap]);
+              continue;
+            }
             const b = other.getBoundingClientRect();
+            if (field && stamp.dataset.target === other.dataset.target) {
+              // Adjacent decals touch diagonally inside their transparent corners.
+              if (Math.abs(a.x - b.x) < a.width && Math.abs(a.y - b.y) > .3 * a.height) continue;
+            }
             if (Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)) {
               failures.push([stamp.parentElement.title || stamp.title, other.dataset.field || other.title]);
             }
@@ -73,6 +85,12 @@ try {
     const pdf = readFileSync(await (await result).path()).toString('latin1');
     assert.equal(pdf.match(/\/Type \/Page\b/g)?.length, 2);
   };
+  await download();
+  await send({ Adjustments: [-6, 6].map(amount => projectAdjustment({
+    target: amount < 0 ? 'Resistance' : 'Endurance', source: 'Test', amount, family: 'skill',
+  })) });
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('.adjustment-stamp img')].map(img => img.decode())));
+  assert.equal(await page.locator('.adjustment-stamp img[src*="decal-skill-"]').count(), 2);
   await download();
   await page.route('**/decals/decal-minus-4.png', route => route.abort());
   const sample = { target: 'Resistance', family: 'ordinary', source: 'Test' };

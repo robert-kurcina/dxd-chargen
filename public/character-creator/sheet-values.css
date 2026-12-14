@@ -12,6 +12,13 @@
   pointer-events: auto;
 }
 .adjustment-stamp img { width: 100%; height: 100%; object-fit: contain; }
+/* Compensate for the numbered PNGs' transparent border on score boxes. */
+#front .adjustment-stamp:not([data-target="ZED"]) img {
+  position: absolute;
+  inset: -3.25%;
+  width: 106.5%;
+  height: 106.5%;
+}
 .adjustment-stamp small { position: absolute; top: 100%; white-space: nowrap; font-size: 1.03cqw; }
 
 .field-group {

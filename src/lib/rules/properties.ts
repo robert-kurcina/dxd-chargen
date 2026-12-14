@@ -26,7 +26,7 @@ export type SheetAdjustment = {
     | 'Favor Dice' | 'Carrying' | 'Jumping' | 'Movement' | 'Throwing' | 'ZED';
   source: string;
   amount: number;
-  family: 'ordinary' | 'allometric';
+  family: 'ordinary' | 'allometric' | 'skill';
   unit: 'property' | 'index' | 'test DM';
   inclusion: 'calculated' | 'recorded' | 'conditional';
   condition?: string;
@@ -397,6 +397,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     add(target, 'Allometric Scaling', allometric, 'index', undefined, 'allometric');
   }
   add('Carrying', 'Brawn (Basic Shoulder)', shoulderBonus, 'index');
+  add('Carrying', 'Brawn', brawn, 'index', 'Maximum Lift, Shoulder and Carry only');
   add('Throwing', 'Brawn', brawnThrow, 'index');
   add('Throwing', 'Thrower', trainedThrow, 'index');
   add('Jumping', 'Genetic Leap', geneticLeap, 'index');

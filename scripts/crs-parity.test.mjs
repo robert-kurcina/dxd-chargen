@@ -28,7 +28,7 @@ test('a fresh Forge character uses generated values and retains the generated No
   const result = calculateProperties(draft, data);
   const sheet = projectCharacterSheet(draft, data);
   assert.ok(sheet.background.notableFeatures.includes('Beyond Zucked'));
-  assert.equal(sheet.adjustments.find(item => item.target === 'ZED').unit, 'test DM');
+  assert.ok(!sheet.adjustments.some(item => item.target === 'ZED'));
   assert.equal(sheet.miscellaneous.find(row => row.name === 'Manapool').value, result.manapool);
   assert.equal(browser.calculateCharacterSheet(sheetPhysicalIndexes(result)).values.IndexWalk, result.walk);
 });
@@ -40,6 +40,41 @@ function fixture(folder) {
   return normalizeCharacterDraftForStorage(repaired);
 }
 
+test('score stamps overlap the printed left edge by 20% and stack toward the margin', () => {
+  for (const [target, left] of [['Bodypoints', 33.54], ['Manapool', 248.37]]) {
+    const [single] = stampLayout([{ target }]);
+    assert.equal(single.size, 21);
+    assert.ok(Math.abs(single.x + single.size / 2 - left - single.size * .2) < 1e-6);
+  }
+  const [inner, outer] = stampLayout([{ target: 'Resilience' }, { target: 'Resilience' }]);
+  assert.ok(Math.abs(inner.x + inner.size / 2 - 33.54 - inner.size * .2) < 1e-6);
+  assert.ok(outer.x - outer.size / 2 >= 0);
+  assert.ok(Math.abs(inner.x - outer.x - .73 * 1.065 * inner.size) < .001);
+  assert.ok(Math.abs(outer.y - inner.y - .36 * 1.065 * inner.size) < .001);
+});
+
+test('Zhoriki shows separate size and maximum-effort stamps without promoting imported Brawn', () => {
+  const draft = fixture('480c0db9-zoey-the-short');
+  const carrying = () => stampLayout(projectCharacterSheet(draft, data).adjustments)
+    .filter(({ entry }) => entry.target === 'Carrying');
+  const withReference = calculateProperties(draft, data);
+  const pair = carrying();
+  const [bonus, penalty] = stampLayout([{ target: 'Bodypoints', amount: 1 }, { target: 'Bodypoints', amount: -2 }]);
+  assert.deepEqual([bonus.entry.amount, penalty.entry.amount], [1, -2]);
+  assert.ok(Math.abs(bonus.x - penalty.x - .56 * 1.065 * bonus.size) < .001);
+  assert.ok(bonus.y < penalty.y);
+  assert.deepEqual(pair.map(({ entry, caption }) => [entry.filename, caption]), [
+    ['decal-allo-plus-2.png', ''], ['decal-skill-plus-1.png', 'Max'],
+  ]);
+  assert.ok(pair[1].x > pair[0].x && pair[1].y < pair[0].y);
+  draft.proficiencies.granted.push({ name: 'Brawn', id: 'grant', source: 'species', level: 1 });
+  assert.deepEqual(carrying().map(({ entry }) => entry.source), ['Allometric Scaling', 'Brawn']);
+  draft.proficiencies.granted.pop();
+  draft.proficiencies.importedCapabilities = draft.proficiencies.importedCapabilities.filter(item => item.name !== 'Brawn');
+  assert.equal(carrying().length, 1);
+  assert.deepEqual(calculateProperties(draft, data), withReference);
+});
+
 test('Youth modifiers are separate from the imported final scores', () => {
   const draft = fixture('720b1724-margiela');
   const result = calculateProperties(draft, data);
@@ -50,11 +85,7 @@ test('Youth modifiers are separate from the imported final scores', () => {
   assert.equal(sheet.performance.find(row => row.name === 'Bodypoints').value, 10);
   assert.equal(sheet.performance.find(row => row.name === 'Resilience').value, 8);
   assert.equal(sheet.miscellaneous.find(row => row.name === 'Manapool').value, 6);
-  const youth = sheet.adjustments.filter(item => item.source.startsWith('Youth'));
-  assert.deepEqual(youth.map(item => [item.target, item.filename, item.inclusion]), [
-    ['Bodypoints', 'decal-minus-2.png', 'recorded'], ['Resilience', 'decal-plus-2.png', 'recorded'],
-  ]);
-  assert.equal(sheet.adjustments.find(item => item.source === 'Vanyrai lineage').amount, 1);
+  assert.ok(!sheet.adjustments.some(item => item.source.startsWith('Youth') || item.source === 'Vanyrai lineage'));
   draft.background.ageGroup = 'Adult';
   assert.ok(!projectCharacterSheet(draft, data).adjustments.some(item => item.source.startsWith('Youth')));
 });
@@ -72,11 +103,11 @@ test('recorded ZED, imported Leap and recorded Manapool survive a library round 
   assert.match(sheet.history.traits, /Nightvision-3/);
   assert.match(sheet.history.traits, /\[Zucked\]/);
   assert.equal(calculateProperties(restored, data).geneticLeap, 0);
-  assert.equal(sheet.adjustments.find(entry => entry.target === 'ZED').inclusion, 'conditional');
+  assert.ok(!sheet.adjustments.some(entry => entry.target === 'ZED'));
   assert.equal(sheet.adjustments.find(entry => entry.target === 'Resistance').source, 'Zucked');
   assert.deepEqual(sheet.adjustments.filter(entry => entry.family === 'allometric').map(entry => entry.target),
     ['Carrying', 'Jumping']);
-  assert.equal(sheet.adjustments.find(entry => entry.source === 'Genetically Female').amount, 1);
+  assert.ok(!sheet.adjustments.some(entry => entry.source === 'Genetically Female'));
   restored.properties.calculated.manapool = 0;
   assert.equal(projectCharacterSheet(restored, data).miscellaneous.find(x => x.name === 'Manapool').value, 0);
 });
@@ -116,22 +147,41 @@ test('acquired Leap requires facilitating conditions and never replaces genetic 
   assert.deepEqual(stampLayout(projectCharacterSheet(draft, data).adjustments), stampLayout(entries));
   for (const [index, stamp] of jumps.entries()) {
     assert.equal(stamp.page, 'back');
-    if (index) assert.ok(stamp.x - jumps[index - 1].x >= stamp.size);
+    if (index) {
+      const previous = jumps[index - 1];
+      assert.ok(Math.abs(stamp.x - previous.x - .73 * stamp.size) < .001);
+      assert.ok(Math.abs(Math.abs(stamp.y - previous.y) - .36 * stamp.size) < .001);
+    }
   }
   draft.proficiencies.granted.pop();
   assert.equal(calculateProperties(draft, data).upward, initial.upward);
   assert.ok(!projectCharacterSheet(draft, data).adjustments.some(entry => entry.source === 'Genetic Leap'));
 });
 
+test('legacy ranks annotate the sheet using Skill-only and mixed Trait colors', () => {
+  const dawn = fixture('200ac4bd-dawn-the-hobit-cheetah');
+  const before = structuredClone(dawn);
+  const decals = projectCharacterSheet(dawn, data).adjustments;
+  assert.equal(decals.find(item => item.target === 'Jumping').filename, 'decal-plus-6.png');
+  assert.equal(decals.find(item => item.target === 'Movement').filename, 'decal-plus-3.png');
+  assert.equal(decals.find(item => item.target === 'Resilience').filename, 'decal-plus-1.png');
+  assert.deepEqual(dawn, before);
+  dawn.proficiencies.granted.push({ id: 'athletics', name: 'Athletics', source: 'species', level: 4 });
+  assert.equal(projectCharacterSheet(dawn, data).adjustments.find(item =>
+    item.source === 'Athletics').filename, 'decal-skill-plus-4.png');
+});
+
 test('signed artwork resolves exactly, with no rounding or clamping for unsupported values', () => {
   const entry = { target: 'Jumping', family: 'allometric', source: 'Allometric Scaling' };
-  for (const family of ['allometric', 'ordinary']) {
-    for (const amount of [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) {
+  for (const family of ['allometric', 'ordinary', 'skill']) {
+    for (const amount of [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]) {
       const { filename } = projectAdjustment({ ...entry, amount, family });
+      if (family === 'skill') assert.equal(filename, 'decal-skill-' +
+        (amount < 0 ? 'minus-' : 'plus-') + Math.abs(amount) + '.png');
       assert.ok(readFileSync(new URL('../data/decals/' + filename, import.meta.url)).length > 0);
     }
   }
-  for (const amount of [-8, .5, 6]) {
+  for (const amount of [-8, .5, 7]) {
     const projected = projectAdjustment({ ...entry, amount });
     assert.equal(projected.filename, null);
     assert.equal(Number(projected.signed), amount);

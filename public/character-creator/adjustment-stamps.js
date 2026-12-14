@@ -1,14 +1,15 @@
-// Centers and available widths in the existing 576 x 756 sheet viewBox.
-// The performance margin fits two stamps across. Additional rows share
-// the same score's vertical space, independent of browser zoom.
+// Score slots use the left edge and vertical center of the white box in
+// the 576 x 756 front SVG. Heading slots use the center of the free space.
+const scoreSize = 21;
+const overlap = 0.2;
 const slots = new Map([
-  ["Bodypoints", [14, 624, 26]],
-  ["Recovery Rate", [14, 649, 26]],
-  ["Endurance", [14, 674, 26]],
-  ["Resilience", [14, 699, 26]],
-  ["Resistance", [14, 725, 26]],
-  ["Favor Dice", [238, 674, 15]],
-  ["Manapool", [238, 725, 15]],
+  ["Bodypoints", [33.54, 623.17]],
+  ["Recovery Rate", [33.54, 648.42]],
+  ["Endurance", [33.54, 673.66]],
+  ["Resilience", [33.54, 699.06]],
+  ["Resistance", [33.54, 724.45]],
+  ["Favor Dice", [248.37, 673.66]],
+  ["Manapool", [248.37, 724.45]],
   ["ZED", [529, 240, 54]],
   ["Movement", [60, 638, 96, "back"]],
   ["Carrying", [164, 638, 96, "back"]],
@@ -16,24 +17,48 @@ const slots = new Map([
   ["Jumping", [376, 638, 96, "back"]],
 ]);
 
+// Rows are the lower decal, columns the upper. Distances use the opaque
+// edges at a 36% rise for Trait +/? and Skill +/? artwork respectively.
+const contact = [
+  [.73, .93, .90, .62],
+  [.56, .79, .69, .44],
+  [.90, .84, .76, .70],
+  [.93, .84, .81, .79],
+];
+const shape = entry => (entry.family === "skill" ? 2 : 0) + Number(entry.amount < 0);
+
 export function stampLayout(entries) {
   const placements = [];
   for (const [target, [x, y, width, page = "front"]] of slots) {
     const group = entries.filter(entry => entry.target === target);
     if (!group.length) continue;
-    const rows = width === 26 && group.length > 2 ? 2 : 1;
-    const columns = Math.ceil(group.length / rows);
-    const size = Math.min(rows === 2 ? 11 : page === "back" ? 14 : 16, width / columns - 1);
+    const score = width === undefined;
+    // At a 36% rise, the opaque edges meet at these fractions of PNG width.
+    // The triangular minus has a wider base than its tip.
+    const scale = score ? 1.065 : 1;
+    const columns = score ? [...group].reverse() : group;
+    const offsets = [0];
+    for (let i = 1; i < group.length; i++) {
+      const [lower, upper] = i % 2 ? [columns[i - 1], columns[i]] : [columns[i], columns[i - 1]];
+      const gap = contact[shape(lower)][shape(upper)];
+      offsets.push(offsets[i - 1] + gap * scale);
+    }
+    const span = offsets.at(-1);
+    const heading = page === "back";
+    const start = { Movement: 102, Carrying: 205, Throwing: 311, Jumping: 414 }[target];
+    const size = score
+      ? Math.min(span ? 17.8 : scoreSize, (x - 1) / (span + 1 - overlap))
+      : heading ? Math.min(scoreSize, 38 / (1 + span)) : Math.min(page === "back" ? 14 : 16, width / (1 + span));
     group.forEach((entry, index) => {
-      const column = index % columns;
-      const row = Math.floor(index / columns);
-      const caption = entry.condition ? { Movement: "Sprint only", Jumping: "Assisted", ZED: "Test DM" }[target]
+      const caption = entry.condition === "Basic Shoulder only" ? "Shoulder" : entry.condition ? { Movement: "Sprint only", Jumping: "Assisted", ZED: "Test DM", Carrying: "Max" }[target]
         : entry.source === "Brawn (Basic Shoulder)" ? "Shoulder" : "";
-      const step = Math.min(width / columns, page === "back" || target === "ZED" ? 34 : size + 1);
-      const count = Math.min(columns, group.length - row * columns);
+      const column = score ? group.length - index - 1 : index;
+      const rise = span ? (column % 2 ? -1 : 1) * .18 * scale * size : 0;
+      const center = heading ? (span ? 646 : caption ? 645 : 651) : y - (caption ? 3 : 0);
       placements.push({ entry, page, caption, size,
-        x: x + (column - (count - 1) / 2) * step,
-        y: y + (row - (rows - 1) / 2) * (size + 1) - (caption ? 3 : 0) });
+        x: score ? x - (0.5 - overlap + span - offsets[column]) * size
+          : (heading ? start : x - span * size / 2) + offsets[column] * size,
+        y: center + rise });
     });
   }
   return placements;
@@ -76,6 +101,10 @@ export function syncAdjustmentStamps(entries) {
     if (caption) {
       const note = document.createElement("small");
       note.textContent = caption;
+      if (caption === "Shoulder" && size < 16) {
+        note.style.top = "auto";
+        note.style.bottom = "100%";
+      }
       stamp.append(note);
     }
     layers[page].append(stamp);
@@ -86,7 +115,7 @@ export async function drawAdjustmentStamps(context, page, pageRect, scaleX, scal
   for (const stamp of page.querySelectorAll(".adjustment-stamp")) {
     const image = stamp.querySelector("img");
     const ready = image && await image.decode().then(() => true, () => false);
-    const rect = stamp.getBoundingClientRect();
+    const rect = (ready ? image : stamp).getBoundingClientRect();
     const left = (rect.left - pageRect.left) * scaleX;
     const top = (rect.top - pageRect.top) * scaleY;
     const width = rect.width * scaleX;
@@ -98,7 +127,8 @@ export async function drawAdjustmentStamps(context, page, pageRect, scaleX, scal
     context.fillStyle = "#111";
     for (const text of stamp.querySelectorAll(ready ? "small" : "span, small")) {
       context.font = `bold ${parseFloat(getComputedStyle(text).fontSize) * scaleX}px Arial`;
-      const center = text.tagName === "SMALL" ? top + height + text.getBoundingClientRect().height * scaleY / 2 : top + height / 2;
+      const bounds = text.getBoundingClientRect();
+      const center = (bounds.top - pageRect.top + bounds.height / 2) * scaleY;
       context.fillText(text.textContent, left + width / 2, center);
     }
     context.restore();
