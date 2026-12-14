@@ -569,6 +569,24 @@ import {
     });
   }
 
+  // SVG image documents cannot fetch external fonts. Inline the same local
+  // font bytes in the legacy field painter, without changing Web typography.
+  let sheetFontDataPromise;
+  function sheetFontData() {
+    if (!sheetFontDataPromise) {
+      sheetFontDataPromise = Promise.all(["Regular", "Bold"].map(async (face) => {
+        const path = `/character-creator/fonts/ComicNeue-${face}.ttf`;
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`Unable to load CRS font: ${path}`);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const chunks = [];
+        for (let i = 0; i < bytes.length; i += 8192) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+        return [path, "data:font/ttf;base64," + btoa(chunks.join(""))];
+      })).catch((error) => { sheetFontDataPromise = undefined; throw error; });
+    }
+    return sheetFontDataPromise;
+  }
+
   async function drawSheetFields(context, page, width, height) {
     // Use browser layout for form controls, wrapped text and styled history spans.
     // Images are painted separately so the SVG only needs the field layer.
@@ -584,6 +602,9 @@ import {
       .filter((sheet) => sheet.ownerNode?.matches('link[rel="stylesheet"]'))
       .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
       .join("\n");
+    for (const [path, data] of await sheetFontData()) {
+      style.textContent = style.textContent.replaceAll(path, data);
+    }
     layer.append(style, fields);
     const markup = new XMLSerializer().serializeToString(layer);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
@@ -701,6 +722,7 @@ import {
     pages.forEach((page) => { page.hidden = false; page.classList.add("active"); });
     try {
       resizeEquipmentRows();
+      await Promise.all([document.fonts.load('400 16px "Comic Neue"'), document.fonts.load('700 16px "Comic Neue"')]);
       await document.fonts.ready;
       const canvases = [];
       for (const page of pages) canvases.push(await renderSheetPage(page));
