@@ -18,3 +18,9 @@ jobs:
       - run: node --test scripts/familiar-skills.test.mjs scripts/ordinary-specializations.test.mjs scripts/capability-combination.test.mjs scripts/creation-skillpoint-accounting.test.mjs scripts/crs-parity.test.mjs
       - run: npm run typecheck
       - run: node scripts/character-budget-qualification.mjs
+      - run: node scripts/library-specialization-audit.mjs _research/specialization-audit/results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: library-specialization-audit
+          path: _research/specialization-audit/results/
+          if-no-files-found: error
