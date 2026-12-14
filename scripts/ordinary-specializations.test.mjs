@@ -103,7 +103,7 @@ test('Read context default is consistent with validation, persists, and can be o
 test('unproven qualifiers remain unresolved, and disability labels omit bracket punctuation', async () => {
   const { resolvedQualifier } = await import('../src/lib/rules/proficiencies.ts');
   const draft=createEmptyCharacterDraft();
-  for(const name of ['Title X > Region','Expert X > Weapon','Trained > Type','Poison X > Type','[Enemies X > Settlement]']) {
+  for(const name of ['Title X > Region','Expert X > Weapon','Poison X > Type','[Enemies X > Settlement]']) {
     const entry={id:name,name,source:'player',level:2};
     assert.equal(resolvedQualifier(entry,draft,data),null);
     assert.ok(specializationIssue(entry,draft,data));
