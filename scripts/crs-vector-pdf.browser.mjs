@@ -46,6 +46,7 @@ const fixtures = [
   ['giovanna-stacked', '66f68ff5-giovanna-manroad', true],
 ];
 const report = [];
+const failures = [];
 const files = [];
 const printCss = `
 @page { size: 8in 10.5in; margin: 0; }
@@ -118,7 +119,8 @@ try {
         const b = sheet.getBoundingClientRect();
         return { id: sheet.id, width: b.width, height: b.height, fields: [...sheet.querySelectorAll('.field,.history-rich,.adjustment-stamp')].map(el => {
           const r = el.getBoundingClientRect(), s = getComputedStyle(el);
-          return { key: el.dataset.field || el.dataset.target || el.className, x: r.x-b.x, y:r.y-b.y, w:r.width,h:r.height,font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,line:s.lineHeight,spacing:s.letterSpacing };
+          const rendered = el.getClientRects().length > 0;
+          return { key: el.dataset.field || el.dataset.target || el.className, rendered, ...(rendered ? { x: r.x-b.x, y:r.y-b.y, w:r.width,h:r.height } : {}),font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,line:s.lineHeight,spacing:s.letterSpacing };
         }) };
       }));
       await page.emulateMedia({ media: 'screen' });
@@ -126,20 +128,48 @@ try {
       for (const side of ['front','back']) await page.locator('#'+side).screenshot({ path: join(out,id+'.'+side+'.screen.png') });
       await page.emulateMedia({ media: 'print' });
       const print = await geometry();
-      assert.deepEqual(print, screen, 'Print styles alter shared field geometry or typography');
+      // Hidden elements have no layout box; their viewport-relative zero rect
+      // is not a sheet-relative position. Keep their visibility in the comparison.
+      // Chromium fractional coordinate noise is not a visual regression.
+      const differences = [];
+      function compare(a, b, path = '') {
+        if (typeof a === 'number' && typeof b === 'number') {
+          if (Math.abs(a-b) > 0.02) differences.push({ path, screen:a, print:b });
+        } else if (a && b && typeof a === 'object' && typeof b === 'object') {
+          for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) compare(a[key], b[key], path + '/' + key);
+        } else if (a !== b) differences.push({ path, screen:a, print:b });
+      }
+      compare(screen, print);
+      writeFileSync(join(out,id+'.geometry.json'), JSON.stringify({screen,print,differences},null,2));
       const file = join(out,id+'.vector.pdf');
       await page.pdf({ path:file, preferCSSPageSize:true, printBackground:true, displayHeaderFooter:false });
-      inspect(file, 2, [id.split('-')[0]]);
       files.push(file);
-      report.push({ id, screen, print, status:'structural and CSS checks passed; visual inspection pending' });
+      let structuralError = null;
+      try { inspect(file, 2, [id.split('-')[0]]); }
+      catch (error) { structuralError = error.message; }
+      if (differences.length || structuralError) failures.push(id);
+      report.push({ id, differences, structuralError, status: differences.length || structuralError ? 'failed' : 'structural and CSS checks passed; visual inspection pending' });
+      console.log(id, 'geometry differences:', differences.length, 'structural error:', structuralError);
+    } catch (error) {
+      failures.push(id);
+      report.push({id, status:'failed', error:error.message});
+      console.error(id, error.message);
     } finally {
       await page.close();
     }
   }
   // Test-only PDF concatenation, not a production batch implementation.
   const batch = join(out,'two-character.vector.pdf');
-  poppler('pdfunite', [files[0], files[1], batch]);
-  inspect(batch, 4, ['margiela','giovanna']);
+  try {
+    const pair = ['margiela','giovanna'].map(id => join(out,id+'.vector.pdf'));
+    assert.ok(pair.every(file => files.includes(file)), 'Both individual PDFs required for batch');
+    poppler('pdfunite', [...pair, batch]);
+    inspect(batch, 4, ['margiela','giovanna']);
+  } catch (error) {
+    failures.push('batch');
+    report.push({id:'batch',status:'failed',error:error.message});
+  }
+  assert.equal(failures.length, 0, 'Qualification failures: ' + failures.join(', '));
   console.log('Prototype artifacts:', out, 'Manual visual and vector path inspection still required.');
 } finally {
   writeFileSync(join(out,'report.json'), JSON.stringify(report,null,2));
