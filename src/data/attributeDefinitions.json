@@ -5,21 +5,21 @@
       {
         "name": "Close Combat Ability",
         "abbreviation": "CCA",
-        "description": "Ability to hit or avoid being hit in Close Combat.",
+        "description": "Ability to attack, defend, and exploit opportunities during Close Combat.",
         "im": 5,
         "creationIm": 8
       },
       {
         "name": "Range Combat Ability",
         "abbreviation": "RCA",
-        "description": "Ability to accurately hit a target at range.",
+        "description": "Ability to accurately deliver attacks at range, accounting for distance, trajectory, and target movement.",
         "im": 3,
         "creationIm": 6
       },
       {
         "name": "Reflexes",
         "abbreviation": "REF",
-        "description": "Initiative in Combat, for Detecting things, stealth, avoid being hit during Range Combat, and ability to disengage from Close Combat.",
+        "description": "Responsiveness to sensory information and changing circumstances. Combat Initiative, detection, stealth, reaction, avoiding attacks at range, and disengaging from Close Combat.",
         "im": 9,
         "creationIm": 11
       }
@@ -31,28 +31,28 @@
       {
         "name": "Intellect",
         "abbreviation": "INT",
-        "description": "Learning, finding, or investigating.",
+        "description": "Speed and capacity for learning, comprehension, investigation, reasoning, problem-solving, and adaptation to unfamiliar patterns.",
         "im": 7,
         "creationIm": 9
       },
       {
         "name": "Knowledge",
         "abbreviation": "KNO",
-        "description": "Lore, knowledge, memorization, maximum skills, creativity in general.",
+        "description": "Breadth of accumulated knowledge, familiarity with established patterns, recollection, recognition, Lore, and maximum Skill levels.",
         "im": 3,
         "creationIm": 7
       },
       {
         "name": "Presence",
         "abbreviation": "PRE",
-        "description": "Empathy, maturity, influence, emotions, negotiate, leadership, grace, and charisma.",
+        "description": "Emotional and interpersonal awareness, expression, and influence. Empathy, composure, negotiation, leadership, grace, and charisma.",
         "im": 3,
         "creationIm": 9
       },
       {
         "name": "Willpower",
         "abbreviation": "POW",
-        "description": "Discipline and Morale tests. Resistance to overwhelming emotions. Control oneself.",
+        "description": "Strength of will, self-command, determination, and persistence of intent. Discipline, Morale, and resistance to psychological and emotional pressures.",
         "im": 4,
         "creationIm": 9
       }
@@ -64,40 +64,40 @@
       {
         "name": "Strength",
         "abbreviation": "STR",
-        "description": "Damage bonus for physical attacks, pushing/pulling/throwing/jumping, wrestling, breaking/bending things.",
+        "description": "Capacity to exert physical force. Physical Damage, lifting, pushing, pulling, throwing, jumping, wrestling, breaking, and bending things.",
         "im": 5,
         "creationIm": 8
       },
       {
         "name": "Fortitude",
         "abbreviation": "FOR",
-        "description": "Resist Injury. Resist afflictions such as from poison, bleeding, illness, nausea. Resist sleep. Ability to exceed physical limits.",
+        "description": "Physiological tolerance, endurance, and recovery. Resistance to Injury, afflictions, physical exhaustion, and deprivation.",
         "im": 6,
         "creationIm": 9
       },
       {
         "name": "Move",
         "abbreviation": "MOV",
-        "description": "How fast a character may move during each Combat Turn. Agility. Mobility.",
+        "description": "Speed and mobility of the character. Movement Rate, Agility, and the ability to navigate physical obstacles.",
         "im": 8,
         "creationIm": 9
       },
       {
         "name": "Size",
         "abbreviation": "SIZ",
-        "description": "The Index of Weight of the character in pounds on the Universal table.",
+        "description": "The Index of Weight in pounds on the Universal table. For Characters, derive SIZ from Build after determining Stature. For non-Characters, use the Weight Index directly.",
         "im": 5,
         "creationIm": 9
       }
     ]
   },
   {
-    "groupName": "Magic Attributes",
+    "groupName": "Other Attributes",
     "attributes": [
       {
         "name": "Zed",
         "abbreviation": "ZED",
-        "description": "Ability to use Magic and general ability to alter probabilities. Also known as “Luck”.",
+        "description": "Individual fortune, Affinity, and Mustrum Valence. Also known as “Luck”. Governs the capacity to control and release mana.",
         "im": 5,
         "creationIm": 7
       }

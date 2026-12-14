@@ -1,0 +1,7 @@
+# Attribute terminology parity — 2026-12-14
+
+Source: merged [Core #384](https://github.com/robert-kurcina/meta-dxd/pull/384), [#385](https://github.com/robert-kurcina/meta-dxd/pull/385), [Sarna Len #402](https://github.com/robert-kurcina/vault-sarnalen/pull/402), [#403](https://github.com/robert-kurcina/vault-sarnalen/pull/403). Core Book II Attribute Definitions blob `911d38b1c58ca101c157704d95d47ef9163ebd93`. The source table is identical to Sarna Len per prior merged readback. The application catalog uses plain text; omit manuscript-local navigation link to Assign Zed. ZED now belongs to Other Attributes.
+
+Updated `src/data/attributeDefinitions.json` for all twelve Attributes; names, order and abbreviations checked against source. Ordinary and creation IM values and all non-description fields preserved. SIZ terminology includes Stature/Build for Characters, Weight Index for non-Characters. ZED includes individual fortune, Affinity, Mustrum Valence and mana, not new mechanics. Existing data loader and numerical consumers unchanged. No UI feature, schema migration, character-data change, magic procedure or version bump.
+
+Validation: parsed source HTML table and JSON, matched 12/12 descriptions and names, verified all abbreviation/IM/creationIM tuples unchanged, and verified committed content by readback. Full npm checks and UI rendering not run in connector environment; require normal repository CI/local validation. Retired guidance excluded.
