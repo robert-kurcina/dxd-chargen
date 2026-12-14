@@ -135,6 +135,38 @@ function mergeLanguages(current: LanguageSelection[], incoming: LanguageSelectio
  * The migration is intentionally one-shot: once a repaired draft is saved, later
  * player edits are authoritative and the source snapshot is not reapplied.
  */
+// Recover only explicitly recorded scopes from a unique same-name, same-level
+// historical row. Never replace existing selections, levels, or authored grants.
+// Duplicate indistinguishable rows are left for explicit review.
+export function recoverHistoricalCapabilityScopes(draft: CharacterDraft, source: LegacyCharacterSource): CharacterDraft {
+  const key = (name: string) => name.replace(/^[§$\[]/, '').replace(/\]$/, '').split(' > ')[0].replace(/\s+X$/, '').trim().toLowerCase();
+  const rows = [...(source.historyNotes?.skills ?? []), ...(source.historyNotes?.traits ?? [])];
+  const imported = draft.proficiencies.importedCapabilities ?? [];
+  const repair = (entries: SourcedSelection[], disability: boolean) => entries.map(entry => {
+    if (entry.specialization !== undefined || entry.specializationRanks !== undefined ||
+        draft.proficiencies.grantSpecializations[entry.id] !== undefined ||
+        draft.proficiencies.grantSpecializationRanks[entry.id] !== undefined) return entry;
+    const name = key(entry.name);
+    const level = entry.level ?? 1;
+    const peers = entries.filter(other => key(other.name) === name && (other.level ?? 1) === level);
+    const matches = rows.filter(row => Boolean(row.disability) === disability &&
+      key(text(row.name)) === name && Math.max(1, Math.trunc(Number(row.rank) || 1)) === level);
+    if (peers.length !== 1 || matches.length !== 1) return entry;
+    const recovered = sourceCapability(matches[0]);
+    if (!recovered?.specialization || /^(any|target|type|field|region|language|weapon|technical weapon|settlement|demographic|prejudice|domain)$/i.test(recovered.specialization)) return entry;
+    // Scope recovery is deliberately limited to families whose historical
+    // qualifier has the same meaning today. Electives and weapon categories
+    // need separate canon mapping, not a literal historical string copy.
+    if (!['lore','domus','read','pidgin','title','craft','perform','wares','trained','nightvision','poison','deity','politics'].includes(name)) return entry;
+    if (Object.keys(recovered.specializationRanks ?? {}).length !== 1 ||
+        Object.values(recovered.specializationRanks ?? {}).some(rank => rank !== 1)) return entry;
+    return { ...entry, specialization: recovered.specialization };
+  });
+  const next = repair(imported, false);
+  if (next.every((entry,i)=>entry===imported[i])) return draft;
+  return { ...draft, proficiencies: { ...draft.proficiencies, importedCapabilities: next } };
+}
+
 export function repairLegacySheetFrontConversion(
   draft: CharacterDraft,
   source: LegacyCharacterSource,

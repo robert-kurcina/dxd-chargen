@@ -155,3 +155,47 @@ test('unknown Expert, Lore and Title are not resolved by optional scope rules', 
     assert.ok(specializationIssue({id:name,name,source:'player',level:2},draft,data));
   }
 });
+
+test('historical scope recovery is unique, conservative, idempotent and reference-only', async()=>{
+  const {recoverHistoricalCapabilityScopes}=await import('../src/lib/legacy-sheet-front-repair.ts');
+  const draft=createEmptyCharacterDraft();
+  const row=(name,level,id=name)=>({id,name,level,source:'player'});
+  draft.proficiencies.importedCapabilities=[
+    row('Lore X > Field',3),row('Read X > Language',2),
+    {...row('Domus X > Domain',3),specialization:'Estate'},
+    row('Expert X > Technical Weapon',2),
+    row('Pidgin X > Type & Region',3,'p1'),row('Pidgin X > Type & Region',3,'p2'),
+    {...row('Trained > Type',1),specializationRanks:{}},
+    row('Title X > Region',1)
+  ];
+  draft.proficiencies.granted=[row('Lore X > Field',3,'grant')];
+  const historical=(name,rank,scope)=>({name,rank,specializations:[{name:scope,rank:0}]});
+  const source={historyNotes:{skills:[
+    historical('Lore',3,'Human Cultures'),historical('Read',2,'Khardik'),
+    historical('Domus',3,'Fisher'),historical('Expert',2,'Daggers'),
+    historical('Pidgin',3,'War Vasikha'),historical('Trained',1,'Mail'),
+    historical('Title',1,'Region')
+  ]}};
+  const before=structuredClone(draft);
+  const next=recoverHistoricalCapabilityScopes(draft,source);
+  assert.deepEqual(draft,before);
+  assert.deepEqual(next.proficiencies.granted,draft.proficiencies.granted);
+  assert.deepEqual(next.proficiencies.importedCapabilities.map(x=>x.specialization),['Human Cultures','Khardik','Estate',undefined,undefined,undefined,undefined,undefined]);
+  assert.deepEqual(next.proficiencies.importedCapabilities.map(x=>x.level),draft.proficiencies.importedCapabilities.map(x=>x.level));
+  assert.equal(recoverHistoricalCapabilityScopes(next,source),next);
+  assert.deepEqual(skillpointBudget(next,data),skillpointBudget(draft,data));
+});
+
+test('Iskender historical source restores recorded scopes, not ambiguous Expert rows', async()=>{
+  const {recoverHistoricalCapabilityScopes}=await import('../src/lib/legacy-sheet-front-repair.ts');
+  const load=name=>JSON.parse(readFileSync(new URL('../data/characters/4cc1b205-iskender/'+name+'.json',import.meta.url)));
+  const draft=migrateCharacterDraft(load('character'));
+  const next=recoverHistoricalCapabilityScopes(draft,load('source-character'));
+  const entries=next.proficiencies.importedCapabilities;
+  for(const [name,scope] of [['Lore','Human Cultures'],['Domus','Fisher'],['Pidgin','War Vasikha'],['Read','Khardik']]){
+    const entry=entries.find(x=>x.name.startsWith(name+' '));
+    assert.equal(entry.specialization,scope);
+    assert.equal(specializationIssue(entry,next,data),null);
+  }
+  assert.deepEqual(entries.filter(x=>x.name.startsWith('Expert ')),draft.proficiencies.importedCapabilities.filter(x=>x.name.startsWith('Expert ')));
+});
