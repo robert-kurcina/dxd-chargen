@@ -50,10 +50,10 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #080808;
+  color: #000000;
   font-family: "Comic Neue", cursive;
   font-size: inherit;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.12;
   letter-spacing: 0;
   padding: .18cqw .34cqw;
@@ -78,7 +78,7 @@
   appearance: none;
 }
 
-.field.derived { background: transparent; color: #111; }
+.field.derived { background: transparent; color: #000000; }
 .field[readonly] { pointer-events: none; }
 .editing .field:not(.derived):hover,
 .editing .field:not(.derived):focus { background: rgba(255, 255, 255, .96); }
@@ -172,7 +172,7 @@
   font-family: "Comic Neue", cursive;
   line-height: 1.18;
   font-weight: 700;
-  color: #aaa;
+  color: #333;
 }
 #front .field-group-history-notes .field {
   position: relative;
@@ -187,7 +187,7 @@
   line-height: 1.18;
 }
 #front .field-group-history-notes .history-value.rich-hidden { display: none; }
-#front .field-group-history-notes .history-rich { flex: 1 1 0; min-width: 0; padding-left: .28cqw; font-family: "Comic Neue", cursive; line-height: 1.18; color: #080808; }
+#front .field-group-history-notes .history-rich { flex: 1 1 0; min-width: 0; padding-left: .28cqw; font-family: "Comic Neue", cursive; font-weight: 700; line-height: 1.18; color: #000000; }
 #front .field-group-history-notes .history-rich .unresolved-specialization { color: #990000; }
 
 /* Performance, Concerns, Miscellaneous, and Combat use relative value rows. */
@@ -237,7 +237,7 @@
 
 /* Derived Distressing/Ameliorative counts sit inside the printed concern circles. */
 #front .field-group-disposition { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-#front .field-group-disposition .field { position: absolute; width: 5.83%; height: 4.44%; padding: 0; border: 0; background: transparent; text-align: center; text-indent: 0; font-size: 2.1cqw; font-weight: 700; line-height: 1; color: #080808; }
+#front .field-group-disposition .field { position: absolute; width: 5.83%; height: 4.44%; padding: 0; border: 0; background: transparent; text-align: center; text-indent: 0; font-size: 2.1cqw; font-weight: 700; line-height: 1; color: #000000; }
 #front .field-group-disposition [data-field="Distressing"] { left: 90.59% !important; top: 69.29% !important; }
 #front .field-group-disposition [data-field="Ameliorative"] { left: 90.59% !important; top: 74.65% !important; }
 
@@ -273,10 +273,10 @@
   padding: .15cqw .35cqw;
   overflow: hidden;
   white-space: pre-wrap;
-  color: #080808;
+  color: #000000;
   font-family: "Comic Neue", cursive;
   font-size: 1.34cqw;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.12;
 }
 
@@ -304,9 +304,9 @@
 #back [data-field="BackName"] { padding: 0; font-size: 2.1cqw; line-height: 1.08; }
 #back .back-notes-cell { position: relative; width: 100%; height: 100%; overflow: hidden; }
 #back .back-notes-editor { width: 100%; height: 100%; font-size: 1.42cqw; }
-#back .back-notes-rich { width: 100%; height: 100%; overflow: hidden; font-family: "Comic Neue", cursive; font-size: 1.42cqw; line-height: 1.16; color: #080808; white-space: pre-wrap; }
+#back .back-notes-rich { width: 100%; height: 100%; overflow: hidden; font-family: "Comic Neue", cursive; font-size: 1.42cqw; font-weight: 700; line-height: 1.16; color: #000000; white-space: pre-wrap; }
 #back .back-note-text { min-height: 1.16em; }
-#back .back-note-catalog-properties { margin: -.04em 0 .22em .4cqw; font-size: 1.02cqw; line-height: 1.08; color: #888; }
+#back .back-note-catalog-properties { margin: -.04em 0 .22em .4cqw; font-size: 1.02cqw; line-height: 1.08; color: #333; }
 #back .back-notes-editor { display: none; }
 .editing #back .back-notes-editor { display: block; }
 .editing #back .back-notes-rich { display: none; }
@@ -440,10 +440,8 @@
   padding: 0;
   font-size: 2.55cqw;
   line-height: 1;
-  color: #777;
+  color: #000000;
 }
 
 
-@media (max-width: 600px) {
-  .field { font-weight: 500; }
-}
+
