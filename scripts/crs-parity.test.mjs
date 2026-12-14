@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 const { default: data } = await import('../src/data/index.ts');
 const { migrateCharacterDraft } = await import('../src/lib/character-draft.ts');
 const { createLibraryEntry, exportCharacter, importCharacter } = await import('../src/lib/character-library.ts');
-const { projectCharacterSheet, sheetPhysicalIndexes } = await import('../src/lib/character-sheet-projection.ts');
+const { projectAdjustment, projectCharacterSheet, sheetPhysicalIndexes } = await import('../src/lib/character-sheet-projection.ts');
+const { stampLayout } = await import('../public/character-creator/adjustment-stamps.js');
 const { normalizeCharacterDraftForStorage } = await import('../src/lib/import-character-creator.ts');
 const { repairLegacySheetFrontConversion, sourceCapability } = await import('../src/lib/legacy-sheet-front-repair.ts');
 const { calculateProperties } = await import('../src/lib/rules/properties.ts');
@@ -27,6 +28,7 @@ test('a fresh Forge character uses generated values and retains the generated No
   const result = calculateProperties(draft, data);
   const sheet = projectCharacterSheet(draft, data);
   assert.ok(sheet.background.notableFeatures.includes('Beyond Zucked'));
+  assert.equal(sheet.adjustments.find(item => item.target === 'ZED').unit, 'test DM');
   assert.equal(sheet.miscellaneous.find(row => row.name === 'Manapool').value, result.manapool);
   assert.equal(browser.calculateCharacterSheet(sheetPhysicalIndexes(result)).values.IndexWalk, result.walk);
 });
@@ -48,6 +50,13 @@ test('Youth modifiers are separate from the imported final scores', () => {
   assert.equal(sheet.performance.find(row => row.name === 'Bodypoints').value, 10);
   assert.equal(sheet.performance.find(row => row.name === 'Resilience').value, 8);
   assert.equal(sheet.miscellaneous.find(row => row.name === 'Manapool').value, 6);
+  const youth = sheet.adjustments.filter(item => item.source.startsWith('Youth'));
+  assert.deepEqual(youth.map(item => [item.target, item.filename, item.inclusion]), [
+    ['Bodypoints', 'decal-minus-2.png', 'recorded'], ['Resilience', 'decal-plus-2.png', 'recorded'],
+  ]);
+  assert.equal(sheet.adjustments.find(item => item.source === 'Vanyrai lineage').amount, 1);
+  draft.background.ageGroup = 'Adult';
+  assert.ok(!projectCharacterSheet(draft, data).adjustments.some(item => item.source.startsWith('Youth')));
 });
 
 test('recorded ZED, imported Leap and recorded Manapool survive a library round trip', () => {
@@ -63,6 +72,11 @@ test('recorded ZED, imported Leap and recorded Manapool survive a library round 
   assert.match(sheet.history.traits, /Nightvision-3/);
   assert.match(sheet.history.traits, /\[Zucked\]/);
   assert.equal(calculateProperties(restored, data).geneticLeap, 0);
+  assert.equal(sheet.adjustments.find(entry => entry.target === 'ZED').inclusion, 'conditional');
+  assert.equal(sheet.adjustments.find(entry => entry.target === 'Resistance').source, 'Zucked');
+  assert.deepEqual(sheet.adjustments.filter(entry => entry.family === 'allometric').map(entry => entry.target),
+    ['Carrying', 'Jumping']);
+  assert.equal(sheet.adjustments.find(entry => entry.source === 'Genetically Female').amount, 1);
   restored.properties.calculated.manapool = 0;
   assert.equal(projectCharacterSheet(restored, data).miscellaneous.find(x => x.name === 'Manapool').value, 0);
 });
@@ -94,8 +108,44 @@ test('acquired Leap requires facilitating conditions and never replaces genetic 
   assert.equal(learned.upward, initial.upward);
   draft.proficiencies.granted.push({ name: 'Leap', id: 'genetic', source: 'species', level: 1 });
   assert.equal(calculateProperties(draft, data).upward, initial.upward + 1);
+  const entries = projectCharacterSheet(draft, data).adjustments;
+  const jumps = stampLayout(entries).filter(({ entry }) => entry.target === 'Jumping');
+  assert.deepEqual(jumps.map(({ entry, caption }) => [entry.filename, caption]), [
+    ['decal-allo-plus-2.png', ''], ['decal-plus-1.png', ''], ['decal-plus-1.png', 'Assisted'],
+  ]);
+  assert.deepEqual(stampLayout(projectCharacterSheet(draft, data).adjustments), stampLayout(entries));
+  for (const [index, stamp] of jumps.entries()) {
+    assert.equal(stamp.page, 'back');
+    if (index) assert.ok(stamp.x - jumps[index - 1].x >= stamp.size);
+  }
   draft.proficiencies.granted.pop();
   assert.equal(calculateProperties(draft, data).upward, initial.upward);
+  assert.ok(!projectCharacterSheet(draft, data).adjustments.some(entry => entry.source === 'Genetic Leap'));
+});
+
+test('signed artwork resolves exactly, with no rounding or clamping for unsupported values', () => {
+  const entry = { target: 'Jumping', family: 'allometric', source: 'Allometric Scaling' };
+  for (const family of ['allometric', 'ordinary']) {
+    for (const amount of [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) {
+      const { filename } = projectAdjustment({ ...entry, amount, family });
+      assert.ok(readFileSync(new URL('../data/decals/' + filename, import.meta.url)).length > 0);
+    }
+  }
+  for (const amount of [-8, .5, 6]) {
+    const projected = projectAdjustment({ ...entry, amount });
+    assert.equal(projected.filename, null);
+    assert.equal(Number(projected.signed), amount);
+  }
+});
+
+test('species change replaces scaling and does not mutate the draft', () => {
+  const draft = fixture('66f68ff5-giovanna-manroad');
+  const alef = fixture('720b1724-margiela');
+  assert.ok(projectCharacterSheet(draft, data).adjustments.some(item => item.family === 'allometric'));
+  for (const key of ['speciesFamilyId', 'speciesId', 'lineageId']) draft.intrinsics[key] = alef.intrinsics[key];
+  const before = JSON.stringify(draft);
+  assert.ok(!projectCharacterSheet(draft, data).adjustments.some(item => item.family === 'allometric'));
+  assert.equal(JSON.stringify(draft), before);
 });
 
 test('unnumbered source entries preserve unambiguous saved ranks and specialization formats', () => {

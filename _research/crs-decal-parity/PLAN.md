@@ -19,10 +19,14 @@ This is the task checklist for [the application plan](../../META/guidance/CRS_DE
 - [ ] P2 exceptions. Obtain the exact historical RPG v0.6 copy. Resolve Body adjustment eligibility, age-grant provenance, temporary effects and grouping before enabling uncertain stamps.
 - [ ] P3 exceptions. Review 115 flagged terms and conflicting source/recorded entries, particularly Khao, Twinkles and Camilla. No automatic identity corrections.
 
+## Adjustment provenance and stamping
+
+- [x] P4. Project verified contributions from the existing property calculations. Keep source, unit, sign, family, condition, duration and score provenance. Preserve original numbers and independent sources.
+- [x] P5. Place existing PNGs on both faces and in both PDF paths. Keep exact text when artwork is missing or cannot represent a contribution. Verified refresh, removal, stacked sources, viewport and zoom changes. See [implementation](DECAL-INVENTORY.md) and [results](QUALIFICATION.md).
+- [ ] P4–P5 follow-up. Only enable ambiguous historical effects when supported by evidence. Giovanna’s historical Leap +1 is still unverified. Do not convert an imported reference to a grant for presentation.
+
 ## Remaining reviews
 
-- [ ] P4. Expose missing provenance from existing calculations. Include target, unit, sign, source, family, eligibility, duration and inclusion in the printed value. Separate overrides and annotations. Preserve recorded Attributes.
-- [ ] P5. Use existing PNGs on both faces. Test separate sources, deterministic placement, removal, zoom and PDF parity. Resolve missing art and large magnitudes without rounding or clamping. Preserve existing stamps and manual data.
 - [ ] P6. Lock Margiela and Giovanna as regression fixtures plus a newly created character. Test changed demographics, genetic and acquired effects, conditional benefits, removal and repeated projection.
 - [ ] P7. Extend every audit row with historical, stored, generated and expected values, capability differences, source citations, classification and disposition. Review identity changes before versioned corrections. Preserve history and administrator editing.
 - [ ] P8. Run the [qualification gates](QUALIFICATION.md), regenerate the full library, inspect every page and record actual outcomes.

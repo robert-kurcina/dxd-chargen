@@ -1,3 +1,4 @@
+import { drawAdjustmentStamps, syncAdjustmentStamps } from "./adjustment-stamps.js";
 import {
   calculateCharacterSheet,
   getIndex,
@@ -178,8 +179,11 @@ import {
 
   function createSession(entry, sourceData) {
     const historySections = parseHistoryNotes(sourceData.HistoryNotes);
+    // The parent projects stamps afresh. Keep them out of the editable
+    // calculator values, undo history and legacy JSON downloads.
+    const { Adjustments, ...sheetValues } = sourceData;
     const defaults = {
-      ...sourceData,
+      ...sheetValues,
       ...historyValues(historySections),
       HistoryNotes: serializeHistoryNotes(historySections),
       EquipmentRows: equipmentRowsFromSource(sourceData),
@@ -191,7 +195,7 @@ import {
       name: entry.name,
       characterData: sourceData,
       sourceFieldNames: [...new Set([
-        ...Object.keys(sourceData).filter((name) => name !== "CharacterLevel"),
+        ...Object.keys(sheetValues).filter((name) => name !== "CharacterLevel"),
         "PML",
       ])],
       state: initialState,
@@ -473,6 +477,7 @@ import {
   }
 
   function syncDerived() {
+    syncAdjustmentStamps(characterData.Adjustments ?? []);
     document.querySelectorAll("[data-field]").forEach((input) => {
       if (input.readOnly || input.dataset.field === "BackName") input.value = state[input.dataset.field] ?? "";
     });
@@ -611,6 +616,9 @@ import {
     const scaleX = width / pageRect.width;
     const scaleY = height / pageRect.height;
     const sheetArt = page.querySelector(".sheet-art");
+    // JPEG has no alpha channel. Match the browser's paper behind any SVG.
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
     context.drawImage(await loadImage(sheetArt.src), 0, 0, width, height);
 
     const portrait = page.querySelector(".portrait:not([hidden])");
@@ -642,6 +650,7 @@ import {
     }
 
     await drawSheetFields(context, page, width, height);
+    await drawAdjustmentStamps(context, page, pageRect, scaleX, scaleY);
     return canvas;
   }
 

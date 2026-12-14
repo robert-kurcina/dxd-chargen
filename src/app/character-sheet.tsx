@@ -248,6 +248,17 @@ export default function CharacterSheet({ characterData }: { characterData: Chara
             </div>
           </div>
         </section>
+        {characterData.adjustments.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-3 text-sm" aria-label="Sheet adjustments">
+            {characterData.adjustments.map(({ filename, label, source, signed, target, condition }, index) => (
+              <li className="flex items-center gap-1" key={index} title={label}>
+                {filename && <Image unoptimized src={`/api/data-assets/decals/${filename}`} alt="" width={20} height={20}
+                  onError={event => { event.currentTarget.hidden = true; }} />}
+                {target} {signed} ({source}{condition && `, ${condition}`})
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
