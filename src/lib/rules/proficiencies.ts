@@ -320,6 +320,9 @@ const LOCAL_SPECIALIZATION_RULES: Record<string, {
   craft: { cadence: 3, required: false, qualifierRequired: true, qualifierLabel: 'Tradecraft', specializationLabel: 'Goods' },
   // These entries grant a broad DM and an optional additional DM for the
   // named field. A chevron alone does not make the field a required qualifier.
+  // Sarna Len Book IV: Trained armor types and Nightvision spectra are optional.
+  trained: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Armor Type', options: ['Mail', 'Plate', 'Hide', 'Cloth'] },
+  nightvision: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Spectrum', options: ['Psionic', 'Elemag', 'Infravision', 'Darkvision', 'Visible', 'Ultravision', 'Comms', 'Rads', 'Manavision'] },
   science: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Field', options: BROAD_SPECIALIZATIONS.science },
   gambling: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Game', options: BROAD_SPECIALIZATIONS.gambling },
   warfare: { cadence: 1, required: false, qualifierRequired: false, specializationLabel: 'Category', options: BROAD_SPECIALIZATIONS.warfare },
@@ -362,7 +365,7 @@ function dynamicOptionsForLabel(label: string, selection: SourcedSelection, draf
   if (key === 'form') return BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)] ?? BROAD_SPECIALIZATIONS.perform;
   if (key === 'office') return BROAD_SPECIALIZATIONS.office;
   if (key === 'tradecraft') return BROAD_SPECIALIZATIONS.craft;
-  if (key === 'type' && canonicalTraitBase(selection.name) === 'medic') return BROAD_SPECIALIZATIONS.medic;
+  if (key === 'type' && canonicalTraitBase(selection.name) === 'medic') return [...BROAD_SPECIALIZATIONS.medic, 'Caretaker'];
   return [];
 }
 
@@ -390,7 +393,7 @@ export function specializationRequirement(selection: SourcedSelection, draft: Ch
   const definition = traitDefinitionForSelection(selection, data);
   const ordinaryDistinct = Boolean(definition?.isSkill && !definition.isVirtuosity && !definition.isGenetic && !definition.isDisability);
   const placeholder = placeholderForSelection(selection);
-  const qualifierRequired = local?.qualifierRequired ?? Boolean(placeholder);
+  const qualifierRequired = base === 'trained' && selection.level === 0 ? true : local?.qualifierRequired ?? Boolean(placeholder);
   const qualifierLabel = qualifierRequired ? (local?.qualifierLabel ?? (placeholder || 'Specialization')) : null;
   const qualifierOptions = qualifierLabel ? (dynamicOptionsForLabel(qualifierLabel, selection, draft, data).length ? dynamicOptionsForLabel(qualifierLabel, selection, draft, data) : (BROAD_SPECIALIZATIONS[base] ?? [])) : [];
   if (local?.cadence || local?.maximum != null) {
@@ -415,6 +418,9 @@ export function resolvedQualifier(selection: SourcedSelection, draft: CharacterD
   if (interdisciplinaryGroupForName(selection.name, data)) return explicit;
   if (selection.level === 0) return null;
   const base = canonicalTraitBase(selection.name);
+  // Canonical defaults, not inferred historical choices.
+  if (base === 'riding') return 'Horse';
+  if (base === 'medic') return 'Generalist';
   const label = requirement.qualifierLabel?.toLowerCase();
   if (['read','deity','politics'].includes(base) && ['language','deity','region'].includes(label ?? '')) {
     const value = contextualGrantSpecialization(selection, draft, data);
@@ -603,6 +609,12 @@ function duplicateGrantKey(selection: SourcedSelection, draft: CharacterDraft, d
   const requirement = specializationRequirement(selection, draft, data);
   // Assigning or changing an optional specialization does not change
   // the underlying Skill level or the identity of a required qualifier.
+  // Preserve separately scoped legacy armor grants and their existing
+  // level/accounting semantics while making the armor choice optional.
+  if (base === 'trained') {
+    const names = Object.keys(specializationRanksForSelection(selection, draft, data)).map(name => name.trim().toLowerCase()).sort();
+    return names.length ? base + '::' + JSON.stringify(names) : base + '::unresolved::' + selection.id;
+  }
   if (requirement.ordinaryDistinct && !requirement.qualifierRequired) return base;
   if (!requirement.qualifierRequired && !(BROAD_SPECIALIZATIONS[canonicalTraitBase(selection.name)]?.length)) return base;
   const ranks = specializationRanksForSelection(selection, draft, data);
