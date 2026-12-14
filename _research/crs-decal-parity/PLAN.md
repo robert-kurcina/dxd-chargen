@@ -25,6 +25,16 @@ This is the task checklist for [the application plan](../../META/guidance/CRS_DE
 - [x] P5. Place existing PNGs on both faces and in both PDF paths. Keep exact text when artwork is missing or cannot represent a contribution. Verified refresh, removal, stacked sources, viewport and zoom changes. See [implementation](DECAL-INVENTORY.md) and [results](QUALIFICATION.md).
 - [ ] P4–P5 follow-up. Only enable ambiguous historical effects when supported by evidence. Giovanna’s historical Leap +1 is still unverified. Do not convert an imported reference to a grant for presentation.
 
+## Priority export regression (P9)
+
+- [ ] Reproduce Forge PDF typography/spacing mismatch and identify last acceptable revision via history. Full-page rasterization verified in current source; exact font cause remains open.
+- [ ] Evaluate shared Web Sheet vector export, preserving direct individual and batch downloads; record architecture and deployment trade-offs before implementation.
+- [ ] Restore SVG vector backdrops, shared typography/geometry, and existing decal/portrait fidelity without duplicate renderer rules.
+- [ ] Verify PDF object structure, page geometry, selectable text where feasible, visual match, font readiness/fallback and individual/batch export; record evidence and platform gaps.
+- [ ] Regenerate and visually inspect the full library after correction.
+
+P9 gates final P6/P8 visual qualification and further PDF-specific stamp work. See the application plan for full acceptance criteria. Existing P4/P5 work is not reverted.
+
 ## Remaining reviews
 
 - [ ] P6. Lock Margiela and Giovanna as regression fixtures plus a newly created character. Test changed demographics, genetic and acquired effects, conditional benefits, removal and repeated projection.
