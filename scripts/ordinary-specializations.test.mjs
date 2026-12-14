@@ -111,3 +111,47 @@ test('unproven qualifiers remain unresolved, and disability labels omit bracket 
   const enemy={id:'enemy',name:'[Enemies X > Settlement]',source:'player',level:2};
   assert.equal(specializationIssue(enemy,draft,data),'Choose Settlement.');
 });
+
+test('canonical defaults resolve Riding and Medic without inventing specialist training', async () => {
+  const { resolvedQualifier } = await import('../src/lib/rules/proficiencies.ts');
+  let draft=createEmptyCharacterDraft();
+  const riding={id:'ride',name:'Riding X > Type',source:'player',level:2};
+  const medic={id:'medic',name:'Medic X > Type',source:'player',level:3};
+  draft.proficiencies.importedCapabilities=[riding,medic];
+  assert.equal(resolvedQualifier(riding,draft,data),'Horse');
+  assert.equal(resolvedQualifier(medic,draft,data),'Generalist');
+  assert.equal(specializationIssue(riding,draft,data),null);
+  assert.equal(specializationIssue(medic,draft,data),null);
+  draft=syncOrdinarySpecializationDefaults(draft,data);
+  assert.deepEqual(draft.proficiencies.importedCapabilities.map(entry=>entry.specialization),['Horse','Generalist']);
+  assert.equal(resolvedQualifier({...riding,specialization:'Tarn'},draft,data),'Tarn');
+  assert.equal(resolvedQualifier({...medic,specialization:'Battlefield'},draft,data),'Battlefield');
+});
+
+test('Trained armor and Nightvision spectrum choices are optional at positive level', () => {
+  const draft=createEmptyCharacterDraft();
+  const trained={id:'armor',name:'Trained > Type',source:'player',level:3};
+  const night={id:'night',name:'Nightvision X > Type',source:'species',level:2};
+  for(const entry of [trained,night]) {
+    const req=specializationRequirement(entry,draft,data);
+    assert.equal(req.qualifierRequired,false);
+    assert.equal(req.specializationMinimum,0);
+    assert.equal(req.specializationMaximum,entry.level);
+    assert.equal(specializationIssue(entry,draft,data),null);
+    assert.deepEqual(specializationRanksForSelection(entry,draft,data),{});
+  }
+  assert.deepEqual(specializationRanksForSelection({...trained,specialization:'Mail'},draft,data),{Mail:1});
+  assert.deepEqual(specializationRanksForSelection({...night,specialization:'Darkvision'},draft,data),{Darkvision:1});
+  assert.equal(specializationIssue({...trained,specializationRanks:{Mail:2}},draft,data).includes('distinct'),true);
+  // Preserve the already qualified scope convention of Familiar armor records.
+  assert.equal(specializationRequirement({...trained,level:0},draft,data).qualifierRequired,true);
+  assert.ok(specializationIssue({...trained,level:0},draft,data));
+  assert.equal(specializationIssue({...trained,level:0,specialization:'Mail'},draft,data),null);
+});
+
+test('unknown Expert, Lore and Title are not resolved by optional scope rules', () => {
+  const draft=createEmptyCharacterDraft();
+  for(const name of ['Expert X > Weapon','Lore X > Field','Title X > Region','Pidgin X > Type & Region']) {
+    assert.ok(specializationIssue({id:name,name,source:'player',level:2},draft,data));
+  }
+});
