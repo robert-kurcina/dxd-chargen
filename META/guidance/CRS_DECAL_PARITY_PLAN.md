@@ -1,6 +1,6 @@
 # CRS Decal and Character Library Parity Plan
 
-Status: proposed; implementation not started. Owner: dxd-chargen.
+This document defines application scope and acceptance gates. [PLAN.md](../../_research/crs-decal-parity/PLAN.md) is the authoritative execution checklist for this investigation. Implementation remains with dxd-chargen.
 
 ## Objective and authority
 
@@ -15,13 +15,13 @@ Author-supplied references (make available locally before visual reconciliation)
 
 PDFs are not included in this PR. If unavailable, record blocker and continue code audit; do not claim historical or visual qualification.
 
-Supporting investigation: [_research/crs-decal-parity/README.md](../../_research/crs-decal-parity/README.md). Maintain phase status and evidence here; research does not independently establish canon.
+See the [evidence index](../../_research/crs-decal-parity/README.md). Research does not independently establish canon.
 
-## P0 — Baseline and inventory [pending]
+## P0 — Baseline and inventory
 
 Record exact source revisions, library inventory, current exports and character identifiers. Compare matching records, distinguishing missing stamps, arithmetic defects, missing capabilities and intentional canon changes. Verify counts rather than assuming them. Create research evidence files only as needed.
 
-## P1 — Trace existing decal implementation [pending]
+## P1 — Trace existing decal implementation
 
 Inspect active paths, including:
 - src/lib/rules/{properties,intrinsics,movement}.ts
@@ -32,23 +32,23 @@ Inspect active paths, including:
 
 Trace generation/import → storage → calculations → projection → placement → browser/PDF. Inventory existing automatic/manual placement, serialization, coordinates, stacking, removal and persistence. Reuse functioning machinery. Check all references to decal-allo-minu-5.png before correcting filename; preserve compatibility. Define explicit handling for magnitudes beyond available art; never silently clamp.
 
-## P2 — Mechanical audit [pending]
+## P2 — Mechanical audit
 
 Build evidence matrix: canonical source/revision, target, amount, unit (Index/property/DM/Test), applicability, decal family, current implementation and discrepancy. Examine Species, Lineage, Sex, Age Group, Allometric Scaling, intrinsic/acquired Traits, Disabilities, Notable Features, progression and supported magical effects. Cover Attributes including ZED, Performance, Miscellaneous, Combat and Movement/Carrying/Throwing/Jumping where applicable. Verify rounding, minima, conditional effects and imported adjusted values. Compare legacy JS and TypeScript paths; do not infer decal semantics solely from arithmetic differences.
 
-## P3 — Capability import audit [pending]
+## P3 — Capability import audit
 
 Trace missing Skills, Traits, Talents, Virtuosities, Disabilities, ratings, specializations and intrinsic grants through import, normalization, persistence, projection and rendering. Determine whether never imported, discarded, miscategorized, unresolved or merely hidden. Preserve original text and unresolved mappings; do not invent ratings or mappings. Prioritize Giovanna, then audit all library records.
 
-## P4 — Adjustment provenance [pending]
+## P4 — Adjustment provenance
 
 Extend existing calculations only as necessary to expose signed adjustment contributions, target and units, source, decal family, conditions, permanence, and whether included in displayed value. Prefer derived data over redundant persistence. Distinguish intrinsic/acquired, conditional, temporary, override and annotation. A decal is not a second application of an adjustment. Historical stamps may describe potential rather than already-applied effects; establish semantics per rule. Keep renderer free of independent rules arithmetic. Exact schema awaits P1–P3 findings.
 
-## P5 — Automatic stamping [pending]
+## P5 — Automatic stamping
 
 Use existing PNGs and placement machinery. Preserve ordinary versus Allometric families and distinct sources (e.g. Jumping Allometric +2 and Leap +1, not ordinary +3). Determine aggregation policy from historical syntax and canon. Render applicable front/reverse fields deterministically, without clipping/overlap or duplicated Affinity/Level stamps. Remove stale generated decals after changes. Preserve existing manual annotations and exceptions; do not add a new editor unless required and approved. Keep annotation changes separate from mechanical edits.
 
-## P6 — Initial regression fixtures [pending]
+## P6 — Initial regression fixtures
 
 Margiela: Alef/Vanyrai, Male, Youth. Author expects ordinary Bodypoints -2 and Resilience +2. Both generated and historical sheets show Bodypoints 10 and Resilience 8: do not apply the modifiers again to those recorded values. Verify sources and rendering.
 
@@ -59,17 +59,17 @@ Giovanna Manroad: Klenari/Farleen, Female, Early Teen. Recover missing Traits. A
 - Carrying Allometric +2; Jumping Allometric +2 and ordinary Leap +1.
 Check whether effects are already in saved/displayed values and whether Leap is permanent or conditional.
 
-## P7 — Reconcile complete library [pending]
+## P7 — Reconcile complete library
 
 Record each character's identifier, affected field, historical/stored/generated/expected value, source, expected stamps, missing capabilities, proposed correction and resolution. Classify RENDERING, PROJECTION, CALCULATION, IMPORT, STORAGE, CANON-CHANGE, LEGACY-OVERRIDE, UNRESOLVED. Use existing migration/versioning mechanisms. Ambiguous mappings or substantial identity changes require author review. Independently qualify characters without historical sheets (e.g. Camilla). Do not hardcode fixes by name.
 
-## P8 — Qualification [pending]
+## P8 — Qualification
 
 Test Forge, library, standard/expanded CRS, individual PDF, administrator library PDF, import/export, save/reload. Automated coverage: Youth, Species/Lineage/Sex, Allometric Scaling, negative and stacked adjustments, genetic/acquired Leap, conditional effects, removal and demographic changes, opposing adjustments, imported adjusted values, repeated regeneration, round trips, missing assets, out-of-range magnitudes, existing Affinity/Level stamps. Test fresh and imported characters. Inspect rendered front/reverse of both initial fixtures and all pages of regenerated administrator library PDF. Unit tests alone are not visual qualification.
 
 ## Acceptance gates
 
-- [ ] Existing code and artwork inventory complete; reuse decision documented.
+- [x] Existing code and artwork inventory complete. See the [reuse decision](../../_research/crs-decal-parity/DECAL-INVENTORY.md).
 - [ ] Mechanical rules matrix verified against current canon.
 - [ ] Missing capabilities recovered or explicitly unresolved.
 - [ ] Provenance and stamping correct, including distinct sources.

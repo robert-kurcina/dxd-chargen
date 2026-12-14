@@ -1,16 +1,17 @@
 # CRS decal parity research
 
-Supplemental evidence only. Execution status and accepted task scope belong in [CRS_DECAL_PARITY_PLAN.md](../../META/guidance/CRS_DECAL_PARITY_PLAN.md), in accordance with AGENTS.md. Do not treat this investigation as canon.
+Start with [PLAN.md](PLAN.md) for execution status and the [application plan](../../META/guidance/CRS_DECAL_PARITY_PLAN.md) for scope. These findings are supplementary. They do not establish game canon.
 
-## Preliminary source observations
+## Findings and evidence
 
-The prior inspection of main found data/decals with ordinary plus/minus and Allometric plus/minus PNGs for magnitudes 1–5 (negative Allometric 5 has filename decal-allo-minu-5.png), key stamps, zed-affinity, star and NPC stamps. Verify references before renaming.
-
-src/lib/rules/properties.ts contains Bodypoints demographic contributions, Age Group Resilience, species Allometric adjustments (Klenari +2), Carrying and Jumping adjustments, genetic versus learned Leap, Brawn, Thrower, Regeneration and Zucked effects. Allometric effects on Resilience/Resistance/Manapool are not explicit in the inspected formulas; this is an audit question, not a confirmed rule defect. character-sheet-projection.ts primarily projects final values and capability descriptions. expanded-character-sheet.tsx passes BrawnLevel and AllometricCarryAdjustment. public/character-creator/character-sheet.js accepts decals and counts Level stars; full placement/serialization machinery is not yet audited. Compare JS/TS physical formulas.
+- [Decal inventory](DECAL-INVENTORY.md) traces both sheet faces, storage and PDF output. Existing stamps cover stars and Affinity only.
+- [Rules matrix](RULES-MATRIX.md) distinguishes observed calculations from open canon questions.
+- [Character audit](CHARACTER-AUDIT.md) maps 21 historical pairs to 22 current records and identifies projection differences.
+- [Qualification](QUALIFICATION.md) records the source versions, checks, results and limits.
 
 ## Historical evidence inventory
 
-Author-supplied sarnalen.characters.pdf pp. 8–11 explains CRS and shows distinct Allometric +2 and Leap +1 for Giovanna's Jumping. Margiela pp. 18–19 and Giovanna pp. 22–23 are initial fixtures; generated PDF pp. 25–26 and 9–10 respectively. Reference PDFs were supplied in chat, not committed here.
+The historical sarnalen.characters.pdf explains CRS notation on pp. 8–11. Page 11 distinguishes Allometric +2 from Leap +1. Compare Margiela on pp. 18–19 and Giovanna on pp. 22–23 with administrator PDF pp. 25–26 and 9–10 respectively. The local reference files remain outside the repository.
 
 Preliminary historical inventory (verify against current rules; not all decals are necessarily still valid):
 
@@ -38,4 +39,4 @@ Preliminary historical inventory (verify against current rules; not all decals a
 | Twinkles | Bodypoints, Resilience | — |
 | Zoey | Bodypoints, Resilience | Carrying, Jumping |
 
-Record detailed asset inventory, rules matrix, character audit and qualification evidence here as investigation proceeds. Do not create empty placeholder files. No source implementation changes or runtime tests have been performed by this plan PR.
+The rows above are investigation leads. Confirm the signs, amounts, sources and applicability individually before changing any sheet.
