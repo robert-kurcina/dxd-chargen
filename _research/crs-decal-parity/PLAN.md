@@ -27,8 +27,9 @@ This is the task checklist for [the application plan](../../META/guidance/CRS_DE
 
 ## Priority export regression (P9)
 
-- [ ] Reproduce Forge PDF typography/spacing mismatch and identify last acceptable revision via history. Full-page rasterization verified in current source; exact font cause remains open.
-- [ ] Evaluate shared Web Sheet vector export, preserving direct individual and batch downloads; record architecture and deployment trade-offs before implementation.
+- [x] Trace export history and verify current rasterization. See [PDF regression diagnosis](PDF-REGRESSION.md): commit 13c6306 introduced isolated foreignObject field rendering and SVG Web backdrop; full-page rasterization predates it.
+- [ ] Reproduce typography/spacing mismatch against candidate parent b9ab7128; last acceptable visual revision remains unverified.
+- [ ] Execute bounded Playwright vector PDF proof of concept and evaluate production delivery, preserving direct individual and batch downloads. See [diagnosis and decision gate](PDF-REGRESSION.md).
 - [ ] Restore SVG vector backdrops, shared typography/geometry, and existing decal/portrait fidelity without duplicate renderer rules.
 - [ ] Verify PDF object structure, page geometry, selectable text where feasible, visual match, font readiness/fallback and individual/batch export; record evidence and platform gaps.
 - [ ] Regenerate and visually inspect the full library after correction.
