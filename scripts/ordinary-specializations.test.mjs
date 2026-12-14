@@ -81,3 +81,33 @@ test('required qualifiers, special acquisition cadences and repeated Power/elect
   assert.equal(specializationRequirement(selection,draft,data).specializationRankMaximum,2);
   assert.equal(specializationIssue(selection,draft,data),null);
 });
+
+test('Read context default is consistent with validation, persists, and can be overridden', async () => {
+  const { resolvedQualifier, setGrantSpecialization } = await import('../src/lib/rules/proficiencies.ts');
+  let draft=createEmptyCharacterDraft();
+  draft.proficiencies.languages=[{id:'default-coro',name:'Coro',kind:'default',level:3,source:'rule'}];
+  const entry={id:'read',name:'Read X > Language',source:'heritage',level:2,specialization:'Any'};
+  draft.proficiencies.granted=[entry];
+  assert.equal(resolvedQualifier(entry,draft,data),'Coro');
+  assert.equal(specializationIssue(entry,draft,data),null);
+  assert.deepEqual(specializationRanksForSelection(entry,draft,data),{Coro:1});
+  draft=syncOrdinarySpecializationDefaults(draft,data);
+  assert.equal(draft.proficiencies.grantSpecializations.read,'Coro');
+  draft.proficiencies.languages[0].name='Kahadi';
+  assert.equal(resolvedQualifier(entry,draft,data),'Coro');
+  draft=setGrantSpecialization(draft,'read','Kahadi');
+  assert.equal(resolvedQualifier(entry,draft,data),'Kahadi');
+  assert.equal(specializationIssue(entry,draft,data),null);
+});
+
+test('unproven qualifiers remain unresolved, and disability labels omit bracket punctuation', async () => {
+  const { resolvedQualifier } = await import('../src/lib/rules/proficiencies.ts');
+  const draft=createEmptyCharacterDraft();
+  for(const name of ['Title X > Region','Expert X > Weapon','Trained > Type','Poison X > Type','[Enemies X > Settlement]']) {
+    const entry={id:name,name,source:'player',level:2};
+    assert.equal(resolvedQualifier(entry,draft,data),null);
+    assert.ok(specializationIssue(entry,draft,data));
+  }
+  const enemy={id:'enemy',name:'[Enemies X > Settlement]',source:'player',level:2};
+  assert.equal(specializationIssue(enemy,draft,data),'Choose Settlement.');
+});
