@@ -1,4 +1,4 @@
-export function createImagePdf(pageImages: string[], imageWidth = 1200, imageHeight = 1575): Blob {
+export function createImagePdf(pageImages: string[], imageWidth = 4800, imageHeight = 6300): Blob {
   if (!pageImages.length) throw new Error('No PDF pages were rendered.');
   const encoder = new TextEncoder();
   const objects = new Map<number, Uint8Array<ArrayBuffer> | { header: Uint8Array<ArrayBuffer>; body: Uint8Array<ArrayBuffer> }>();

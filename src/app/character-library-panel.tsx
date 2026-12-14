@@ -364,7 +364,7 @@ export default function CharacterLibraryPanel({
       frameWindow.postMessage({ type: 'dxd-character-sheet', requestId, payload }, window.location.origin);
     });
     return new Promise<string[]>((resolve, reject) => {
-      const timeout = window.setTimeout(() => { cleanup(); reject(new Error('Character sheet PDF render timed out.')); }, 45000);
+      const timeout = window.setTimeout(() => { cleanup(); reject(new Error('Character sheet PDF render timed out.')); }, 120000);
       const onMessage = (event: MessageEvent) => {
         if (event.source !== frameWindow || event.data?.requestId !== requestId) return;
         if (event.data?.type === 'dxd-character-sheet-export-result') { cleanup(); resolve(Array.isArray(event.data.pages) ? event.data.pages : []); }
