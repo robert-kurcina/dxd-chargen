@@ -408,7 +408,7 @@ export function specializationIssue(selection: SourcedSelection, draft: Characte
     return specializationRequirement(selection, draft, data).qualifierRequired && !selection.specialization?.trim()
       ? 'Record the applicable Type or qualifier (no specialization rank).' : null;
   }
-  const requirement = specializationRequirement(selection, draft, data);
+  const requirement = specializationEditingRequirement(selection, draft, data);
   const qualifier = explicitSpecialization(selection, draft);
   const ranks = levelSpecializationRanksForSelection(selection, draft, data);
   const used = Object.values(ranks).reduce((sum, rank) => sum + Math.max(0, rank), 0);
@@ -426,8 +426,34 @@ export function specializationIssue(selection: SourcedSelection, draft: Characte
     if (over) return `${over[0]} may be selected at most twice; the second selection is Talented (+).`;
   }
   if (used < requirement.specializationMinimum) return `Choose ${requirement.specializationMinimum - used} more ${requirement.specializationLabel} specialization${requirement.specializationMinimum - used === 1 ? '' : 's'}.`;
+  const combined = ordinarySpecializationAllocation(selection, draft, data);
+  if (combined && combined.used > combined.maximum) return `Recorded specializations exceed the combined Skill entitlement (${combined.used}/${combined.maximum}). Review in Forge.`;
   if (used > requirement.specializationMaximum) return `Remove ${used - requirement.specializationMaximum} excess specialization${used - requirement.specializationMaximum === 1 ? '' : 's'} for the current level.`;
   return null;
+}
+
+// Ordinary optional specializations belong to the effective Skill, not a
+// purchased increment or an individual source grant. Imported references
+// remain independent until explicitly reconciled with authored capabilities.
+function ordinarySpecializationAllocation(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
+  const req = specializationRequirement(selection, draft, data);
+  if (!req.ordinaryDistinct || req.qualifierRequired || selection.level === 0) return null;
+  const authored = [...draft.proficiencies.granted, ...draft.proficiencies.additionalSkills];
+  if (!authored.some(entry => entry.id === selection.id)) return null;
+  const peers = authored.filter(entry => canonicalTraitKey(entry.name) === canonicalTraitKey(selection.name)
+    && entry.level !== 0);
+  const effective = { ...selection, level: capabilitySourceLevel(peers, draft, data) };
+  const maximum = specializationRequirement(effective, draft, data).specializationMaximum;
+  const own = new Set(Object.keys(levelSpecializationRanksForSelection(selection, draft, data)).map(name => name.trim().toLowerCase()));
+  const others = new Set(peers.filter(entry => entry.id !== selection.id).flatMap(entry => Object.keys(levelSpecializationRanksForSelection(entry, draft, data))).map(name => name.trim().toLowerCase()));
+  const used = new Set([...own, ...others]).size;
+  return { maximum, used, availableOnRow: Math.max(0, maximum - [...others].filter(name => !own.has(name)).length) };
+}
+
+export function specializationEditingRequirement(selection: SourcedSelection, draft: CharacterDraft, data: StaticData): SpecializationRequirement {
+  const requirement = specializationRequirement(selection, draft, data);
+  const combined = ordinarySpecializationAllocation(selection, draft, data);
+  return combined ? { ...requirement, specializationMaximum: combined.availableOnRow } : requirement;
 }
 
 export function specializationOptionsForTrait(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
@@ -484,18 +510,20 @@ export function syncOrdinarySpecializationDefaults(draft: CharacterDraft, data: 
     const ranks = levelSpecializationRanksForSelection(selection, draft, data);
     return Object.keys(ranks).length ? { ...selection, specializationRanks: ranks } : selection;
   };
-  const granted = draft.proficiencies.granted.map(assign);
   const additionalSkills = draft.proficiencies.additionalSkills.map(assign);
   const importedCapabilities = (draft.proficiencies.importedCapabilities ?? []).map(assign);
-  if (granted.every((entry,i)=>entry===draft.proficiencies.granted[i]) &&
-      additionalSkills.every((entry,i)=>entry===draft.proficiencies.additionalSkills[i]) &&
-      importedCapabilities.every((entry,i)=>entry===draft.proficiencies.importedCapabilities?.[i])) return draft;
   // Generated grants may be rebuilt; keep their choices in the stable grant map.
   const grantSpecializationRanks = { ...draft.proficiencies.grantSpecializationRanks };
-  for (const entry of granted) {
-    if (entry.specializationRanks !== undefined && grantSpecializationRanks[entry.id] === undefined)
-      grantSpecializationRanks[entry.id] = entry.specializationRanks;
+  let changed = false;
+  for (const entry of draft.proficiencies.granted) {
+    const assigned = assign(entry);
+    if (assigned !== entry && assigned.specializationRanks !== undefined) {
+      grantSpecializationRanks[entry.id] = assigned.specializationRanks;
+      changed = true;
+    }
   }
+  if (!changed && additionalSkills.every((entry,i)=>entry===draft.proficiencies.additionalSkills[i]) &&
+      importedCapabilities.every((entry,i)=>entry===draft.proficiencies.importedCapabilities?.[i])) return draft;
   return { ...draft, proficiencies: { ...draft.proficiencies, granted: draft.proficiencies.granted, grantSpecializationRanks, additionalSkills, importedCapabilities } };
 }
 
@@ -702,7 +730,12 @@ export type ImportedCapabilityStatus = 'match' | 'new' | 'exceeds' | 'below' | '
 export type ImportedCapabilityComparison = { imported: SourcedSelection; status: ImportedCapabilityStatus; authored: CompressedCapability | null; message: string };
 
 function normalizedImportedSpecializationEntries(selection: SourcedSelection, draft: CharacterDraft, data: StaticData) {
-  const ranks = specializationRanksForSelection(selection, draft, data);
+  const requirement = specializationRequirement(selection, draft, data);
+  const ranks: Record<string, number> = requirement.ordinaryDistinct
+    ? specializationRanksForSelection(selection, draft, data)
+    : { ...(selection.specializationRanks ?? {}) };
+  const explicit = selection.specialization?.trim();
+  if (!requirement.ordinaryDistinct && explicit && !genericSpecialization(explicit)) ranks[explicit] = Math.max(1, ranks[explicit] ?? 0);
   return Object.entries(ranks).map(([name, rank]) => `${name.toLowerCase()}::${rank}`).sort();
 }
 
