@@ -34,6 +34,8 @@ This is the task checklist for [the application plan](../../META/guidance/CRS_DE
 - [ ] Verify PDF object structure, page geometry, selectable text where feasible, visual match, font readiness/fallback and individual/batch export; record evidence and platform gaps.
 - [ ] Regenerate and visually inspect the full library after correction.
 
+Prototype harness added: `scripts/crs-vector-pdf.browser.mjs`. Run against a trusted local development server with `CRS_BASE_URL=http://localhost:3000 node scripts/crs-vector-pdf.browser.mjs` (Node 24, installed Playwright Chromium, Poppler tools). Artifacts default to `.cache/crs-vector-pdf`. This is test-only; execution, manual visual inspection and explicit PDF vector-path inspection remain pending. The two-character concatenation is not production batch integration.
+
 P9 gates final P6/P8 visual qualification and further PDF-specific stamp work. See the application plan for full acceptance criteria. Existing P4/P5 work is not reverted.
 
 ## Remaining reviews
