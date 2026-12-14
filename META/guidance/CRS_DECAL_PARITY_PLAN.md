@@ -82,6 +82,30 @@ Treat P9 as a prerequisite for final P6/P8 visual qualification and further PDF-
 
 Do not claim completion from an SVG filename, a successful download, or unit tests alone. Report the regression commit if established, chosen implementation and trade-offs, actual visual and structural evidence, and remaining blockers.
 
+## P9.1 — CI-first qualification and local setup recovery (priority)
+
+Author direction: stop requiring the author to assemble a local PDF qualification toolchain. Normal application operation and research qualification are distinct. Move the P9 experiment into GitHub Actions; local execution remains optional.
+
+Verified Windows 11 evidence: after switching to main and upgrading Node 22 to 26 and then explicitly to 24.24.0, npm ci fails at better-sqlite3 13.0.3 (node-gyp rebuild; Visual Studio 2019 Build Tools found but no VC++ toolset). Initial EPERM on Next SWC left node_modules incomplete; subsequent missing Next/Playwright errors are consequences of failed installation. Node 24 alone did not resolve native compilation. The reason for source compilation is not yet established; inspect the locked package's install script, published artifacts, ABI/platform compatibility and download logs before assuming a missing prebuilt binary. Do not require another author-side installation attempt to advance P9.
+
+### CI qualification
+
+- Add an opt-in workflow (workflow_dispatch; optionally scoped PR checks after qualification is stable), using a pinned supported runner and exact tested Node release, npm ci, repository-pinned Playwright Chromium and Poppler. Reuse existing harness and local server startup/health checks; bind loopback, use isolated disposable data, avoid production credentials and external rendering services. Set timeouts and clean up processes.
+- Run current prototype; capture legacy and candidate PDFs, Web Sheet screenshots, rendered pages, geometry/font/image/text reports, logs, exact commit/runtime/font inventory. Upload artifacts even on failure where available, subject to repository access and appropriate retention. Do not upload secrets or personal account data; use synthetic or authorized repository fixtures only.
+- Establish candidate parent baseline where feasible without altering main. Verify vector path preservation explicitly; absence of a full-page image is necessary but not sufficient. Retain visual inspection and individual/batch download gates. Linux CI evidence does not establish Windows/macOS font equivalence.
+- Author reviews generated sheets and reports rather than installing compilers, browsers or Poppler. Record actual workflow run URL, outcome and artifacts; never mark a gate complete merely because the workflow exists. Fix harness failures in focused PRs.
+
+## P10 — Ordinary application installation and runtime portability (separate workstream)
+
+Recover the author's normal Windows use independently of P9. Do not require Playwright browser downloads, Poppler, Python or C++ build tools for routine operation where a qualified binary installation can avoid them.
+
+1. Audit package.json, lockfile, current local startup scripts, deployment and CI instructions, Node ABI and native dependency install behavior. Determine exact supported Node versions and why better-sqlite3 invokes compilation. Compare Windows x64 and macOS arm64 clean installations (Linux where applicable). Distinguish dependency installation from starting the server. Record findings before changing dependencies.
+2. Pin a tested Node release and document version checks, lockfile-based installation and a minimal cross-platform setup/start command. Reuse existing local scripts; do not invent a competing launcher. Provide actionable diagnostics for locked files, stale PATH, failed native installation and incomplete node_modules. Never automatically uninstall system Node, kill unrelated processes, delete character data or modify lockfiles.
+3. Qualify clean installs and startup in CI across Windows and macOS; check actual native SQLite load and a non-destructive database smoke test, not just successful npm install. Investigate compatible prebuilt distribution or other supported packaging if current locked dependency always compiles; preserve authentication, storage, migration and backup semantics. No database engine or architecture replacement without evidence and author approval.
+4. Keep qualification utilities optional and separately documented. Evaluate packaging/distribution that permits ordinary use without a developer toolchain as a later decision, not a prerequisite to fixing current PDF output.
+
+P9 CI work can proceed in parallel with P10 diagnosis. Do not broaden either into unrelated application refactoring. The author should not be asked to configure more development tools unless an unavoidable requirement is established and a minimal recovery path is documented.
+
 ## Acceptance gates
 
 - [x] Existing code and artwork inventory complete. See the [reuse decision](../../_research/crs-decal-parity/DECAL-INVENTORY.md).
@@ -94,6 +118,8 @@ Do not claim completion from an SVG filename, a successful download, or unit tes
 - [ ] Manual exceptions and historical identity preserved.
 - [ ] Browser and PDF visual parity qualified.
 - [ ] P9: Forge and administrator PDFs preserve vector backdrops and match Web Sheet typography/spacing, with structural and visual evidence; download behavior preserved.
+- [ ] P9.1: CI qualification produces reviewable artifacts and actual results without requiring the author to install research tools.
+- [ ] P10: ordinary Windows/macOS installation and startup are qualified with a documented supported runtime and minimal setup; native compilation requirements are explicitly resolved or documented.
 - [ ] Automated regression tests pass; actual results recorded.
 - [ ] No unrelated changes or competing canon.
 
