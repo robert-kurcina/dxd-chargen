@@ -42,7 +42,7 @@ P9 gates final P6/P8 visual qualification and further PDF-specific stamp work. S
 
 - [x] Record Windows setup blocker: Node 24.24.0, better-sqlite3 13.0.3 invokes node-gyp rebuild, VS2019 missing VC++ toolset. Native compilation cause remains open.
 - [x] Add opt-in GitHub Actions workflow `.github/workflows/crs-vector-pdf-qualification.yml` to execute the existing prototype on an isolated Ubuntu 24.04 runner and loopback server, using Node 24.24.0 (candidate runtime, not yet qualified). Upload available reports/PDFs/screenshots/logs even on failure. Dispatch after merge; no runtime pass claimed.
-- [ ] Run workflow, resolve harness failures and inspect real artifacts; record run URL and structural/visual results. No author-side toolchain installation required.
+- [ ] Run workflow, resolve harness failures and inspect real artifacts. Initial runs [49234971081](https://github.com/robert-kurcina/dxd-chargen/actions/runs/49234971081) and [49235004534](https://github.com/robert-kurcina/dxd-chargen/actions/runs/49235004534) both installed dependencies/tools and reached Margiela geometry assertion; differences include zero-origin rectangles offset by 1008px and floating-point noise (~0.000008px). Artifacts uploaded; no candidate PDF generated before assertion. Revised harness records visibility, compares numeric geometry within 0.02 CSS px, saves differences and candidate PDFs before reporting failures, and attempts all fixtures. Re-run required; any actual visible displacement remains a failure. No author-side toolchain installation required.
 - [ ] Determine production vector export integration after evidence; retain platform-specific font qualification gaps.
 
 ## P10 — Ordinary application setup (parallel recovery)
