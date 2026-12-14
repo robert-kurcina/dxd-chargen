@@ -53,6 +53,7 @@ import socialRanksRaw from './socialRanks.json';
 import speciesRaw from './species.json';
 import tragedySeedsRaw from './tragedySeeds.json';
 import traitsRaw from './traits.json';
+import { latentVirtuosityThreshold, latentVirtuosityThresholds } from './latent-virtuosity';
 import traitKeywords from './traitKeywords.json';
 import universalTable from './universal-table.json';
 import wealthTitles from './wealthTitles.json';
@@ -79,7 +80,10 @@ import militaryHierarchy from './militaryHierarchy.json';
 import { isCompleteMagicItem, makeCatalogId, withCatalogIds } from './catalog-policy';
 
 // Stable runtime IDs for catalogues stored by CharacterDraft.
-const traits = withCatalogIds(traitsRaw, 'trait', (item) => item.trait);
+const traits = withCatalogIds(traitsRaw, 'trait', (item) => item.trait).map((item) => ({
+  ...item,
+  latentPml: latentVirtuosityThreshold(item.trait),
+}));
 const itemWeapons = withCatalogIds(itemWeaponsRaw, 'weapon', (item) => item.name);
 const itemArmors = withCatalogIds(itemArmorsRaw, 'armor', (item) => item.name);
 const itemEquipments = withCatalogIds(itemEquipmentsRaw, 'equipment', (item) => item.name);
@@ -173,6 +177,7 @@ const sarnaLenData = {
   species,
   tragedySeeds,
   traits,
+  latentVirtuosityThresholds,
   traitKeywords,
   universalTable,
   wealthTitles,
