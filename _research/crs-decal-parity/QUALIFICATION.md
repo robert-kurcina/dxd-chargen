@@ -1,5 +1,18 @@
 # CRS qualification record
 
+## P4–P5 review on 937b682
+
+The eight-suite command below passed 49 tests. TypeScript and data validation passed with the existing Expert X > Any compatibility warning. [Fixture tests](../../scripts/crs-parity.test.mjs) cover exact artwork for both signs and families, fallback values, Youth, species changes, separate Jumping contributions, learned versus genetic Leap, removal and recorded scores.
+
+For [browser checks](../../scripts/crs-stamps.browser.mjs), use a local development server. Set CRS_BASE_URL to its origin and optionally PLAYWRIGHT_CHANNEL to chrome, then run `node scripts/crs-stamps.browser.mjs`. The test uses in-memory data. Chrome checked both faces at 480 and 1200 pixel viewport widths with zoom changes, repeated sync, field collisions, conditional labels, star and Affinity counts, simulated failed image requests, +7 fallback, two-page downloads and stale stamp removal.
+
+The administrator UI generated 44 pages from 22 characters. Compared the stamped regions from every page and inspected the two fixture pairs at larger scale. A position check sampled the expected red or green in the downloaded PDF at all 71 corresponding browser locations. It checks position and sign color, not digit recognition. Two automated full-library downloads timed out during the review. The issue did not reproduce on subsequent exports after waiting for the embedded fields to be ready. Root cause remains unconfirmed.
+
+- Margiela pp. 25–26 retains Bodypoints 10 and Resilience 8. The front shows Youth −2 and +2. The separate Vanyrai +1 remains visible.
+- Giovanna pp. 9–10 retains ZED 12 with −3 labeled Test DM, stored Manapool 8, and distinct Allometric +2 on Carrying and Jumping. The unverified historical Leap bonus remains absent. An in-memory genetic Leap fixture shows the independent ordinary +1 alongside Allometric +2. Learned Leap level 3 adds a separate assisted marker without changing the basic result.
+
+P7 still requires an author disposition for conflicts. These checks do not resolve the historical interpretation of missing grants. The full release qualification remains open.
+
 ## P2–P3 review on 98261d5
 
 The [matrix](RULES-MATRIX.md) pins the newer manuscripts. This review used the test TypeScript loader, Node 22.20 and Chrome 158.0.8127.108 on Windows.

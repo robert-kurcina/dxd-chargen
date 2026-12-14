@@ -21,6 +21,18 @@ type CharacteristicRow = {
 
 type AdjustmentLine = { label: string; stature: number; build: number; bodypoints?: number };
 
+export type SheetAdjustment = {
+  target: 'Bodypoints' | 'Recovery Rate' | 'Endurance' | 'Resilience' | 'Resistance' | 'Manapool'
+    | 'Favor Dice' | 'Carrying' | 'Jumping' | 'Movement' | 'Throwing' | 'ZED';
+  source: string;
+  amount: number;
+  family: 'ordinary' | 'allometric';
+  unit: 'property' | 'index' | 'test DM';
+  inclusion: 'calculated' | 'recorded' | 'conditional';
+  condition?: string;
+  duration: 'permanent' | 'situational';
+};
+
 function characteristicTable(speciesName: string, data: StaticData): CharacteristicRow[] {
   switch (speciesName) {
     case 'Alef': return data['adjustments-characteristics-alef'];
@@ -306,24 +318,27 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
     ? draft.intrinsics.attributes.find((entry) => entry.name === 'MOV')?.base
     : null;
   const baseGaits = calculateGaits(physical.finalStature, adjMov);
+  const movementSources = importedMov == null ? nonPlayerAdjustmentsForAttribute('MOV', draft, data) : [];
   const directMovAdjustment = importedMov != null
     ? importedMov - baseGaits.runBase
-    : nonPlayerAdjustmentsForAttribute('MOV', draft, data)
-      .reduce((total, adjustment) => total + adjustment.amount, 0);
+    : movementSources.reduce((total, adjustment) => total + adjustment.amount, 0);
   // Playable Sophonts use their established Species/lineage offsets.
   // The Forge has no separate Somaform selector.
   const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment);
   const movDm = getAttributeDm(mov);
   const agilityIndex = mov - 16 + Math.floor(effectiveTraitLevel(draft, 'Tall') / 2) - 3 * Math.min(3, effectiveTraitLevel(draft, 'Lumbering'));
 
-  const lob = Math.trunc(attr('STR') - 15 + brawn / 2 + thrower / 2);
-  const pitch = Math.trunc(attr('STR') - 12 + brawn / 2 + thrower / 2);
-  const hurl = Math.trunc(attr('STR') + siz - 12 + brawn / 2 + thrower / 2);
+  const brawnThrow = brawn / 2;
+  const trainedThrow = thrower / 2;
+  const lob = Math.trunc(attr('STR') - 15 + brawnThrow + trainedThrow);
+  const pitch = Math.trunc(attr('STR') - 12 + brawnThrow + trainedThrow);
+  const hurl = Math.trunc(attr('STR') + siz - 12 + brawnThrow + trainedThrow);
 
   const physicality = Math.max(attr('STR'), siz);
   const lift = Math.trunc(siz + attr('STR') / 2 - 9) + allometric;
   const baseShoulder = physicality - 9 + allometric;
-  const shoulder = baseShoulder + Math.floor(brawn / 3);
+  const shoulderBonus = Math.floor(brawn / 3);
+  const shoulder = baseShoulder + shoulderBonus;
   const carry = Math.min(attr('STR'), physicality - 9) - 3 + allometric;
   const maxEffortBonus = 5 + dm('FOR') + brawn;
   const maxLift = lift + maxEffortBonus;
@@ -349,6 +364,55 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(physical.bodySiz) - zucked);
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
   const favorDice = Math.max(0, pml + deity);
+
+  // Contributions describe the existing formulas before rounding and minima.
+  // A recorded score has unknown historical inclusion. Never replay these
+  // amounts against it. PML already has its own star row.
+  const adjustments: SheetAdjustment[] = [];
+  function add(target: SheetAdjustment['target'], source: string, amount: number,
+    unit: SheetAdjustment['unit'] = 'property', condition?: string, family: SheetAdjustment['family'] = 'ordinary') {
+    if (!amount || !Number.isFinite(amount)) return;
+    const recorded = unit === 'property' || target === 'Manapool';
+    adjustments.push({ target, source, amount, family, unit, condition,
+      duration: condition ? 'situational' : 'permanent',
+      inclusion: condition ? 'conditional' : recorded && hasRecordedPhysique(draft) ? 'recorded' : 'calculated' });
+  }
+  for (const line of physical.lines) add('Bodypoints', line.label, line.bodypoints ?? 0);
+  add('Recovery Rate', regeneration >= regenerate ? 'Regeneration' : 'v-Regenerate', regenerationRecoveryBonus);
+  add('Endurance', 'Athletics', athletics);
+  add('Endurance', 'Sprint', sprint);
+  add('Endurance', 'Affliction', -affliction);
+  add('Endurance', 'Prissy', -prissy);
+  add('Endurance', 'Genetically Female', femaleConcernBonus);
+  add('Resilience', String(draft.background.ageGroup), resilienceAge);
+  add('Resilience', 'Genetically Female', femaleConcernBonus);
+  add('Resilience', 'v-Focused', focused);
+  add('Resilience', 'Grit', grit);
+  add('Resilience', 'Weak-minded', -weakMinded);
+  add('Resilience', 'Insufferable', -insufferableTypes);
+  add('Resistance', 'Zucked', -zucked);
+  add('Manapool', 'Zucked', -zucked, 'index');
+  add('Favor Dice', 'Deity', deity);
+  for (const target of ['Carrying', 'Jumping'] as const) {
+    add(target, 'Allometric Scaling', allometric, 'index', undefined, 'allometric');
+  }
+  add('Carrying', 'Brawn (Basic Shoulder)', shoulderBonus, 'index');
+  add('Throwing', 'Brawn', brawnThrow, 'index');
+  add('Throwing', 'Thrower', trainedThrow, 'index');
+  add('Jumping', 'Genetic Leap', geneticLeap, 'index');
+  add('Jumping', 'Learned Leap', conditionalLeap, 'index', 'Requires a facilitating surface or device');
+  add('Movement', 'Sprint', sprintMovBonus, 'index', 'Only while sprinting');
+  for (const entry of movementSources) add('Movement', entry.sourceDetail, entry.amount, 'index');
+  // Accept only catalog features or their exact legacy label with the same
+  // signed value. Free-form notes are never interpreted as mechanical input.
+  for (const feature of data.notableFeatures) {
+    const modifier = /^([+-]\d+) ZED$/.exec(feature.attributes);
+    if (!modifier) continue;
+    const selected = draft.background.demographicSelections.some(entry =>
+      (entry.sourceDetail === 'Notable feature' || entry.sourceDetail === `Notable feature D66 ${feature.d66}`)
+      && (entry.name === feature.feature || entry.name === `${feature.feature} ${feature.attributes}`));
+    if (selected) add('ZED', feature.feature, Number(modifier[1]), 'test DM', 'Related Tests only, unless Distracted');
+  }
   const maxAdvantage = Math.max(1, 1 + Math.trunc((pml - 1) / 3));
   const infatigible = effectiveTraitLevel(draft, 'v-Infatigible');
   const swim = effectiveTraitLevel(draft, 'Swim');
@@ -381,6 +445,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
 
   return {
     ...physical,
+    adjustments,
     allometric,
     speciesSiz,
     hitpoints,

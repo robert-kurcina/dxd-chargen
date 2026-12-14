@@ -1,5 +1,17 @@
 # Existing CRS decal machinery
 
+## P4–P5 implementation
+
+[Properties](../../src/lib/rules/properties.ts) now returns signed contributions alongside the existing results. The renderer does no character arithmetic. Each contribution names its property, source, unit, family and duration. Calculated amounts describe inputs before rounding or limits. A recorded score may already include its modifiers. Its stored number remains intact. A conditional contribution carries an explicit condition and does not increment the normal score.
+
+- Front placements use the Performance margin and the space beside Favor Dice and Manapool. The ZED feature annotation reads **Test DM**. Only an exact catalog feature or its matching legacy name and signed value qualifies. No unrestricted note parsing.
+- Reverse placements use the clear area above Movement, Carrying, Throwing and Jumping. Sprint, assisted Leap and Shoulder-only Brawn are labeled. Distinct contributions stay separate even when they cancel or share a magnitude.
+- [Projection](../../src/lib/character-sheet-projection.ts) supplies an exact artwork filename for signed integers 1–5 including the irregular negative five. Unsupported magnitudes, fractional contributions and failed image loads display the signed value as plain text. An A prefix distinguishes Allometric values in that fallback. This is a display choice, not new game notation.
+- [Placement](../../public/character-creator/adjustment-stamps.js) uses the existing SVG coordinate system. Each sync replaces only the generated layer. Tooltip and accessible text identify the source. The PDF uses the live image bounds and waits for decoding. The canvas starts white even when the source SVG has transparent areas.
+- The alternative React summary includes an adjustment list. Stars and Affinity keep their previous paths. No manual annotations, storage schemas, character records or artwork were modified.
+
+## P1 baseline before implementation
+
 **Reuse the sheet and its export path.** Only the PML stars and Affinity glyph have working automatic placement. There is no active general modifier renderer to reconnect. No replacement engine or manual editor is warranted by this audit.
 
 ## Artwork and lookup

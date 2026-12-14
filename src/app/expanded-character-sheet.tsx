@@ -187,6 +187,7 @@ export function buildCharacterSheetPayload(draft: CharacterDraft, sheet: Charact
     XP: draft.properties.calculated.xp ?? '',
     GP: availableGoldGp(draft, data) ?? '',
     AffinityAttribute: sheet.affinityAttribute ?? '',
+    Adjustments: sheet.adjustments,
     BrawnLevel: derived?.traitAdjustments.brawn ?? 0,
     AllometricCarryAdjustment: derived?.allometric ?? 0,
     ...sheetPhysicalIndexes(derived),

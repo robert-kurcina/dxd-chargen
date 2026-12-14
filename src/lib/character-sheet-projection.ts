@@ -21,7 +21,7 @@ import {
   specializationIssue,
   traitDefinitionForSelection,
 } from '@/lib/rules/proficiencies';
-import { calculateProperties, hasRecordedPhysique } from '@/lib/rules/properties';
+import { calculateProperties, hasRecordedPhysique, type SheetAdjustment } from '@/lib/rules/properties';
 import { displayInventoryQuantity, displayMagicItemSelection, displaySpellName, magicItemInventoryForm, resolveWornArmor } from '@/lib/rules/utilities';
 
 // Keep Forge results separate from editable legacy fields, which the iframe
@@ -37,7 +37,20 @@ export function sheetPhysicalIndexes(result: ReturnType<typeof calculateProperti
   };
 }
 
+export function projectAdjustment(entry: SheetAdjustment) {
+  const magnitude = Math.abs(entry.amount);
+  const sign = entry.amount < 0 ? 'minus' : 'plus';
+  const allo = entry.family === 'allometric';
+  const stem = allo && entry.amount === -5 ? 'allo-minu-5' : `${allo ? 'allo-' : ''}${sign}-${magnitude}`;
+  const filename = Number.isInteger(magnitude) && magnitude >= 1 && magnitude <= 5 ? `decal-${stem}.png` : null;
+  const signed = `${entry.amount > 0 ? '+' : ''}${entry.amount}`;
+  const detail = entry.condition ?? (entry.inclusion === 'recorded'
+    ? 'Recorded score preserved. Historical inclusion unknown.' : 'Included in the calculation before limits and rounding.');
+  return { ...entry, filename, signed, label: `${entry.target} ${signed} (${entry.source}). ${detail}` };
+}
+
 export type CharacterSheetData = {
+  adjustments: ReturnType<typeof projectAdjustment>[];
   name: string;
   properName: string;
   affinityAttribute?: string | null;
@@ -305,6 +318,7 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
 
   return {
     name: draft.utilities.name,
+    adjustments: derived?.adjustments.map(projectAdjustment) ?? [],
     properName: draft.utilities.properName,
     affinityAttribute: draft.intrinsics.affinityAttribute,
     details: {

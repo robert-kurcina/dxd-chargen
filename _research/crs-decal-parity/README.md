@@ -4,7 +4,7 @@ Start with [PLAN.md](PLAN.md) for execution status and the [application plan](..
 
 ## Findings and evidence
 
-- [Decal inventory](DECAL-INVENTORY.md) traces both sheet faces, storage and PDF output. Existing stamps cover stars and Affinity only.
+- [Decal inventory](DECAL-INVENTORY.md) describes automatic adjustment stamps on both faces and the shared PDF path. The original star and Affinity mechanisms remain separate.
 - [Rules matrix](RULES-MATRIX.md) compares current Core and Sarna Len sources with the application and separates Test modifiers from Attribute changes.
 - [Character audit](CHARACTER-AUDIT.md) maps 21 historical pairs to 22 current records and traces the capability lists through repair and projection.
 - [Qualification](QUALIFICATION.md) records the source versions, checks, results and limits.
