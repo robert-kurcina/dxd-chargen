@@ -12,9 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.24.0'
           cache: npm
       - run: npm ci
-      - run: node --test scripts/familiar-skills.test.mjs
+      - run: node --test scripts/familiar-skills.test.mjs scripts/ordinary-specializations.test.mjs scripts/capability-combination.test.mjs scripts/creation-skillpoint-accounting.test.mjs scripts/crs-parity.test.mjs
       - run: npm run typecheck
       - run: node scripts/character-budget-qualification.mjs

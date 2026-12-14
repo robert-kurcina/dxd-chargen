@@ -1,0 +1,83 @@
+import './test-typescript-loader.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const { default: data } = await import('../src/data/index.ts');
+const { createEmptyCharacterDraft, migrateCharacterDraft } = await import('../src/lib/character-draft.ts');
+const { specializationRequirement, specializationIssue, specializationRanksForSelection, specializationEditingRequirement, syncOrdinarySpecializationDefaults, compressedCapabilities, setGrantSpecializationRanks, skillpointBudget } = await import('../src/lib/rules/proficiencies.ts');
+const { projectCharacterSheet } = await import('../src/lib/character-sheet-projection.ts');
+const herbal = (patch = {}) => ({ id:'herbal', name:'Herbalism X > Environ', catalogId:'trait-herbalism-x-environ', source:'player', level:4, ...patch });
+
+test('Camilla: missing historical specialization defaults to Swamp without raising a validation warning', () => {
+  const raw = migrateCharacterDraft(JSON.parse(readFileSync(new URL('../data/characters/87fcb323-camilla/character.json', import.meta.url))));
+  const draft = syncOrdinarySpecializationDefaults(raw, data);
+  const entry = draft.proficiencies.importedCapabilities.find(x=>x.id==='import-herbalism');
+  assert.equal(entry.level, 4);
+  assert.deepEqual(entry.specializationRanks, { Swamp:1 });
+  assert.equal(specializationIssue(entry,draft,data), null);
+  const term = projectCharacterSheet(draft,data).history.skillTerms.find(x=>x.text.startsWith('Herbalism'));
+  assert.deepEqual(term, {text:'Herbalism 4 > Swamp',unresolved:false});
+  assert.equal(syncOrdinarySpecializationDefaults(draft,data), draft);
+  assert.deepEqual(skillpointBudget(draft,data),skillpointBudget(raw,data));
+});
+
+test('ordinary specialization assignments from zero to X are valid; repeated and excess choices are not', () => {
+  const draft = createEmptyCharacterDraft();
+  const req = specializationRequirement(herbal(),draft,data);
+  assert.equal(req.specializationMinimum,0);
+  assert.equal(req.specializationMaximum,4);
+  const names=['Swamp','Forests','Hills','Marsh','Coastal'];
+  for(let n=0;n<=5;n++) {
+    const entry=herbal({specializationRanks:Object.fromEntries(names.slice(0,n).map(name=>[name,1]))});
+    assert.equal(specializationIssue(entry,draft,data)===null,n<=4);
+  }
+  assert.match(specializationIssue(herbal({specializationRanks:{Swamp:2}}),draft,data),/distinct/);
+  assert.match(specializationIssue(herbal({specializationRanks:{Swamp:1,swamp:1}}),draft,data),/distinct/);
+  const science={id:'sci',name:'Science X > Field',source:'player',level:4,specializationRanks:{Chemistry:1,Biology:1}};
+  assert.equal(specializationRequirement(science,draft,data).specializationMaximum,4);
+  assert.equal(specializationIssue(science,draft,data),null);
+});
+
+test('context defaults persist through Background changes; Forge may explicitly override or clear', () => {
+  const base=createEmptyCharacterDraft();
+  base.background.environHeritageId='heritage-environs-swamp';
+  base.proficiencies.granted=[herbal({source:'heritage'})];
+  let draft=syncOrdinarySpecializationDefaults(base,data);
+  assert.deepEqual(draft.proficiencies.grantSpecializationRanks.herbal,{Swamp:1});
+  draft={...draft,background:{...draft.background,environHeritageId:'heritage-environs-river'}};
+  draft=syncOrdinarySpecializationDefaults(draft,data);
+  assert.deepEqual(specializationRanksForSelection(draft.proficiencies.granted[0],draft,data),{Swamp:1});
+  draft=setGrantSpecializationRanks(draft,'herbal',{Forests:1,Swamp:1});
+  assert.equal(projectCharacterSheet(draft,data).history.skillTerms.find(x=>x.text.startsWith('Herbalism')).text,'Herbalism 4 > { Forests, Swamp }');
+  draft=setGrantSpecializationRanks(draft,'herbal',{});
+  draft=syncOrdinarySpecializationDefaults(draft,data);
+  assert.deepEqual(specializationRanksForSelection(draft.proficiencies.granted[0],draft,data),{});
+});
+
+test('combined optional Skill entitlement uses effective level; duplicate sources never add specialization ranks', () => {
+  const draft=createEmptyCharacterDraft();
+  draft.proficiencies.granted=[herbal({level:2,source:'heritage',specializationRanks:{Swamp:1}}),herbal({id:'second',level:2,source:'trade',specializationRanks:{Swamp:1,Forests:1}})];
+  let result=compressedCapabilities(draft,data).find(x=>x.name==='Herbalism');
+  assert.equal(result.level,3);
+  assert.deepEqual(result.specializations,{Swamp:1,Forests:1});
+  assert.equal(specializationEditingRequirement(draft.proficiencies.granted[0],draft,data).specializationMaximum,2);
+  draft.proficiencies.granted[0].specializationRanks={Swamp:1,Hills:1,Marsh:1};
+  assert.match(specializationIssue(draft.proficiencies.granted[0],draft,data),/combined Skill entitlement/);
+  result=compressedCapabilities(draft,data).find(x=>x.name==='Herbalism');
+  assert.equal(result.level,3);
+});
+
+test('required qualifiers, special acquisition cadences and repeated Power/elective selections are preserved',()=>{
+  const draft=createEmptyCharacterDraft();
+  const req=name=>specializationRequirement({id:name,name,source:'player',level:4},draft,data);
+  assert.equal(req('Expert X > Weapon').qualifierRequired,true);
+  assert.equal(req('Craft X > Tradecraft').specializationMaximum,1);
+  assert.equal(req('Perform X > Form').specializationMinimum,0);
+  assert.equal(req('v-Psionics X > Type').ordinaryDistinct,undefined);
+  assert.equal(req('v-Psionics X > Type').specializationMaximum,4);
+  const group=data.interdisciplinarySkills.groups[0];
+  const elective=group.electives[0];
+  const selection={id:'elective',name:group.trait,source:'player',level:2,specialization:'Any',specializationRanks:{[elective]:2}};
+  assert.equal(specializationRequirement(selection,draft,data).specializationRankMaximum,2);
+  assert.equal(specializationIssue(selection,draft,data),null);
+});
