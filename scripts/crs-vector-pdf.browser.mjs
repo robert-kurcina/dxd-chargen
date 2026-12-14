@@ -2,7 +2,10 @@
 // CRS_BASE_URL=http://localhost:3000 node scripts/crs-vector-pdf.browser.mjs
 // Requires Playwright Chromium plus Poppler (pdfinfo, pdftotext, pdfimages, pdftoppm).
 import { chromium } from 'playwright';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import ts from 'typescript';
 import { execFileSync } from 'node:child_process';
 import { resolve, join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -10,6 +13,24 @@ await import('./test-typescript-loader.mjs');
 const { default: data } = await import('../src/data/index.ts');
 const { migrateCharacterDraft } = await import('../src/lib/character-draft.ts');
 const { projectCharacterSheet } = await import('../src/lib/character-sheet-projection.ts');
+// The existing test loader handles TS but not TSX. Extend only this process.
+const src = fileURLToPath(new URL('../src/', import.meta.url));
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith('@/')) {
+      const candidate = resolve(src, specifier.slice(2) + '.tsx');
+      if (existsSync(candidate)) return { url: pathToFileURL(candidate).href, shortCircuit: true };
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (url.endsWith('.tsx')) return { format: 'module', shortCircuit: true,
+      source: ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }
+      }).outputText };
+    return next(url, context);
+  }
+});
 const { buildCharacterSheetPayload } = await import('../src/app/expanded-character-sheet.tsx');
 
 const base = new URL(process.env.CRS_BASE_URL || 'http://localhost:3000');
@@ -64,6 +85,10 @@ try {
       draft.proficiencies.additionalSkills.push({ id: 'pdf-learned', name: 'Leap', source: 'player', level: 3 });
     }
     const payload = buildCharacterSheetPayload(draft, projectCharacterSheet(draft, data), data);
+    // Use the stored portrait through the same-origin local asset route when present.
+    if (!payload.Portrait && existsSync(new URL('../data/characters/' + folder + '/portrait.jpg', import.meta.url))) {
+      payload.Portrait = 'data:image/jpeg;base64,' + readFileSync(new URL('../data/characters/' + folder + '/portrait.jpg', import.meta.url)).toString('base64');
+    }
     const page = await browser.newPage({ viewport: { width: 768, height: 1008 }, deviceScaleFactor: 1 });
     try {
       await page.goto(new URL('/character-creator/index.html?embed=1', base).href);
