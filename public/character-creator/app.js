@@ -1,4 +1,4 @@
-import { drawAdjustmentStamps, syncAdjustmentStamps } from "./adjustment-stamps.js";
+import { drawAdjustmentStamps, syncAdjustmentStamps } from "./adjustment-stamps.js?v=2";
 import {
   calculateCharacterSheet,
   getIndex,
