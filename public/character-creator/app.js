@@ -44,7 +44,7 @@ import {
     "Walk", "Jog", "Run",
     "Lift", "Shoulder", "Carry",
     "Hurl", "Pitch", "Lob",
-    "Up", "Down", "Broad",
+    "Up", "Broad", "Down",
   ];
   const universalScalarUnits = {
     ScalarWalk: "'", ScalarJog: "'", ScalarRun: "'",

@@ -7,6 +7,8 @@ type LegacyCapability = {
   name?: unknown;
   rank?: unknown;
   disability?: unknown;
+  specialization?: unknown;
+  specializationRanks?: Record<string, unknown>;
   specializations?: Array<{ name?: unknown; rank?: unknown }>;
 };
 
@@ -46,7 +48,7 @@ function sourceSelection(name: string, suffix = name): SourcedSelection {
   };
 }
 
-function sourceCapability(item: LegacyCapability): SourcedSelection | null {
+export function sourceCapability(item: LegacyCapability, stored: SourcedSelection[] = []): SourcedSelection | null {
   const name = text(item.name);
   if (!name) return null;
   // A legacy bare rank of 0 is an unnumbered positive capability, not Familiarization.
@@ -55,12 +57,24 @@ function sourceCapability(item: LegacyCapability): SourcedSelection | null {
     .map((entry) => ({ name: text(entry.name), rank: Math.max(1, Math.trunc(Number(entry.rank) || 1)) }))
     .filter((entry) => entry.name);
   const specializationRanks = Object.fromEntries(specializations.map((entry) => [entry.name, entry.rank]));
-  const level = Math.max(1, Math.trunc(Number(item.rank) || 1));
+  for (const [key, rank] of Object.entries(item.specializationRanks ?? {})) {
+    if (key.trim()) specializationRanks[key.trim()] = Math.max(1, Math.trunc(Number(rank) || 1));
+  }
+  const specialization = text(item.specialization) || specializations[0]?.name;
+  let level = Math.max(1, Math.trunc(Number(item.rank) || 1));
+  // An unnumbered source cannot invalidate an explicit stored rating. Match
+  // only unambiguous unspecialized entries, including known import aliases.
+  if (!Number(item.rank) && !specialization && !Object.keys(specializationRanks).length) {
+    const key = (value: string) => value.trim().toLowerCase().replace(/^(magic|zedsurge)$/, 'v-$1');
+    const matches = stored.filter((entry) => key(entry.name) === key(name)
+      && !entry.specialization && !Object.keys(entry.specializationRanks ?? {}).length);
+    if (matches.length === 1 && matches[0].level) level = matches[0].level;
+  }
   return {
     ...sourceSelection(name),
     level,
-    ...(specializations[0] ? { specialization: specializations[0].name } : {}),
-    ...(specializations.length ? { specializationRanks } : {}),
+    ...(specialization ? { specialization } : {}),
+    ...(Object.keys(specializationRanks).length ? { specializationRanks } : {}),
   };
 }
 
@@ -133,7 +147,8 @@ export function repairLegacySheetFrontConversion(
   const sourceCapabilities = [
     ...(history.skills ?? []).filter((entry) => !entry.disability),
     ...(history.traits ?? []),
-  ].map(sourceCapability).filter((entry): entry is SourcedSelection => Boolean(entry));
+  ].map((entry) => sourceCapability(entry, draft.proficiencies.importedCapabilities))
+    .filter((entry): entry is SourcedSelection => Boolean(entry));
   const sourceLanguages = (history.languages ?? []).map(sourceLanguage).filter((entry): entry is LanguageSelection => Boolean(entry));
   const sourceSpells = [
     ...(history.spells ?? []).map((entry) => text(typeof entry === 'object' && entry && 'name' in entry ? (entry as { name?: unknown }).name : entry)),

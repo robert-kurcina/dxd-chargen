@@ -215,9 +215,36 @@ function breathHoldingTraining(draft: CharacterDraft, traitName: string) {
   return Math.min(9, Math.max(...relevant.map(s => Math.max(1, s.level ?? 1))) + relevant.length - 1);
 }
 
+export function hasRecordedPhysique(draft: CharacterDraft): draft is CharacterDraft & {
+  properties: { stature: number; build: number; siz: number; heightInches: number; weightPounds: number };
+} {
+  return draft.completedSteps.includes('properties-calculations')
+    && isLegacyImportedCharacter(draft)
+    && draft.properties.stature != null
+    && draft.properties.build != null
+    && draft.properties.heightInches != null
+    && draft.properties.weightPounds != null
+    && draft.properties.siz != null
+    && Object.keys(draft.properties.calculated).length > 0;
+}
+
 export function calculateProperties(draft: CharacterDraft, data: StaticData) {
-  const physical = physicalBreakdown(draft, data);
-  if (!physical) return null;
+  const generated = physicalBreakdown(draft, data);
+  if (!generated) return null;
+  // Index calculations must use the same physique as the completed sheet.
+  const overweight = Math.max(0, draft.properties.weightAdjustment ?? 0);
+  const physical = hasRecordedPhysique(draft) ? {
+    ...generated,
+    finalStature: draft.properties.stature,
+    build: draft.properties.build,
+    heightInches: draft.properties.heightInches,
+    weightPounds: draft.properties.weightPounds,
+    profile: draft.properties.profile ?? generated.profile,
+    siz: draft.properties.siz,
+    bodySiz: overweight > 0
+      ? scaleRow(draft.properties.build - overweight, data).row.siz
+      : draft.properties.siz,
+  } : generated;
   const attr = (name: string) => propertyAttributeValue(name, draft) ?? 0;
   const dm = (name: string) => getAttributeDm(attr(name));
   const pml = Math.max(1, draft.proficiencies.pml ?? 1);
@@ -239,7 +266,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   };
   const allometric = allometricSpeciesName && allometricSpeciesName in canonicalAllometricBySpecies
     ? canonicalAllometricBySpecies[allometricSpeciesName]
-    : Math.floor((13 - speciesSiz) / 3);
+    : Math.trunc((13 - speciesSiz) / 3);
   const brawn = physical.brawn;
   const thrower = effectiveTraitLevel(draft, 'Thrower');
   const leap = effectiveTraitLevel(draft, 'Leap');
@@ -409,18 +436,10 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
 }
 
 export function syncProperties(draft: CharacterDraft, data: StaticData): CharacterDraft {
-  const completedImport = draft.completedSteps.includes('properties-calculations')
-    && isLegacyImportedCharacter(draft)
-    && draft.properties.stature != null
-    && draft.properties.build != null
-    && draft.properties.heightInches != null
-    && draft.properties.weightPounds != null
-    && draft.properties.siz != null
-    && Object.keys(draft.properties.calculated).length > 0;
   // Imported sheets already contain the final, canonical physique and derived
   // scores. Replaying newer Forge rules would double-apply parts of their legacy
   // build (for example Brawn) and inflate SIZ/weight.
-  if (completedImport) return draft;
+  if (hasRecordedPhysique(draft)) return draft;
   // Imported XP is stored alongside derived scores but is never recalculated.
   const { xp } = draft.properties.calculated;
   const resources: Record<string, number | string> = xp == null ? {} : { xp };

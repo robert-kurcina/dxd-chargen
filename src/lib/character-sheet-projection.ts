@@ -21,8 +21,21 @@ import {
   specializationIssue,
   traitDefinitionForSelection,
 } from '@/lib/rules/proficiencies';
-import { calculateProperties } from '@/lib/rules/properties';
+import { calculateProperties, hasRecordedPhysique } from '@/lib/rules/properties';
 import { displayInventoryQuantity, displayMagicItemSelection, displaySpellName, magicItemInventoryForm, resolveWornArmor } from '@/lib/rules/utilities';
+
+// Keep Forge results separate from editable legacy fields, which the iframe
+// feeds back into its calculator on subsequent renders.
+export function sheetPhysicalIndexes(result: ReturnType<typeof calculateProperties>) {
+  if (!result) return {};
+  return {
+    ForgeLift: result.lift, ForgeShoulder: result.shoulder, ForgeCarry: result.carry,
+    ForgeLob: result.lob, ForgePitch: result.pitch, ForgeHurl: result.hurl,
+    ForgeWalk: result.walk, ForgeJog: result.jog, ForgeRun: result.run,
+    ForgeUp: result.upward, ForgeBroad: result.broad, ForgeDown: result.downward,
+    ForgeAgility: result.agilityIndex,
+  };
+}
 
 export type CharacterSheetData = {
   name: string;
@@ -242,6 +255,9 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
   };
   const numberCalc = (key: string) => Number(calculated[key] ?? calculatedAliases[key]?.map((alias) => calculated[alias]).find((value) => value != null)) || 0;
   const derived = calculateProperties(draft, data);
+  const recordedMana = calculated.Manapool ?? calculated.manapool;
+  const useRecordedMana = hasRecordedPhysique(draft) && recordedMana != null
+    && String(recordedMana).trim() !== '' && Number.isFinite(Number(recordedMana));
   const recordedAttribute = (name: string) => draft.intrinsics.attributes.find((entry) => entry.name === name)?.recordedValue;
   const mov = (derived?.mov ?? numberCalc('MOV')) || 0;
   const siz = draft.properties.siz ?? 0;
@@ -254,7 +270,11 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
   });
 
   const importedFeatures = draft.background.demographicSelections.filter((entry) => entry.sourceDetail === 'Notable feature').map((entry) => entry.name);
-  const notableFeatures = importedFeatures.length ? importedFeatures : draft.background.disabilities.map(selectionRecord);
+  const generatedFeatures = draft.background.demographicSelections
+    .filter((entry) => entry.sourceDetail?.startsWith('Notable feature D66 '))
+    .map((entry) => entry.name);
+  const notableFeatures = importedFeatures.length ? importedFeatures
+    : [...generatedFeatures, ...draft.background.disabilities.map(selectionRecord)];
   const sex = draft.background.sex ?? draft.background.gender;
   const age = draft.background.ageYears != null
     ? `${draft.background.ageYears}.${draft.background.birthMonth ?? 0}`
@@ -337,7 +357,7 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
       { name: 'Trade Rank', value: draft.intrinsics.tradeRank ?? 0 },
       { name: 'Favor Dice', value: numberCalc('FavorDice') },
       { name: 'Cellburn Limit', value: numberCalc('Cellburn') },
-      { name: 'Manapool', value: derived?.manapool ?? numberCalc('Manapool') },
+      { name: 'Manapool', value: useRecordedMana ? Number(recordedMana) : derived?.manapool ?? numberCalc('Manapool') },
     ],
     disposition,
     combat: [

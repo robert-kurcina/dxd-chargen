@@ -116,6 +116,13 @@ export default function CharacterLibraryPanel({
     setError('');
     try {
       const response = await fetch('/api/character-files', { cache: 'no-store' });
+      if (response.status === 503) {
+        const problem = await response.json().catch(() => null);
+        setError(problem?.error === 'Filesystem character storage is disabled in this storage mode.'
+          ? 'This file library requires the local development server in legacy-local mode. Run npm run local from the project directory.'
+          : 'The character library service is unavailable.');
+        return;
+      }
       if (!response.ok) throw new Error('Library request failed.');
       const value = await response.json();
       setCharacters(value.characters ?? []);

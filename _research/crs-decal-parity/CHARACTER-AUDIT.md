@@ -1,5 +1,46 @@
 # Character baseline
 
+## P3 import and projection review
+
+The current file API first migrates JSON. For a current imported file without the repair marker it then calls [repairLegacySheetFrontConversion](../../src/lib/legacy-sheet-front-repair.ts) with source-character.json. It normalizes the result before sending it to the library. Archived versions skip that source repair. Direct projection of the tracked draft, as in P1, bypasses that distinction.
+
+The table counts structured source Skills and Traits before Disability separation, reference selections after repair and normalization, background Disabilities, projected Skills and Traits, and terms flagged by specializationIssue. The final column counts terms for review, not proven losses. Pidgin is routed to Languages. Grants, aliases and authored selections can change counts.
+
+| Folder ID | Source S/T | Reference | Disabilities | Projected S/T | Flagged |
+|---|---:|---:|---:|---:|---:|
+| 70328f9e | 33/5 | 36 | 2 | 28/9 | 12 |
+| 87fcb323 | no source | 41 | 5 | 37/10 | 10 |
+| 200ac4bd | 23/0 | 22 | 1 | 16/7 | 2 |
+| a1887007 | 18/0 | 18 | 0 | 15/3 | 2 |
+| 66f68ff5 | 21/0 | 20 | 1 | 18/3 | 4 |
+| 095333b9 | 20/2 | 22 | 0 | 19/3 | 3 |
+| c57bbb43 | 21/1 | 21 | 2 | 18/5 | 5 |
+| 4cc1b205 | 38/0 | 36 | 2 | 34/3 | 9 |
+| 16cc87a2 | 21/0 | 21 | 0 | 20/1 | 3 |
+| 1c4f0ee6 | 15/0 | 15 | 0 | 13/2 | 5 |
+| bbd039b9 | 24/2 | 25 | 3 | 26/5 | 9 |
+| 43608ef5 | 34/0 | 33 | 1 | 29/4 | 6 |
+| 720b1724 | 18/0 | 17 | 1 | 15/2 | 4 |
+| 0e60db37 | 27/0 | 27 | 1 | 23/5 | 7 |
+| d427dbcd | 12/0 | 10 | 2 | 6/6 | 6 |
+| fc0edfc1 | 39/0 | 36 | 3 | 32/5 | 7 |
+| baa379df | 21/1 | 22 | 0 | 19/3 | 4 |
+| 22191c90 | 21/0 | 21 | 0 | 19/2 | 7 |
+| 12ed5304 | 11/0 | 11 | 0 | 8/3 | 1 |
+| 52f4a8dd | 23/0 | 22 | 1 | 21/2 | 4 |
+| 33b701a6 | 15/0 | 15 | 1 | 14/2 | 4 |
+| 480c0db9 | 11/0 | 11 | 0 | 10/1 | 1 |
+
+### Dispositions
+
+- **IMPORT, corrected.** The initial importer ignored the structured specializations array while front repair ignored the rank map. Both now use the same conversion. Illian’s source Magic rank 0 means unnumbered. Repair had replaced the explicit stored v-Magic 5 with 1. A unique stored unspecialized match now retains its rating. No character file changed.
+- **PROJECTION, corrected.** The eight Manapool differences below disappear when displaying recorded scores. Generated characters still calculate Manapool. Generated D66 Notable Features now reach the sheet alongside Disabilities.
+- **RENDERING, corrected.** The reverse artwork orders Up, Broad, Down. Both Index and scalar rows previously exchanged Broad and Down. Verified the corrected positions on pp. 10 and 26.
+- **Giovanna, partially resolved.** The source lists no separate Traits. Its Skills include a Disability and entries that the current catalog classifies as Traits. Both source files support Leap 1. The current PDF shows Nightvision-3, v-Compass and [Zucked], plus Leap in Skills. No evidence that the imported Leap is genetic. The original [Claustrophobia] survives as feature text. Review its category before turning it into another mechanical Disability. See [source distinctions](RULES-MATRIX.md).
+- **UNRESOLVED.** The source repair substitutes an incoming list when present. Twinkles has 16 stored references and 15 after repair, including Gentry in place of separate historical classifications. Khao’s source groups Read inside the Deserts Survival specialization. Authored keys also hide imported entries with different ratings or specializations, including Khao’s Expert and Trained entries and Camilla’s Leadership. Preserve the originals and require review before merging, splitting or treating a reference as a purchase. These findings are not authority to bulk-save the repaired drafts.
+
+## P1 direct projection baseline
+
 The 55-page historical library contains **21** named pairs on pp. 12–53. The 44-page administrator PDF has 22 pairs. Matching front names against the 22 tracked character folders accounts for all entries. Camilla has no match. The IDs below are the unique eight-character folder prefixes. Each page number is the front, followed immediately by its reverse.
 
 The current columns come from projecting stored JSON directly. BP and Res are payload Bodypoints and Resilience. MP compares stored and payload Manapool. S/T counts emitted Skill and Trait terms, including unresolved terms. These counts do not establish historical completeness.
