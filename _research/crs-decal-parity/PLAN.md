@@ -34,9 +34,25 @@ This is the task checklist for [the application plan](../../META/guidance/CRS_DE
 - [ ] Verify PDF object structure, page geometry, selectable text where feasible, visual match, font readiness/fallback and individual/batch export; record evidence and platform gaps.
 - [ ] Regenerate and visually inspect the full library after correction.
 
-Prototype harness added: `scripts/crs-vector-pdf.browser.mjs`. Run against a trusted local development server with `CRS_BASE_URL=http://localhost:3000 node scripts/crs-vector-pdf.browser.mjs` (Node 24, installed Playwright Chromium, Poppler tools). Artifacts default to `.cache/crs-vector-pdf`. This is test-only; execution, manual visual inspection and explicit PDF vector-path inspection remain pending. The two-character concatenation is not production batch integration.
+Optional local prototype harness added: `scripts/crs-vector-pdf.browser.mjs`. Run against a trusted local development server with `CRS_BASE_URL=http://localhost:3000 node scripts/crs-vector-pdf.browser.mjs` (Node 24, installed Playwright Chromium, Poppler tools). Artifacts default to `.cache/crs-vector-pdf`. This is test-only; execution, manual visual inspection and explicit PDF vector-path inspection remain pending. The two-character concatenation is not production batch integration.
 
 P9 gates final P6/P8 visual qualification and further PDF-specific stamp work. See the application plan for full acceptance criteria. Existing P4/P5 work is not reverted.
+
+## P9.1 — CI-first qualification (next executable task)
+
+- [x] Record Windows setup blocker: Node 24.24.0, better-sqlite3 13.0.3 invokes node-gyp rebuild, VS2019 missing VC++ toolset. Native compilation cause remains open.
+- [ ] Add opt-in GitHub Actions workflow to execute existing prototype on isolated loopback server; pin tested runtime and tools, upload reports/PDFs/screenshots/logs on success or failure.
+- [ ] Run workflow, resolve harness failures and inspect real artifacts; record run URL and structural/visual results. No author-side toolchain installation required.
+- [ ] Determine production vector export integration after evidence; retain platform-specific font qualification gaps.
+
+## P10 — Ordinary application setup (parallel recovery)
+
+- [ ] Audit locked native dependency install behavior and supported Node ABI/platform matrix; establish why Windows builds from source.
+- [ ] Qualify minimal installation/startup on Windows x64 and macOS arm64, including native SQLite load and non-destructive smoke test.
+- [ ] Pin tested runtime and document/reuse minimal setup/start scripts with actionable diagnostics; separate research tools from normal use.
+- [ ] Assess later packaging options only if needed; no unapproved database replacement.
+
+Stop requesting further local installations from the author for P9. The immediate next implementation PR is the CI workflow, with P10 investigation parallel. See the application plan for gates.
 
 ## Remaining reviews
 
