@@ -75,7 +75,7 @@ function inspect(file, expectedPages, names) {
   writeFileSync(file + '.images.txt', images);
   writeFileSync(file + '.fonts.txt', poppler('pdffonts', [file]));
   writeFileSync(file + '.text.txt', text);
-  poppler('pdftoppm', ['-r', '96', '-png', file, file + '.render']);
+  poppler('pdftoppm', ['-r', '300', '-png', file, file + '.render']);
 }
 try {
   for (const [id, folder, synthetic] of fixtures) {
@@ -90,7 +90,7 @@ try {
     if (!payload.Portrait && existsSync(new URL('../data/characters/' + folder + '/portrait.jpg', import.meta.url))) {
       payload.Portrait = 'data:image/jpeg;base64,' + readFileSync(new URL('../data/characters/' + folder + '/portrait.jpg', import.meta.url)).toString('base64');
     }
-    const page = await browser.newPage({ viewport: { width: 768, height: 1008 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: 768, height: 1008 }, deviceScaleFactor: 4 });
     try {
       await page.goto(new URL('/character-creator/index.html?embed=1', base).href);
       await page.evaluate(payload => new Promise((resolve, reject) => {
@@ -125,6 +125,20 @@ try {
       }));
       await page.emulateMedia({ media: 'screen' });
       const screen = await geometry();
+      // CSS declarations are not proof of the fonts Chromium actually uses.
+      const session = await page.context().newCDPSession(page);
+      await session.send('DOM.enable');
+      await session.send('CSS.enable');
+      const { root } = await session.send('DOM.getDocument');
+      const { nodeIds } = await session.send('DOM.querySelectorAll', { nodeId:root.nodeId, selector:'.sheet-page .field, .sheet-page .history-rich, .sheet-page .equipment-properties-rich, .sheet-page .back-notes-rich' });
+      const resolvedFonts = [];
+      for (const nodeId of nodeIds) {
+        const { attributes } = await session.send('DOM.getAttributes', {nodeId});
+        const { fonts } = await session.send('CSS.getPlatformFontsForNode', {nodeId});
+        if (fonts.length) resolvedFonts.push({attributes,fonts});
+      }
+      await session.detach();
+      writeFileSync(join(out,id+'.resolved-fonts.json'), JSON.stringify(resolvedFonts,null,2));
       for (const side of ['front','back']) await page.locator('#'+side).screenshot({ path: join(out,id+'.'+side+'.screen.png') });
       await page.emulateMedia({ media: 'print' });
       const print = await geometry();
@@ -143,6 +157,12 @@ try {
       writeFileSync(join(out,id+'.geometry.json'), JSON.stringify({screen,print,differences},null,2));
       const file = join(out,id+'.vector.pdf');
       await page.pdf({ path:file, preferCSSPageSize:true, printBackground:true, displayHeaderFooter:false });
+      // Preserve full-resolution print evidence, including the raster control.
+      for (const side of [1,2]) {
+        for (const [kind, source] of [['legacy',join(out,id+'.legacy.pdf')],['vector',file]]) {
+          poppler('pdftoppm', ['-f',String(side),'-l',String(side),'-r','600','-png',source,join(out,id+'.'+kind+'.600dpi')]);
+        }
+      }
       files.push(file);
       let structuralError = null;
       try { inspect(file, 2, [id.split('-')[0]]); }
