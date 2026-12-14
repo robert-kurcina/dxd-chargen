@@ -501,21 +501,26 @@
         "name": "Peerage X > Region",
         "source": "player",
         "level": 3,
-        "catalogId": "trait-peerage-x-region"
+        "catalogId": "trait-peerage-x-region",
+        "specializationRanks": {
+          "Eastlands": 1
+        }
       },
       {
         "id": "import-read",
         "name": "Read X > Language",
         "source": "player",
         "level": 4,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-riding",
         "name": "Riding X > Type",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-expert-sword",

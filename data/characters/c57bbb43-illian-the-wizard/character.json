@@ -579,21 +579,24 @@
         "name": "Politics X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-politics-x-region"
+        "catalogId": "trait-politics-x-region",
+        "specialization": "Isles of Waste"
       },
       {
         "id": "import-read",
         "name": "Read X > Language",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-read",
         "name": "Read X > Language",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-science",

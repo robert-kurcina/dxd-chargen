@@ -404,7 +404,10 @@
         "name": "History X > Region",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-history-x-region"
+        "catalogId": "trait-history-x-region",
+        "specializationRanks": {
+          "Southlands": 1
+        }
       },
       {
         "id": "import-implore",
@@ -488,7 +491,8 @@
         "name": "Riding X > Type",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-steer",
@@ -509,7 +513,10 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "River": 1
+        }
       },
       {
         "id": "import-suss",

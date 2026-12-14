@@ -461,7 +461,10 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "Woods": 1
+        }
       },
       {
         "id": "import-suss",

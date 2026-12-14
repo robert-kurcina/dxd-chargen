@@ -32,12 +32,12 @@
     {
       "step": "proficiencies-granted-skills-traits-talents",
       "code": "unresolved-broad-specializations",
-      "message": "Granted Skill/Trait specializations still require review: Academics, Drill, Expert, History, Studies, Tactics, Trained."
+      "message": "Granted Skill/Trait specializations still require review: Academics, Drill, Expert, Lore, Studies."
     },
     {
       "step": "proficiencies-imported-traits-skills-talents",
       "code": "imported-capability-exceptions",
-      "message": "14 imported capability exceptions require reconciliation in Additional Traits and Skills."
+      "message": "13 imported capability exceptions require reconciliation in Additional Traits and Skills."
     }
   ],
   "background": {
@@ -336,8 +336,22 @@
   "proficiencies": {
     "pml": 1,
     "pmlVirtuosityChoices": [],
-    "grantSpecializations": {},
-    "grantSpecializationRanks": {},
+    "grantSpecializations": {
+      "heritage-society-cityfolk:trait-politics-x-region:5": "Southlands",
+      "heritage-society-cityfolk:trait-read-x-language:6": "Coro",
+      "heritage-culture-warrior:trait-riding-x-type:7": "Horse"
+    },
+    "grantSpecializationRanks": {
+      "heritage-environs-deserts:trait-survival-x-environ:3": {
+        "Deserts": 1
+      },
+      "heritage-society-cityfolk:trait-history-x-region:3": {
+        "Southlands": 1
+      },
+      "grant-trade-warrior-soldier-survival-x-environ-6": {
+        "Deserts": 1
+      }
+    },
     "granted": [
       {
         "id": "heritage-environs-deserts:trait-grit-x:1",
@@ -766,7 +780,10 @@
         "name": "History X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-history-x-region"
+        "catalogId": "trait-history-x-region",
+        "specializationRanks": {
+          "Southlands": 1
+        }
       },
       {
         "id": "import-hunter",
@@ -815,7 +832,8 @@
         "name": "Politics X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-politics-x-region"
+        "catalogId": "trait-politics-x-region",
+        "specialization": "Southlands"
       },
       {
         "id": "import-quick",
@@ -829,7 +847,8 @@
         "name": "Riding X > Type",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-strike",
@@ -850,7 +869,10 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "Deserts": 1
+        }
       },
       {
         "id": "import-tactics",

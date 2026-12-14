@@ -387,7 +387,8 @@
         "name": "Read X > Language",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-slippery",

@@ -32,12 +32,12 @@
     {
       "step": "proficiencies-granted-skills-traits-talents",
       "code": "unresolved-broad-specializations",
-      "message": "Granted Skill/Trait specializations still require review: Expert, History, Nightvision, Poisons, Studies."
+      "message": "Granted Skill/Trait specializations still require review: Expert, Studies, Title."
     },
     {
       "step": "proficiencies-imported-traits-skills-talents",
       "code": "imported-capability-exceptions",
-      "message": "22 imported capability exceptions require reconciliation in Additional Traits and Skills."
+      "message": "18 imported capability exceptions require reconciliation in Additional Traits and Skills."
     }
   ],
   "background": {
@@ -350,8 +350,27 @@
   "proficiencies": {
     "pml": 1,
     "pmlVirtuosityChoices": [],
-    "grantSpecializations": {},
-    "grantSpecializationRanks": {},
+    "grantSpecializations": {
+      "heritage-society-aristocrats:trait-read-x-language:8": "Coro",
+      "heritage-society-aristocrats:trait-riding-x-type:9": "Horse"
+    },
+    "grantSpecializationRanks": {
+      "heritage-society-aristocrats:trait-history-x-region:6": {
+        "Eastlands": 1
+      },
+      "heritage-society-aristocrats:trait-peerage-x-region:7": {
+        "Eastlands": 1
+      },
+      "heritage-environs-swamp:trait-steer-x-type:2": {
+        "Boat": 1
+      },
+      "heritage-environs-swamp:trait-survival-x-environ:3": {
+        "Swamp": 1
+      },
+      "grant-alef-group-baseline-survival-1": {
+        "Swamp": 1
+      }
+    },
     "granted": [
       {
         "id": "heritage-culture-wildling:trait-domus-x-domain:1",
@@ -843,14 +862,20 @@
         "name": "Herbalism X > Environ",
         "source": "player",
         "level": 4,
-        "catalogId": "trait-herbalism-x-environ"
+        "catalogId": "trait-herbalism-x-environ",
+        "specializationRanks": {
+          "Swamp": 1
+        }
       },
       {
         "id": "import-history",
         "name": "History X > Region",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-history-x-region"
+        "catalogId": "trait-history-x-region",
+        "specializationRanks": {
+          "Eastlands": 1
+        }
       },
       {
         "id": "import-hunter",
@@ -899,14 +924,20 @@
         "name": "Peerage X > Region",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-peerage-x-region"
+        "catalogId": "trait-peerage-x-region",
+        "specializationRanks": {
+          "Eastlands": 1
+        }
       },
       {
         "id": "import-peerage",
         "name": "Peerage X > Region",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-peerage-x-region"
+        "catalogId": "trait-peerage-x-region",
+        "specializationRanks": {
+          "Eastlands": 1
+        }
       },
       {
         "id": "import-persuade",
@@ -941,7 +972,8 @@
         "name": "Read X > Language",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-reasoning",
@@ -955,7 +987,8 @@
         "name": "Riding X > Type",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-sneaky",
@@ -990,7 +1023,10 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "Swamp": 1
+        }
       },
       {
         "id": "import-suss",

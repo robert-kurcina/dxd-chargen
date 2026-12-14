@@ -637,14 +637,16 @@
         "name": "Politics X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-politics-x-region"
+        "catalogId": "trait-politics-x-region",
+        "specialization": "Argeleb Twins"
       },
       {
         "id": "import-politics",
         "name": "Politics X > Region",
         "source": "player",
         "level": 3,
-        "catalogId": "trait-politics-x-region"
+        "catalogId": "trait-politics-x-region",
+        "specialization": "Argeleb Twins"
       },
       {
         "id": "import-quick",
@@ -658,14 +660,16 @@
         "name": "Read X > Language",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Kahadi"
       },
       {
         "id": "import-riding",
         "name": "Riding X > Type",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-seduction",

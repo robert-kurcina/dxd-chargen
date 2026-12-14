@@ -351,7 +351,8 @@
         "name": "Deity X > Deity",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-deity-x-deity"
+        "catalogId": "trait-deity-x-deity",
+        "specialization": "Marli"
       },
       {
         "id": "import-forage",
@@ -407,14 +408,16 @@
         "name": "Read X > Language",
         "source": "player",
         "level": 3,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-riding",
         "name": "Riding X > Type",
         "source": "player",
         "level": 3,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-seduction",

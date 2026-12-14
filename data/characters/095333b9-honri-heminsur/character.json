@@ -491,14 +491,16 @@
         "name": "Medic X > Type",
         "source": "player",
         "level": 3,
-        "catalogId": "trait-medic-x-type"
+        "catalogId": "trait-medic-x-type",
+        "specialization": "Generalist"
       },
       {
         "id": "import-read",
         "name": "Read X > Language",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Coro"
       },
       {
         "id": "import-shield",
@@ -528,7 +530,10 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "Coastal": 1
+        }
       },
       {
         "id": "import-swim",

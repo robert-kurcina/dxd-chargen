@@ -359,7 +359,10 @@
         "name": "History X > Region",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-history-x-region"
+        "catalogId": "trait-history-x-region",
+        "specializationRanks": {
+          "Bendeni": 1
+        }
       },
       {
         "id": "import-hunter",
@@ -408,14 +411,16 @@
         "name": "Read X > Language",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Kahadi"
       },
       {
         "id": "import-rider",
         "name": "Riding X > Type",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-riding-x-type"
+        "catalogId": "trait-riding-x-type",
+        "specialization": "Horse"
       },
       {
         "id": "import-sneaky",
@@ -443,7 +448,10 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 4,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "Forests": 1
+        }
       },
       {
         "id": "import-tactics",

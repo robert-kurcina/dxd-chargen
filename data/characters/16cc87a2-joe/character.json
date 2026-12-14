@@ -470,7 +470,10 @@
         "name": "History X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-history-x-region"
+        "catalogId": "trait-history-x-region",
+        "specializationRanks": {
+          "Isles of Waste": 1
+        }
       },
       {
         "id": "import-hunter",
@@ -498,7 +501,8 @@
         "name": "Medic X > Type",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-medic-x-type"
+        "catalogId": "trait-medic-x-type",
+        "specialization": "Generalist"
       },
       {
         "id": "import-navigation",

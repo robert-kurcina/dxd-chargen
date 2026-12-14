@@ -423,7 +423,8 @@
         "name": "Read X > Language",
         "source": "player",
         "level": 2,
-        "catalogId": "trait-read-x-language"
+        "catalogId": "trait-read-x-language",
+        "specialization": "Cher-gulo"
       },
       {
         "id": "import-suss",

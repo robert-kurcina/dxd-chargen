@@ -395,7 +395,10 @@
         "name": "History X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-history-x-region"
+        "catalogId": "trait-history-x-region",
+        "specializationRanks": {
+          "Vasik Realms": 1
+        }
       },
       {
         "id": "import-knife-fighter",
@@ -465,7 +468,8 @@
         "name": "Politics X > Region",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-politics-x-region"
+        "catalogId": "trait-politics-x-region",
+        "specialization": "Vasik Realms"
       },
       {
         "id": "import-quick",
@@ -514,14 +518,20 @@
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "River": 1
+        }
       },
       {
         "id": "import-survival",
         "name": "Survival X > Environ",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-survival-x-environ"
+        "catalogId": "trait-survival-x-environ",
+        "specializationRanks": {
+          "River": 1
+        }
       },
       {
         "id": "import-suss",
