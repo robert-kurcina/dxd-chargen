@@ -497,7 +497,7 @@ import {
       input.classList.add("rich-hidden");
       rich.replaceChildren(...terms.flatMap((term, index) => {
         const span = document.createElement("span");
-        span.textContent = String(term.text ?? "").replace(/\s*\}\s*$/, "");
+        span.textContent = String(term.text ?? "");
         if (term.unresolved) span.className = "unresolved-specialization";
         return index ? [document.createTextNode(", "), span] : [span];
       }));
