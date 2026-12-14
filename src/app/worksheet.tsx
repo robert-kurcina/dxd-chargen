@@ -544,9 +544,17 @@ export default function Worksheet({
     );
   };
 
+  function profileEdit(section: string, step: string | undefined) {
+    if (view !== "profile" || !step) return undefined;
+    const destination = allSteps.find(item => item.value === step)?.title.replace(/^Assign /, "");
+    return {
+      label: `Edit ${section} in Design${destination && destination !== section ? " (" + destination + ")" : ""}`,
+      onClick: () => selectStep(step),
+    };
+  }
+
   function summaryEntry(step: string, children: ReactNode, style = "", key?: string) {
     const className = cn("block w-full min-w-0 text-left", style);
-    if (view !== "design") return <div key={key} className={className}>{children}</div>;
     return (
       <button key={key} type="button" onClick={() => selectStep(step)}
         title={allSteps.find(item => item.value === step)?.title}
@@ -1212,6 +1220,7 @@ export default function Worksheet({
             </>}
             <PersistentAccordionSection
               id="character-identity"
+              edit={profileEdit("Identity", "utilities-name")}
               title="Identity"
             >
               {summaryEntry("utilities-name", panelDraft.utilities.name || "Unnamed character", "font-medium")}
@@ -1273,6 +1282,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-background"
+              edit={profileEdit("Background", "background-demographics")}
               title="Background"
               defaultOpen={false}
             >
@@ -1295,6 +1305,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-attributes"
+              edit={profileEdit("Attributes", "intrinsics-attributes")}
               title="Attributes"
             >
               <div className="space-y-3">
@@ -1368,6 +1379,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-calculated"
+              edit={profileEdit("Calculated Scores", "properties-calculations")}
               title="Calculated Scores"
             >
               <div className="space-y-2">
@@ -1384,7 +1396,8 @@ export default function Worksheet({
                 ].map(([name, value]) => summaryRow(String(name), value ?? "\u2014", scoreStep(String(name))))}
               </div>
             </PersistentAccordionSection>
-            <PersistentAccordionSection id="character-derived" title="Derived Scores" defaultOpen={false}>
+            <PersistentAccordionSection id="character-derived"
+              edit={profileEdit("Derived Scores", "properties-calculations")} title="Derived Scores" defaultOpen={false}>
               <div className="space-y-2">
                 {[
                   ["Height", derived?.height ?? "—"], ["Weight", derived ? `${formatNumberWithCommas(derived.weightPounds)} lb` : "—"],
@@ -1398,6 +1411,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-misc"
+              edit={profileEdit("Miscellaneous", "proficiencies-pml")}
               title="Miscellaneous"
             >
               <div className="space-y-2">
@@ -1423,6 +1437,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-languages"
+              edit={profileEdit("Languages", "proficiencies-languages")}
               title={`Languages (${panelLanguages.length})`}
               defaultOpen={false}
             >
@@ -1436,6 +1451,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-skills"
+              edit={profileEdit("Skills", "proficiencies-additional-traits-skills")}
               title={`Skills (${compressedSkills.length})`}
               defaultOpen={false}
             >
@@ -1449,6 +1465,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-traits"
+              edit={profileEdit("Traits", "proficiencies-additional-traits-skills")}
               title={`Traits (${compressedTraits.length})`}
               defaultOpen={false}
             >
@@ -1462,6 +1479,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-utilities"
+              edit={profileEdit("Utilities", "utilities-starting-gear")}
               title="Utilities"
               defaultOpen={false}
             >
@@ -1504,6 +1522,7 @@ export default function Worksheet({
             </div>
             <PersistentAccordionSection
               id="character-notes"
+              edit={profileEdit("Notes", "notes-overview")}
               title="Notes"
               defaultOpen={false}
             >
@@ -1562,6 +1581,7 @@ export default function Worksheet({
             </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-status"
+              edit={profileEdit("Status", unresolvedSteps[0]?.step.value)}
               title={
                 <span
                   className={cn(
