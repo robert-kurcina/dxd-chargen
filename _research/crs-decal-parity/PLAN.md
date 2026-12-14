@@ -68,7 +68,7 @@ Author decision: use Comic Neue for dynamic handwritten CRS values. Vendored unm
 - [ ] Pin tested runtime and document/reuse minimal setup/start scripts with actionable diagnostics; separate research tools from normal use.
 - [ ] Assess later packaging options only if needed; no unapproved database replacement.
 
-Stop requesting further local installations from the author for P9. The immediate next implementation PR is the CI workflow, with P10 investigation parallel. See the application plan for gates.
+Stop requesting further local installations from the author for P9. See the 2026-12-14 decision below and the application plan for current gates.
 
 ## Remaining reviews
 
@@ -77,3 +77,13 @@ Stop requesting further local installations from the author for P9. The immediat
 - [ ] P8. Run the [qualification gates](QUALIFICATION.md), regenerate the full library, inspect every page and record actual outcomes.
 
 For each review report inspected evidence, verified defects, changes, tests, blockers, unresolved rules and next phase. Never promote a historical example into a rule on its own.
+
+## P9 closure of current thread — 2026-12-14
+
+Author chose the non-vector approach and approved the improved result of [PR #85](https://github.com/robert-kurcina/dxd-chargen/pull/85): looks much better; dark red retained. Production target is now 4800 × 6300 px per 576 × 756 pt page (600 DPI), JPEG quality 1, sequential canvas release, Comic Neue Bold for dynamic values, pure black normal text and #990000 unresolved entries. The individual and Admin batch paths share the same nominal resolution. No added runtime dependencies. Earlier vector-only and selectable-text requirements are superseded for production; retain research evidence but do not reopen vector integration without author direction.
+
+- [x] Author accepted improved raster appearance and retained warning color.
+- [ ] Independent embedded-image DPI and dense-sheet wrapping/clipping checks; actual Windows batch performance remains unmeasured. Automated raster qualification workflow was not created successfully (connector error). This is not a prerequisite to closing the current thread.
+- [ ] Continue historical qualifier work per META/guidance/ORDINARY_SPECIALIZATIONS_SYNC.md in a separate thread; Mail terminology and intentionally deferred Any semantics are author-approved but not yet implemented.
+
+P10 portability work remains separate. Do not infer Windows/macOS/Linux qualification from Linux vector research or qualitative author feedback.
