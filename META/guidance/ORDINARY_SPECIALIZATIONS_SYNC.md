@@ -20,3 +20,7 @@ Source authority: explicit author decisions 2026-12-14; [DXD Core #383](https://
 - [ ] Audit remaining dark-red terms across library, distinguishing genuine missing qualifiers from invalid data and application defects.
 
 No Windows setup, PDF exporter architecture or unrelated data changes in this PR.
+
+## Qualifier follow-up
+
+PR #81 audit baseline ([CI](https://github.com/robert-kurcina/dxd-chargen/actions/runs/49247946026)): 22 characters, 118 red terms, 142 source warnings (134 missing qualifiers, 8 required allocations), 466 reconciliation exceptions, zero budget changes. The next slice aligns displayed and validated Read, Deity and Politics contextual qualifiers, persists defaults, and honors Forge overrides. These are contextual defaults, not historical recovery. Unproven Titles, equipment categories, substances, disability targets and Electives remain open. No character records rewritten. Compare the new CI audit and investigate remaining warnings before further changes.
