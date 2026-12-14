@@ -456,24 +456,28 @@ export function calculateCharacterSheet(
   const brawn = Math.max(0, Math.floor(numberValue(source.BrawnLevel)));
   const allometricCarryAdjustment = Math.floor(numberValue(source.AllometricCarryAdjustment));
   const physicality = Math.max(strength, size);
-  const lift = Math.floor(strength / 2 + size) - 9 + allometricCarryAdjustment + brawn;
-  const shoulder = physicality - 9 + allometricCarryAdjustment + brawn;
-  const carry = Math.min(physicality - 9, strength) - 3 + allometricCarryAdjustment + brawn;
+  const lift = overrideOr(source.ForgeLift, Math.floor(strength / 2 + size) - 9 + allometricCarryAdjustment + brawn);
+  const shoulder = overrideOr(source.ForgeShoulder, physicality - 9 + allometricCarryAdjustment + brawn);
+  const carry = overrideOr(source.ForgeCarry, Math.min(physicality - 9, strength) - 3 + allometricCarryAdjustment + brawn);
   set("IndexLift", lift); set("ScalarLift", getScalarValue(lift));
   set("IndexShoulder", shoulder); set("ScalarShoulder", getScalarValue(shoulder));
   set("IndexCarry", carry); set("ScalarCarry", getScalarValue(carry));
 
   const minimumThrow = size - 12;
-  const lob = Math.max(strength - 18, minimumThrow - 12);
-  const pitch = lob + 6;
-  const hurl = Math.max(pitch + 6, strength + Math.floor(size / 2) - 12);
+  const lob = overrideOr(source.ForgeLob, Math.max(strength - 18, minimumThrow - 12));
+  const pitch = overrideOr(source.ForgePitch, lob + 6);
+  const hurl = overrideOr(source.ForgeHurl, Math.max(pitch + 6, strength + Math.floor(size / 2) - 12));
   set("IndexLob", lob); set("ScalarLob", getScalarValue(lob));
   set("IndexPitch", pitch); set("ScalarPitch", getScalarValue(pitch));
   set("IndexHurl", hurl); set("ScalarHurl", getScalarValue(hurl));
 
   const adjMov = numberValue(getDMByValue(strength)) + numberValue(getDMByValue(reflex))
     - numberValue(getDMByValue(size));
-  const { walk, jog, run, mov: movement } = calculateGaits(stature, adjMov);
+  const gaits = calculateGaits(stature, adjMov);
+  const walk = overrideOr(source.ForgeWalk, gaits.walk);
+  const jog = overrideOr(source.ForgeJog, gaits.jog);
+  const run = overrideOr(source.ForgeRun, gaits.run);
+  const movement = run;
   values.MOV = movement;
   set("MOV", movement, `Can Run about ${getScalarValue(run - 12)} MPH; ${getScalarValue(run)} feet per 10 seconds`);
   set("MOVDM", getDMByValue(movement, true));
@@ -481,13 +485,13 @@ export function calculateCharacterSheet(
   set("IndexJog", jog); set("ScalarJog", getScalarValue(jog));
   set("IndexRun", run); set("ScalarRun", getScalarValue(run));
   set("ScalarMphRun", getScalarValue(run - 12));
-  const agilityIndex = movement - 16;
+  const agilityIndex = overrideOr(source.ForgeAgility, movement - 16);
   const agilityDecade = Math.floor(agilityIndex / 10);
   set("ScalarAgility", Number((SCALAR_UC[agilityIndex - 10 * agilityDecade] * 10 ** (agilityDecade + 1)).toPrecision(12)));
 
-  const jumpUp = Math.max(movement - 21, strength - size - 6);
-  const jumpBroad = Math.floor(jumpUp + stature / 10);
-  const jumpDown = Math.max(jumpUp + 3, movement - 12);
+  const jumpUp = overrideOr(source.ForgeUp, Math.max(movement - 21, strength - size - 6));
+  const jumpBroad = overrideOr(source.ForgeBroad, Math.floor(jumpUp + stature / 10));
+  const jumpDown = overrideOr(source.ForgeDown, Math.max(jumpUp + 3, movement - 12));
   set("IndexUp", jumpUp); set("ScalarUp", getScalarValue(jumpUp));
   set("IndexBroad", jumpBroad); set("ScalarBroad", getScalarValue(jumpBroad));
   set("IndexDown", jumpDown); set("ScalarDown", getScalarValue(jumpDown));

@@ -1,3 +1,4 @@
+import { sourceCapability } from '@/lib/legacy-sheet-front-repair';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -85,25 +86,9 @@ function importedProperty(name: string, lookup: Map<string, string>) {
 const importedDisplay = (name: string, detail: string) => ({ ...selection(name), sourceDetail: detail });
 
 function importedCapabilitySelection(item: any): SourcedSelection {
-  const base = selection(item?.name ?? String(item ?? ''), 'player', item?.rank);
-  // Historical creator exports use bare rank 0 for unnumbered capabilities.
-  // Only the new explicit ! notation denotes Familiarization; never reinterpret old ranks.
-  if (base.name.trim().startsWith('!')) throw new Error('Import Zero-rated Skills using the structured post-creation record, not the legacy capability list.');
-  if (base.level === 0) base.level = 1;
-  const specialization = typeof item?.specialization === 'string' && item.specialization.trim()
-    ? item.specialization.trim()
-    : undefined;
-  const specializationRanks = item?.specializationRanks && typeof item.specializationRanks === 'object'
-    ? Object.fromEntries(Object.entries(item.specializationRanks)
-      .map(([name, rank]) => [String(name).trim(), Math.max(1, Math.trunc(Number(rank) || 1))])
-      .filter(([name]) => Boolean(name)))
-    : undefined;
-  return {
-    ...base,
-    sourceDetail: 'Imported character reference',
-    ...(specialization ? { specialization } : {}),
-    ...(specializationRanks && Object.keys(specializationRanks).length ? { specializationRanks } : {}),
-  };
+  const capability = sourceCapability(typeof item === 'string' ? { name: item } : item);
+  if (!capability) throw new Error('Missing legacy capability name.');
+  return capability;
 }
 
 function defaultImportedSocialRankTitle(

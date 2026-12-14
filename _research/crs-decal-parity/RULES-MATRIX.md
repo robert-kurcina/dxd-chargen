@@ -1,4 +1,24 @@
-# Preliminary rules matrix
+# CRS mechanical rules matrix
+
+## P2 source review
+
+Sources below refer to pinned manuscript line numbers. [Core III](https://github.com/robert-kurcina/meta-dxd/blob/5403ad8c80fc5703db6c1881db588f45d8d80535/core/02_Master_Manuscript_Entries/03_Character_Creation.md) supplies common mechanics. [Sarna Len III](https://github.com/robert-kurcina/vault-sarnalen/blob/8224f166a989bebb573aad73da7b4019b164fa3c/book-rewrite/02_Master_Manuscript_Entries/03_Character_Creation.md) and [Sarna Len IV](https://github.com/robert-kurcina/vault-sarnalen/blob/8224f166a989bebb573aad73da7b4019b164fa3c/book-rewrite/02_Master_Manuscript_Entries/04_Character_Options.md) supply setting and Trait details. The family column gives presentation guidance derived from the historical legend. Current rule text does not prescribe PNG grouping.
+
+| Quantity | Evidence and applicability | Stamp decision or remaining issue |
+|---|---|---|
+| Attribute Index and ZED | Core III 149–173, SL III 594 onward and IV 789–797. Klenari −3, Farleen 0, female −1, Early Teen −3 are generation inputs. | Preserve recorded final values. Track each source separately. No combined −4 stamp established. |
+| Notable Feature and Disability | Core III 367–375 and SL III 953–961, 1076–1083. Beyond Zucked pairs −3 ZED with +1 [Zucked]. Feature Attribute values are limited to relevant Tests and unavailable when Distracted. SL IV 6753–6769 separately governs [Zucked X]. | The historical −3 above ZED is evidence for a conditional annotation. Combining a Test DM with the female Index adjustment mixes units. No extra penalty to ZED 12. Do not infer another Disability level from prose. |
+| Bodypoints | Core III 166–173, 3410 and SL III 5270–5279, 5999. Use pre-Overweight SIZ, add applicable sources, minimum 1. Adult sex gate explicitly covers Stature and Build. | Ordinary demographic contributions. Verify the Body column's sex threshold before claiming Giovanna’s historical −2. Her existing lines are Farleen +1 and Early Teen −1. |
+| Hitpoints and Recovery | SL III 5997–6004, 6447–6465, IV 9028–9066. +3 HP per PML once, +1 Recovery per full 3 PML. Attentive regeneration and non-Severe Robust have narrower scope. | Ordinary only for applicable changes. Do not stack two Regeneration modes or repeat PML stars. |
+| Endurance, Resilience, Resistance | SL III 6087–6092, 6431–6483, 6518–6524. Minimum 1. +1 per full 2 PML. Genetic female rank ≥1 gives +1 Endurance and Resilience, zero Resistance. Youth Resilience +2, Early Teen +1. [Zucked X] gives −X Resistance. | Ordinary sources. SIZ in Resistance is a formula input. No basis found for automatic Allometric marks on these fields. |
+| Manapool Index | SL III 4060–4066, 4081–4086, 6453–6456. ZED plus pre-Overweight SIZ DM, less X for Zucked. | Ordinary −X once. Preserve a completed import's recorded amount, including 0. No separate Allometric term. Temporary adapted SIZ needs its own evidence. |
+| Carry and Jump Indexes | Core III 3504–3506, SL III 6035–6063, 6103–6127, 6485–6496. Drop fractions. Named bands give Klenari +2, Alef 0. SL IV 7208–7220 distinguishes Basic Shoulder +1 per 3 Brawn from maximum effort +X. | Allometric family for scaling. Keep ordinary sources separate. Never add Brawn X to every basic load. |
+| Leap | SL III 524–536, 568–571 and SL IV 8288–8297. Genetic +X, acquired +trunc(X/3) with facilitating elements. Biological age bonus acquisition calls for a Test on aging. | Historical +1 cannot establish genetic origin for a saved Skill. No unconditional learned bonus. Review age-grant provenance and any successful acquisition record. |
+| Movement, Throwing, combat | Core III 3430–3436, 3474–3486, SL III 6013–6033, 6065–6077, 6497–6506 and IV 9728 onward. MOV is Run. Sprint is situational. Brawn and Thrower each contribute X/2 before dropping fractions. Thrower X replaces its half bonus on Concentrate+. | Ordinary Index changes only where established. Do not stamp an extra attack DM, range bonus or generic SIZ-based MOV change. |
+
+**Implementation boundary.** Forge now supplies normal physical Indexes to both calculators. Current projection preserves stored Manapool on completed imports. The table below records the earlier baseline and the fallback behavior for payloads without Forge calculations. Unresolved issues include the identity of the historical Leap grant, feature acquisition, temporary magic and representation of a single contribution larger than five. No change to either manuscript.
+
+## P1 baseline
 
 P1 evidence only. The rows describe code at 9f45704, unchanged in b0111cb. The historical page numbers refer to sarnalen.characters.pdf. No current canon ruling is implied. P2 must fill in current Core and book-rewrite revision, section, scope and expected family for each row.
 

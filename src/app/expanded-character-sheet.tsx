@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StaticData } from '@/data';
 import type { CharacterDraft } from '@/lib/character-draft';
-import { projectCharacterSheet, type CharacterSheetData } from '@/lib/character-sheet-projection';
+import { projectCharacterSheet, sheetPhysicalIndexes, type CharacterSheetData } from '@/lib/character-sheet-projection';
 import { calculateProperties } from '@/lib/rules/properties';
 import { adjustedGearValues, availableGoldGp, formatWeaponDamage, carriedItemWeight, displayInventoryName, displayInventoryQuantity, gearSizeAdjustment, isWornEquipment, resolveWornArmor, type InventoryCategory } from '@/lib/rules/utilities';
 import SuspenseSpinner from '@/components/suspense-spinner';
@@ -189,6 +189,7 @@ export function buildCharacterSheetPayload(draft: CharacterDraft, sheet: Charact
     AffinityAttribute: sheet.affinityAttribute ?? '',
     BrawnLevel: derived?.traitAdjustments.brawn ?? 0,
     AllometricCarryAdjustment: derived?.allometric ?? 0,
+    ...sheetPhysicalIndexes(derived),
     SkillsUnresolved: sheet.history.skillsUnresolved,
     TraitsUnresolved: sheet.history.traitsUnresolved,
     SkillsTerms: sheet.history.skillTerms,

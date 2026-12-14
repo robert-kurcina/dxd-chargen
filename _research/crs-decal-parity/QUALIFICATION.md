@@ -1,4 +1,23 @@
-# P0–P1 qualification record
+# CRS qualification record
+
+## P2–P3 review on 98261d5
+
+The [matrix](RULES-MATRIX.md) pins the newer manuscripts. This review used the test TypeScript loader, Node 22.20 and Chrome 158.0.8127.108 on Windows.
+
+- TypeScript and data validation passed. The existing Expert X > Any compatibility warning remains.
+- 47 tests passed across eight suites. A first direct call to the ZED suite omitted its required loader. The package test and combined run with the loader passed.
+- Replayed current file migration, optional source repair and storage normalization for all 22 drafts in memory. Exported each through exportCharacter, serialized to JSON, restored with importCharacter and normalized again. Imported reference lists and projected Skill and Trait terms survived this round trip. All recorded Manapool values matched after projection. This establishes stability after repair, not complete equivalence to earlier records.
+- Chrome listed 22 records in development. A simulated disabled-storage 503 displayed local server guidance. A live production request returned 503 as designed. The development list and administrator page both returned 200.
+- Selected all 22 characters via the administrator UI. The downloaded PDF had 44 pages, one image per page. All 22 iframe loads had nonempty Traits and matching MOV and Run. Visually inspected the lower front and reverse of both fixtures and rechecked Jumping after correcting column order. Giovanna showed Up/Broad/Down −6/−3/3 and Margiela −14/−9/−2. Manapool was 8 and 6 respectively. Full page-by-page review after stamping remains P8.
+- No character file edits, artwork changes, PDF commits or production storage changes. This pass does not qualify decal placement.
+
+Reproduce the focused test run from the project root.
+
+```sh
+node --import ./scripts/test-typescript-loader.mjs --test scripts/crs-parity.test.mjs scripts/movement-gaits.test.mjs scripts/zed-qualification.test.mjs scripts/zero-rated-skills.test.mjs scripts/physiological-limits.test.mjs scripts/familiar-skills.test.mjs scripts/creation-skillpoint-accounting.test.mjs scripts/latent-virtuosity-value.test.mjs
+```
+
+## P0–P1 baseline
 
 ## Inputs
 
