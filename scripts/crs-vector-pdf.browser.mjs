@@ -73,7 +73,12 @@ function inspect(file, expectedPages, names) {
     if (xppi > 0 && yppi > 0) assert.ok(!(w/xppi >= 7.6 && h/yppi >= 9.975), 'Full-page raster detected: ' + line);
   }
   writeFileSync(file + '.images.txt', images);
-  writeFileSync(file + '.fonts.txt', poppler('pdffonts', [file]));
+  const fontInventory = poppler('pdffonts', [file]);
+  writeFileSync(file + '.fonts.txt', fontInventory);
+  for (const weight of ['Regular','Bold']) {
+    const row = fontInventory.split('\n').find(line => new RegExp('ComicNeue[- ]?'+weight,'i').test(line));
+    assert.ok(row && /\byes\s+(yes|no)\s+(yes|no)\s+\d+\s+\d+\s*$/.test(row), 'Expected embedded Comic Neue '+weight);
+  }
   writeFileSync(file + '.text.txt', text);
   poppler('pdftoppm', ['-r', '300', '-png', file, file + '.render']);
 }
@@ -102,6 +107,15 @@ try {
         window.addEventListener('message', loaded);
         window.postMessage({ type: 'dxd-character-sheet', payload }, location.origin);
       }), payload);
+      const loadedFaces = await page.evaluate(async () => {
+        const groups = await Promise.all([400,700].map(weight => document.fonts.load(weight + ' 16px "Comic Neue"')));
+        await document.fonts.ready;
+        return groups.map(group => group.map(face => ({family:face.family,weight:face.weight,status:face.status})));
+      });
+      writeFileSync(join(out,id+'.loaded-fonts.json'), JSON.stringify(loadedFaces,null,2));
+      for (const [index,weight] of [400,700].entries()) {
+        assert.ok(loadedFaces[index].some(face => face.family.replaceAll('"','') === 'Comic Neue' && face.weight === String(weight) && face.status === 'loaded'), 'Missing Comic Neue weight '+weight);
+      }
       // Capture actual existing export before applying test-only print styles.
       const pending = page.waitForEvent('download', { timeout: 30000 });
       await page.locator('#export-pdf').click();

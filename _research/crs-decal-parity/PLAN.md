@@ -54,6 +54,13 @@ P9 gates final P6/P8 visual qualification and further PDF-specific stamp work. S
 - [ ] Run updated harness: browser device scale factor 4; 300 DPI candidate pages and 600 DPI legacy/candidate renders; CDP actual platform-font reports for rendered fields and existing PDF font inventory. CSS font-family alone is not sufficient. CDP may omit native form-control glyph runs; PDF font evidence and visual review remain required.
 - [ ] Compare real glyph appearance, wrapping, clipping and spacing against approved reference; qualify Windows/macOS/Linux fonts before production integration. Do not mark typography complete on Linux fallback parity.
 
+Author decision: use Comic Neue for dynamic handwritten CRS values. Vendored unmodified Regular and Bold TTFs from google/fonts (ofl/comicneue; source blobs 88e9417f0e247c141adbcaa2464107d8d5b55aa1 and 378eb2004a5bdb5ff06e97fc709ec4f1fc205d80), with original SIL OFL 1.1 notice. No external font service or OS font installation. Primary Attribute Arial Bold and static SVG artwork remain unchanged. Existing raster export inlines the same font bytes into its detached SVG image; this is transitional, not a vector export. CI requires both loaded faces and embedded Comic Neue Regular/Bold in vector candidates; visual parity, glyph coverage and clipping remain to be reviewed. The supplied crs.ai is separate static artwork evidence.
+
+- [x] Record successful higher-resolution run [49237734922](https://github.com/robert-kurcina/dxd-chargen/actions/runs/49237734922): all three geometry/structural checks passed; 60 artifacts collected before font selection.
+- [x] Author selected Comic Neue; bundle font assets and update shared Web Sheet CSS and transitional raster font loading.
+- [ ] Execute Comic Neue qualification, inspect 300/600 DPI renders and embedded font report, verify wrapping and clipping. Do not assume legacy SVG image decoding proves font use.
+- [ ] Qualify static artwork from crs.ai independently; no static font substitutions authorized.
+
 ## P10 — Ordinary application setup (parallel recovery)
 
 - [ ] Audit locked native dependency install behavior and supported Node ABI/platform matrix; establish why Windows builds from source. Existing `scripts/run-local.mjs` already bypasses install scripts on Windows and rebuilds esbuild only when Next is absent. Investigate this existing workaround rather than introducing a second launcher; verify SQLite native binding before calling it a complete recovery. Do not ask author to run it as an unqualified fix.
