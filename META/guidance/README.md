@@ -6,6 +6,8 @@ These documents govern the `dxd-chargen` Web client and backend service. [Shared
 
 ## Canon synchronization history
 
+- [Zero-rated Skills synchronization](ZERO_RATED_SKILLS_SYNC.md) — post-creation record compatibility and gameplay ownership boundary.
+
 `CANON_SYNC_v*.md` records how each generator release reconciled the application with Sarna Len / DXD canon. The files remain versioned individually so earlier implementation decisions and corrections can be audited.
 
 ## Development instructions and architecture
