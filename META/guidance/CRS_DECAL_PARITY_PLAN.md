@@ -67,6 +67,21 @@ Record each character's identifier, affected field, historical/stored/generated/
 
 Test Forge, library, standard/expanded CRS, individual PDF, administrator library PDF, import/export, save/reload. Automated coverage: Youth, Species/Lineage/Sex, Allometric Scaling, negative and stacked adjustments, genetic/acquired Leap, conditional effects, removal and demographic changes, opposing adjustments, imported adjusted values, repeated regeneration, round trips, missing assets, out-of-range magnitudes, existing Affinity/Level stamps. Test fresh and imported characters. Inspect rendered front/reverse of both initial fixtures and all pages of regenerated administrator library PDF. Unit tests alone are not visual qualification.
 
+## P9 — Restore vector PDF and Web Sheet presentation parity (priority)
+
+Author reports Forge PDF font and spacing regressions and loss of vector backdrop. Current main confirms that index.html uses crs-front.svg and crs-back.svg, but public/character-creator/app.js renderSheetPage draws the backdrop and fields onto a 1200 × 1575 Canvas; renderPdfPageImages converts each page to JPEG, and createPdf embeds it. src/lib/browser-pdf.ts also embeds full-page JPEGs for batch export. This confirms rasterization, not a verified historical regression commit or exact typography cause.
+
+Treat P9 as a prerequisite for final P6/P8 visual qualification and further PDF-specific decal changes. Existing P4/P5 mechanical provenance and stamps remain valid; do not undo or duplicate them.
+
+1. Audit Git history for the last acceptable export, identify the regression(s), and capture a reproducible Web Sheet and PDF baseline with matching character, viewport-independent sheet geometry and loaded fonts. Inspect drawSheetFields, export-specific CSS, font fallback, font loading, rich text, spacing and responsive/container-relative dimensions.
+2. Investigate browser-native vector PDF generation from the actual shared Web Sheet DOM/CSS first. Compare with the previous implementation or a vector-capable renderer if necessary. Choose the smallest approach that preserves both automatic individual download and administrator multi-character batch download, current deployment constraints and authorization. A print-dialog-only solution is not equivalent; do not introduce a mandatory remote rendering service or new runtime dependency without documenting trade-offs and obtaining approval where required.
+3. Preserve front/back SVG backdrop paths as PDF vector content; embedding the SVG in an intermediate Canvas, raising DPI, or using a full-page screenshot is not acceptable. Preserve text as searchable/selectable text where feasible; document any unavoidable exceptions. Keep portraits and existing decal PNGs raster at appropriate resolution. Inspect actual SVG assets for embedded raster content and do not claim that such content becomes vector.
+4. Use shared presentation rules for font family, resolved font face, weight, size, line height, letter spacing, alignment, wrapping, field positions, rich notes and equipment rows. Wait for font and image readiness; ensure consistent fallback behavior on supported macOS, Windows and Linux browser environments. Use authorized bundled fonts only if needed; do not distribute proprietary fonts without permission. Preserve the existing 576 × 756 pt page geometry unless evidence establishes a different intended size.
+5. Preserve exact front/back order, character data, portrait cropping, decals (including stacked ordinary/Allometric adjustments), Level stars, Zed Affinity, clipping and hidden-page state. Qualify single Forge exports and administrator library batch exports; inspect other export call sites for the same regression.
+6. Test with Margiela, Giovanna and a long/rich text fixture; compare rendered PDF to the Web Sheet at equivalent dimensions, verify fonts/spacing/wrapping and field coordinates, and inspect PDF object structure to prove vector backdrop and absence of a full-page JPEG. Check page count/order/dimensions, selectable text, missing assets, font fallback and batch export. Regenerate the complete library and visually inspect every page. Record actual test results and any platform qualification not performed.
+
+Do not claim completion from an SVG filename, a successful download, or unit tests alone. Report the regression commit if established, chosen implementation and trade-offs, actual visual and structural evidence, and remaining blockers.
+
 ## Acceptance gates
 
 - [x] Existing code and artwork inventory complete. See the [reuse decision](../../_research/crs-decal-parity/DECAL-INVENTORY.md).
@@ -78,9 +93,10 @@ Test Forge, library, standard/expanded CRS, individual PDF, administrator librar
 - [ ] Complete character library reconciliation recorded.
 - [ ] Manual exceptions and historical identity preserved.
 - [ ] Browser and PDF visual parity qualified.
+- [ ] P9: Forge and administrator PDFs preserve vector backdrops and match Web Sheet typography/spacing, with structural and visual evidence; download behavior preserved.
 - [ ] Automated regression tests pass; actual results recorded.
 - [ ] No unrelated changes or competing canon.
 
 ## Execution and PR boundaries
 
-First implementation follow-up: P0–P1 audit and preliminary P2 evidence only. Do not begin broad character migrations or a replacement decal subsystem. Then focused PRs for verified mechanical/import corrections; provenance/stamping; character reconciliation; export qualification. Combine or split only when evidence supports a simpler implementation. Record inspected sources, changes, actual test results, blockers, open decisions and next phase in each PR. Stop at unresolved rule decisions rather than guessing.
+Current execution status is in the linked checklist. Prioritize P9 export diagnosis and architecture before final visual qualification or further PDF-specific decal work. Continue focused mechanical/import corrections and character reconciliation independently where safe. Do not begin broad character migrations or a replacement decal subsystem. Combine or split only when evidence supports a simpler implementation. Record inspected sources, changes, actual test results, blockers, open decisions and next phase in each PR. Stop at unresolved rule decisions rather than guessing.
