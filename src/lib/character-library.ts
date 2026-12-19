@@ -39,7 +39,15 @@ export function rememberCharacterStorageOwner(ownerId: string | null): void {
   } catch { /* Cache scoping remains in memory when browser storage is unavailable. */ }
 }
 
+export function attributeBaseline(draft: CharacterDraft) {
+  const values = Object.fromEntries(draft.intrinsics.attributes.map(attribute => [
+    attribute.name, attribute.adjustments.reduce((value, adjustment) => value + adjustment.amount, attribute.base),
+  ]));
+  return { ageGroup: draft.background.ageGroup, values };
+}
+
 export type CharacterLibraryEntry = {
+  attributeBaseline?: ReturnType<typeof attributeBaseline>;
   fileId?: string;
   /** Account campaign selected for a new account-backed character; active campaigns remain unassigned pending review. */
   accountTargetCampaignId?: string;
@@ -88,6 +96,8 @@ export function migrateCharacterLibrary(value: unknown, fallbackDraft?: unknown)
     const candidate = value as Partial<CharacterLibraryState>;
     if (candidate.schemaVersion === 1 && Array.isArray(candidate.entries)) {
       const entries = candidate.entries.map((entry) => ({
+        attributeBaseline: typeof entry?.attributeBaseline?.ageGroup === 'string' && entry.attributeBaseline.values
+          ? entry.attributeBaseline : undefined,
         fileId: typeof entry?.fileId === 'string' ? entry.fileId : undefined,
         accountTargetCampaignId: typeof entry?.accountTargetCampaignId === 'string' && /^[0-9a-f-]{36}$/i.test(entry.accountTargetCampaignId) ? entry.accountTargetCampaignId : undefined,
         accountTargetCampaignName: typeof entry?.accountTargetCampaignName === 'string' ? entry.accountTargetCampaignName.slice(0, 100) : undefined,
@@ -145,7 +155,9 @@ export function updateActiveDraft(
     entries: library.entries.map((entry) => {
       if (entry.id !== library.activeId) return entry;
       const next = typeof update === 'function' ? update(entry.draft) : update;
-      return { ...entry, updatedAt: timestamp, draft: { ...next, updatedAt: timestamp } };
+      const ageChanged = entry.draft.background.ageGroup && entry.draft.background.ageGroup !== next.background.ageGroup;
+      const baseline = entry.attributeBaseline ?? (entry.fileId || entry.serverRecord || ageChanged ? attributeBaseline(entry.draft) : undefined);
+      return { ...entry, attributeBaseline: baseline, updatedAt: timestamp, draft: { ...next, updatedAt: timestamp } };
     }),
   };
 }
@@ -204,6 +216,6 @@ export function addImportedCharacter(library: CharacterLibraryState, value: unkn
 }
 
 export function exportCharacter(entry: CharacterLibraryEntry): CharacterExportEnvelope {
-  const { serverRecord: _serverRecord, accountTargetCampaignId: _accountTargetCampaignId, accountTargetCampaignName: _accountTargetCampaignName, accountCopyPrivate: _accountCopyPrivate, ...detachedEntry } = entry;
+  const { attributeBaseline: _attributeBaseline, serverRecord: _serverRecord, accountTargetCampaignId: _accountTargetCampaignId, accountTargetCampaignName: _accountTargetCampaignName, accountCopyPrivate: _accountCopyPrivate, ...detachedEntry } = entry;
   return { format: 'dxd-chargen-character', version: 1, exportedAt: now(), character: detachedEntry };
 }

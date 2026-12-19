@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button';
 import { localCampaign } from '@/lib/local-campaigns';
 import { originEligibility } from '@/lib/campaign-origins';
 import { makeCatalogId } from '@/data/catalog-policy';
-import { creationContext, generatePreset, inputLabel, LOCK_SECTIONS, mechanicalPresets } from '@/lib/rules/preset-generation';
+import { workspaceCreationContext, generatePreset, inputLabel, GENERATION_INPUTS, LOCK_SECTIONS, mechanicalPresets } from '@/lib/rules/preset-generation';
 import { useWorkspace } from './workspace-provider';
 
 const selectClass = 'min-h-11 w-full min-w-0 rounded-md border bg-background px-3 text-sm';
 
 export default function PresetGenerationPanel() {
   const { data, draft, setDraft, setMessage } = useWorkspace();
-  const context = creationContext(draft);
+  const context = workspaceCreationContext(draft);
   const presets = mechanicalPresets(data);
   const [tag, setTag] = useState('all');
   const [presetId, setPresetId] = useState(context.presetId ?? presets[0]?.id ?? '');
@@ -24,8 +24,9 @@ export default function PresetGenerationPanel() {
   const filteredPresets = presets.filter(preset => tag === 'all' || preset.tags.includes(tag));
   const tags = Array.from(new Set(presets.flatMap(preset => preset.tags))).sort();
   const locks = new Set(context.locks);
+  const allLocked = locks.size === GENERATION_INPUTS.length;
   const changeLocks = (paths: string[], enabled: boolean) => setDraft(current => {
-    const creation = creationContext(current);
+    const creation = workspaceCreationContext(current);
     const next = new Set(creation.locks);
     for (const path of paths) { if (enabled) next.add(path); else next.delete(path); }
     return { ...current, creation: { ...creation, locks: [...next] } };
@@ -45,7 +46,13 @@ export default function PresetGenerationPanel() {
         <label className="min-w-0 space-y-1 text-sm">Ancestral Group<select aria-label="Ancestral Group" className={selectClass} value={speciesId} onChange={event => { setSpeciesId(event.target.value); setLineageId(''); }}><option value="">Random, respecting locks</option>{groups.map(item => <option key={item.catalogId} value={item.catalogId}>{item.name}</option>)}</select></label>
         <label className="min-w-0 space-y-1 text-sm">Lineage<select aria-label="Lineage" className={selectClass} value={lineageId} disabled={!group} onChange={event => setLineageId(event.target.value)}><option value="">Random, respecting locks</option>{group?.lineages.map(name => <option key={name} value={makeCatalogId('lineage', name)}>{name}</option>)}</select></label>
       </div>
-      <Button type="button" className="min-h-11" disabled={!presetId} onClick={() => setDraft(current => {
+      <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+        <input type="checkbox" checked={allLocked} ref={node => { if (node) node.indeterminate = locks.size > 0 && !allLocked; }}
+          onChange={event => changeLocks(GENERATION_INPUTS, event.target.checked)} />
+        Lock all generation inputs
+      </label>
+      {allLocked && <p className="text-sm text-muted-foreground">Unlock inputs before spinning. Clear the checkbox above to unlock everything.</p>}
+      <Button type="button" className="min-h-11" disabled={!presetId || allLocked} onClick={() => setDraft(current => {
         const generated = generatePreset(current, data, { presetId, speciesId, lineageId }, originEligibility(localCampaign(current.campaignId).originPolicy));
         setMessage('Character generated. Undo restores the previous character; review the remaining Design steps before play.');
         return generated;

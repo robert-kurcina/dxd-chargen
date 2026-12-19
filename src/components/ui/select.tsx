@@ -89,8 +89,8 @@ SelectScrollDownButton.displayName =
 
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", onPointerDownOutside, onCloseAutoFocus, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & { preserveOrder?: boolean }
+>(({ className, children, preserveOrder = false, position = "popper", onPointerDownOutside, onCloseAutoFocus, ...props }, ref) => {
   const clickedOutside = React.useRef(false)
   return (
   <SelectPrimitive.Portal>
@@ -123,7 +123,7 @@ const SelectContent = React.forwardRef<
             "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
         )}
       >
-        {sortedOptions(children)}
+        {preserveOrder ? children : sortedOptions(children)}
       </SelectPrimitive.Viewport>
       <SelectScrollDownButton />
     </SelectPrimitive.Content>

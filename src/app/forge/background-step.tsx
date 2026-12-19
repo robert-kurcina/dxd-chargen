@@ -1,5 +1,6 @@
 'use client';
 
+import { getAgeRankValue } from '@/lib/character-logic';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import Link from 'next/link';
 import { localCampaign } from '@/lib/local-campaigns';
@@ -550,6 +551,10 @@ function RegionSettlementStep({ data, draft, setDraft, allowDisallowedInspection
   );
 }
 
+function ageGroupsByRank(data: StaticData) {
+  return [...data.ageGroups].sort((a, b) => getAgeRankValue(a.rank) - getAgeRankValue(b.rank));
+}
+
 function DemographicsStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepValue'>) {
   const group = getSpeciesChoice(draft, data)?.group ?? null;
   const rank = ageGroupRank(draft, data);
@@ -572,7 +577,7 @@ function DemographicsStep({ data, draft, setDraft }: Omit<BackgroundStepProps, '
       </div>
       <Separator />
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="space-y-2"><Label htmlFor="demographic-age-group">Age Group</Label><Select value={draft.background.ageGroup ?? undefined} onValueChange={(ageGroup) => setBackground({ ageGroup, ageYears: null })}><SelectTrigger id="demographic-age-group"><SelectValue placeholder="Choose Age Group" /></SelectTrigger><SelectContent>{data.ageGroups.map((entry) => <SelectItem key={`${entry.rank}-${entry.ageGroup}`} value={entry.ageGroup}>{entry.ageGroup} [{entry.rank}]</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label htmlFor="demographic-age-group">Age Group</Label><Select value={draft.background.ageGroup ?? undefined} onValueChange={(ageGroup) => setBackground({ ageGroup, ageYears: null })}><SelectTrigger id="demographic-age-group"><SelectValue placeholder="Choose Age Group" /></SelectTrigger><SelectContent preserveOrder>{ageGroupsByRank(data).map((entry) => <SelectItem key={`${entry.rank}-${entry.ageGroup}`} value={entry.ageGroup}>{entry.ageGroup} [{entry.rank}]</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-2"><Label htmlFor="demographic-age-years">Age in years</Label><Input id="demographic-age-years" type="number" min={0} value={draft.background.ageYears ?? ''} onChange={(event) => setBackground({ ageYears: event.target.value === '' ? null : Math.max(0, Number.parseInt(event.target.value, 10) || 0) })} placeholder={group ? `Generated for ${group.name} or enter manually` : 'Set now or after Group'} /></div>
         <div className="space-y-2"><Label htmlFor="demographic-birth-month">Birth Month</Label><Select value={draft.background.birthMonth?.toString()} onValueChange={(value) => setBackground({ birthMonth: Number(value) })}><SelectTrigger id="demographic-birth-month"><SelectValue placeholder="Month 1–12" /></SelectTrigger><SelectContent>{Array.from({ length: 12 }, (_, index) => index + 1).map((month) => <SelectItem key={month} value={String(month)}>Month {month}</SelectItem>)}</SelectContent></Select></div>
       </div>
@@ -597,8 +602,8 @@ function AgeStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepValue
             }
           >
             <SelectTrigger id="age-group"><SelectValue placeholder="Choose an age group" /></SelectTrigger>
-            <SelectContent>
-              {data.ageGroups.map((item) => (
+            <SelectContent preserveOrder>
+              {ageGroupsByRank(data).map((item) => (
                 <SelectItem key={`${item.rank}-${item.ageGroup}`} value={item.ageGroup}>
                   {item.ageGroup} [{item.rank}]
                 </SelectItem>

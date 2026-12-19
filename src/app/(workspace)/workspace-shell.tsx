@@ -1,5 +1,6 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -21,7 +22,8 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
   const activeTab = workspaceTab(pathname);
   const sheet = activeTab === '/sheet';
   const character = activeTab === '/' || activeTab === '/profile';
-  const { draft, dirty, saving, save, saveAccount, isAccountCharacter, accountServerOnly, hasAccountRecord, accountPrivate, setAccountPrivate, online, reset, activeFileId, canUndo, canRedo, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, storageScopeNotice, accountStorageOwner, message, selectedCampaign, downloadBackup, restoreBackup, setMessage } = useWorkspace();
+  const { draft, dirty, saving, reverting, save, saveAs, saveAccount, isAccountCharacter, accountServerOnly, hasAccountRecord, accountPrivate, setAccountPrivate, online, reset, activeFileId, canUndo, canRedo, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, storageScopeNotice, accountStorageOwner, message, selectedCampaign, downloadBackup, restoreBackup, setMessage } = useWorkspace();
+  const [copyName, setCopyName] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'save' | 'reset' | null>(null);
   const backupInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -86,6 +88,7 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
         </div>
         <div className="hidden min-w-0 flex-1 lg:block">{navigation(false)}</div>
         <Button className={cn("h-11 shrink-0", !character && !sheet && "hidden")} disabled={!dirty || saving} onClick={() => setConfirm('save')}>Save</Button>
+        {(character || sheet) && <Button variant="outline" className="h-11 shrink-0 px-2" disabled={saving || reverting} onClick={() => setCopyName(draft.utilities.name ? draft.utilities.name + ' (copy)' : 'New character')}>Save As...</Button>}
       </div>
     </header>
     <input ref={backupInput} type="file" accept=".json,application/json" aria-label="Import character backup" className="hidden" onChange={async event => {
@@ -111,6 +114,18 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
       {(mountedTabs.has('/library') || activeTab === '/library') && <section hidden={activeTab !== '/library'} aria-hidden={activeTab !== '/library'}><Suspense fallback={<SuspenseSpinner panel label="Loading Library…" />}><LibraryWorkspaceView /></Suspense></section>}
     </div>
     <div data-forge-modal-background className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">{navigation(true)}</div>
+    {copyName !== null && createPortal(
+      <ConfirmDialog open title="Save As..." confirmLabel="Save copy" busy={saving}
+        onCancel={() => setCopyName(null)}
+        onConfirm={() => { if (copyName.trim()) void saveAs(copyName).then(() => setCopyName(null)); }}>
+        <p>Save the current edits as {isAccountCharacter && !activeFileId ? 'a new Account Library character' : 'a new character file'} and open the copy. The original stays unchanged.</p>
+        <label className="mt-3 block">Character display name
+          <input autoFocus className="mt-1 block w-full rounded-md border bg-background p-2 text-foreground" value={copyName} disabled={saving}
+            onFocus={event => event.target.select()} onChange={event => setCopyName(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Escape' && !saving) setCopyName(null); }} />
+        </label>
+        {!copyName.trim() && <p role="alert">Enter a name for the copy.</p>}
+      </ConfirmDialog>, document.body)}
     <ConfirmDialog open={confirm === 'save'} title="Save character?" confirmLabel="Save" busy={saving} onCancel={() => setConfirm(null)} onConfirm={() => { void save().then(ok => { if (ok) setConfirm(null); }); }}><p>{isAccountCharacter && !activeFileId ? hasAccountRecord ? 'Save a new version to the Account Library.' : 'Save this character to your Account Library.' : `Write the current character to ${activeFileId || 'a new character file'}.`}</p></ConfirmDialog>
     <ConfirmDialog open={confirm === 'reset'} title="Reset character?" confirmLabel="Reset" onCancel={() => setConfirm(null)} onConfirm={() => { reset(); setConfirm(null); }}><p>Start a new empty draft in the selected campaign. Your current draft remains available in the Library.</p></ConfirmDialog>
   </div></main>;

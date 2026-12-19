@@ -5,7 +5,7 @@ import SuspenseSpinner from '@/components/suspense-spinner';
 import { useRouter } from 'next/navigation';
 import type { StaticData } from '@/data';
 import { createEmptyCharacterDraft, migrateCharacterDraft, type CharacterDraft } from '@/lib/character-draft';
-import { createLibraryEntry, importCharacter, exportCharacter, activeLibraryEntry, browserPersistedLibrary, preserveAccountConflict, CHARACTER_LIBRARY_STORAGE_KEY, LEGACY_DRAFT_STORAGE_KEY, characterLibraryStorageKey, legacyDraftStorageKey, characterHistoryStoragePrefix, CHARACTER_STORAGE_OWNER_KEY, isCharacterStorageOwner, readCharacterStorageOwner, rememberCharacterStorageOwner, migrateCharacterLibrary, PENDING_FILE_LOAD_STORAGE_KEY, updateActiveDraft, type CharacterLibraryState, type CharacterLibraryEntry } from '@/lib/character-library';
+import { attributeBaseline, createLibraryEntry, importCharacter, exportCharacter, activeLibraryEntry, browserPersistedLibrary, preserveAccountConflict, CHARACTER_LIBRARY_STORAGE_KEY, LEGACY_DRAFT_STORAGE_KEY, characterLibraryStorageKey, legacyDraftStorageKey, characterHistoryStoragePrefix, CHARACTER_STORAGE_OWNER_KEY, isCharacterStorageOwner, readCharacterStorageOwner, rememberCharacterStorageOwner, migrateCharacterLibrary, PENDING_FILE_LOAD_STORAGE_KEY, updateActiveDraft, type CharacterLibraryState, type CharacterLibraryEntry } from '@/lib/character-library';
 import { syncHeritageGrantedSelections } from '@/lib/rules/background';
 import { syncIntrinsics } from '@/lib/rules/intrinsics';
 import { syncProficiencies } from '@/lib/rules/proficiencies';
@@ -14,7 +14,7 @@ import { syncUtilities } from '@/lib/rules/utilities';
 import { ADMIN_SETTINGS_EVENT, readAdminSettings, sortLibraryTags } from '@/lib/admin-settings';
 
 import { originAllowed, originChangeAllowed } from '@/lib/campaign-origins';
-import { GenerationConflict, creationContext, seedForCharacter, LOCK_SECTIONS } from '@/lib/rules/preset-generation';
+import { GenerationConflict, workspaceCreationContext, seedForCharacter } from '@/lib/rules/preset-generation';
 import { LOCAL_CAMPAIGNS, CAMPAIGN_SELECTION_KEY, localCampaign } from '@/lib/local-campaigns';
 import { emptyHistory, recordEdit, travel, packHistory, unpackHistory, type History, type Json } from '@/lib/draft-history';
 
@@ -27,6 +27,7 @@ const INITIAL_TIMESTAMP = '1970-01-01T00:00:00.000Z';
 function initialLibraryState(): CharacterLibraryState { return { schemaVersion: 1, activeId: 'initial', entries: [{ id: 'initial', createdAt: INITIAL_TIMESTAMP, updatedAt: INITIAL_TIMESTAMP, draft: createEmptyCharacterDraft() }] }; }
 
 type WorkspaceContextValue = {
+  attributeBaseline: CharacterLibraryEntry['attributeBaseline'];
   selectedCampaign: typeof LOCAL_CAMPAIGNS[number];
   selectCampaign: (id: string) => void;
   createInCampaign: (origin?: CharacterDraft['background']) => void;
@@ -59,6 +60,7 @@ type WorkspaceContextValue = {
   saving: boolean;
   reverting: boolean;
   save: () => Promise<boolean>;
+  saveAs: (name: string) => Promise<boolean>;
   revert: () => Promise<void>;
   reset: () => void;
   loadDraft: (idName: string, value: CharacterDraft) => void;
@@ -266,11 +268,11 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     const before = activeLibraryEntry(current)?.draft; if (!before) return;
     try {
       // Evaluate the updater once, outside React's replayable updater callbacks.
-      const candidate = typeof action === 'function' ? action(structuredClone({ ...before, creation: before.creation ?? { ...creationContext(before), seed: seedForCharacter(current.activeId, readAdminSettings().randomSeed) } })) : action;
+      const candidate = typeof action === 'function' ? action(structuredClone({ ...before, creation: before.creation ?? { ...workspaceCreationContext(before), seed: seedForCharacter(current.activeId, readAdminSettings().randomSeed) } })) : action;
       const after = normalizeDraft(candidate, data);
       if (!originChangeAllowed(localCampaign(after.campaignId).originPolicy, after.campaignId === before.campaignId ? before.background.settlementId : null, after.background.settlementId)) throw new GenerationConflict('This settlement is disallowed as a new starting origin. Its details remain available in Explore origins.');
       // Seeding metadata alone must not turn a no-op editor action into an edit.
-      if (!before.creation && JSON.stringify(snapshot({ ...after, creation: undefined })) === JSON.stringify(snapshot(before))) return;
+      if (!before.creation && after.creation?.locks.length === workspaceCreationContext(before).locks.length && JSON.stringify(snapshot({ ...after, creation: undefined })) === JSON.stringify(snapshot(before))) return;
       const nextHistory = recordEdit(historyRef.current, snapshot(before), snapshot(after));
       if (nextHistory === historyRef.current) return;
       setHistory(nextHistory);
@@ -300,18 +302,19 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     setLibrary(next); restoreHistory(next);
     setActiveFileId(idName); setAccountPrivateChoice(false); setSavedAccountPrivate(false); setSavedAccountSnapshot(''); setSavedSnapshot(comparableDraft(loaded)); setMessage(`Loaded ${idName}`); router.push('/');
   };
-  const saveAccount = async () => {
+  const saveAccount = () => writeAccount();
+  const writeAccount = async (copy?: CharacterDraft) => {
     if (savingRef.current) return false;
     const sourceLibrary = libraryRef.current;
     const sourceEntry = activeLibraryEntry(sourceLibrary);
     if (!sourceEntry) return false;
     const startedId = sourceEntry.id;
-    const startedDraft = structuredClone(sourceEntry.draft);
-    const record = sourceEntry.serverRecord;
+    const startedDraft = structuredClone(copy ?? sourceEntry.draft);
+    const record = copy ? undefined : sourceEntry.serverRecord;
     const privateValue = accountPrivateChoice;
     if (record && comparableDraft(startedDraft) === savedAccountSnapshot && privateValue === savedAccountPrivate) { setMessage('No unsaved Account Library changes.'); return true; }
     const accountDraft = { ...startedDraft, campaignId: sourceEntry.accountTargetCampaignId ? startedDraft.campaignId ?? null : null };
-    const signature = JSON.stringify({ id: record?.id ?? null, version: record?.version ?? null, draft: accountDraft, private: privateValue });
+    const signature = JSON.stringify({ copyOf: copy ? startedId : undefined, id: record?.id ?? null, version: record?.version ?? null, draft: accountDraft, private: privateValue });
     if (accountRequestRef.current?.signature !== signature) accountRequestRef.current = { signature, key: crypto.randomUUID() };
     const idempotencyKey = accountRequestRef.current.key;
     savingRef.current = true; setSaving(true);
@@ -324,7 +327,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
       });
       const result = await response.json().catch(() => ({})) as { id?: string; version?: number; currentVersion?: number; error?: string };
       if (!response.ok) {
-        if (response.status === 409) {
+        if (!copy && response.status === 409) {
           const currentLibrary = libraryRef.current;
           const wasActive = currentLibrary.activeId === startedId;
           const preservedLibrary = preserveAccountConflict(currentLibrary, startedId, privateValue);
@@ -345,6 +348,14 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
       }
       if (!result.id || !Number.isSafeInteger(result.version)) { setMessage('The account save response was incomplete. Your edits remain open in this tab; retry the same request here without reloading.'); return false; }
       accountRequestRef.current = null;
+      if (copy) {
+        setLibraryRefresh(key => key + 1);
+        if (libraryRef.current.activeId === startedId && comparableDraft(activeLibraryEntry(libraryRef.current)!.draft) === comparableDraft(sourceEntry.draft)) {
+          loadAccountDraft(result.id, accountDraft, result.version!, privateValue);
+          setMessage(`Saved ${copy.utilities.name} as a new Account Library character.`);
+        } else setMessage('Copy saved to the Account Library. Your current character is unchanged.');
+        return true;
+      }
       const savedRecord = { id: result.id, version: result.version!, isPrivate: privateValue };
       const currentLibrary = libraryRef.current;
       const currentEntry = currentLibrary.entries.find(entry => entry.id === startedId);
@@ -353,7 +364,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
       const nextLibrary = { ...currentLibrary, entries: currentLibrary.entries.map(entry => {
         if (entry.id !== startedId) return entry;
         const { accountCopyPrivate: _accountCopyPrivate, ...savedEntry } = entry;
-        return { ...savedEntry, serverRecord: { ...savedRecord, mode: record?.mode ?? 'copy' } };
+        return { ...savedEntry, attributeBaseline: attributeBaseline(startedDraft), serverRecord: { ...savedRecord, mode: record?.mode ?? 'copy' } };
       }) };
       setLibrary(nextLibrary);
       if (currentLibrary.activeId === startedId && currentUnchanged) {
@@ -388,30 +399,50 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
       : `Opened Account Library version ${version}.`); router.push('/');
   };
 
-  const save = async () => {
+  const saveAs = async (name: string) => {
+    if (!name.trim() || reverting) return false;
+    const copy = { ...draft, characterId: null, utilities: { ...draft.utilities, name: name.trim() } };
+    return isAccountCharacter && !activeFileId ? writeAccount(copy) : save(copy);
+  };
+  const save = async (copy?: CharacterDraft) => {
     const currentEntry = activeLibraryEntry(libraryRef.current);
-    if (!activeFileId && (currentEntry?.serverRecord || currentEntry?.accountTargetCampaignId)) return saveAccount();
+    if (!copy && !activeFileId && (currentEntry?.serverRecord || currentEntry?.accountTargetCampaignId)) return saveAccount();
     if (savingRef.current) return false;
     savingRef.current = true;
     setSaving(true);
     try {
-      const response = await fetch('/api/character-files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idName: activeFileId, draft }) });
+      const response = await fetch('/api/character-files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idName: copy ? null : activeFileId, draft: copy ?? draft }) });
       if (!response.ok) { setMessage('Save failed.'); return false; }
       const value = await response.json();
-      const savedDraft = normalizeDraft(migrateCharacterDraft(value.draft ?? draft), data);
+      const savedDraft = normalizeDraft(migrateCharacterDraft(value.draft ?? copy ?? draft), data);
       const current = libraryRef.current;
+      if (copy) {
+        setLibraryRefresh(key => key + 1);
+        const source = activeLibraryEntry(current);
+        if (!source || source.id !== currentEntry?.id || comparableDraft(source.draft) !== comparableDraft(draft)) {
+          setMessage(`Saved ${value.idName}. Your current character is unchanged.`);
+          return true;
+        }
+        const entry = { ...createLibraryEntry(savedDraft), fileId: value.idName };
+        setLibrary({ ...current, activeId: entry.id, entries: [...current.entries, entry] });
+        setHistory(emptyHistory());
+        setActiveFileId(value.idName);
+        setSavedSnapshot(comparableDraft(savedDraft));
+        setMessage(`Saved a new character file as ${value.idName}.`);
+        return true;
+      }
       if (activeLibraryEntry(current)?.id !== activeLibraryEntry(library)?.id) {
         setLibraryRefresh(key => key + 1); setMessage('The previous character was saved. Your current character is unchanged.'); return true;
       }
       if (comparableDraft(activeLibraryEntry(current)!.draft) !== comparableDraft(draft)) {
         setLibrary(updateActiveDraft(current, { ...activeLibraryEntry(current)!.draft, characterId: savedDraft.characterId }));
-        setLibrary({ ...libraryRef.current, entries: libraryRef.current.entries.map(entry => entry.id === libraryRef.current.activeId ? { ...entry, fileId: value.idName } : entry) });
+        setLibrary({ ...libraryRef.current, entries: libraryRef.current.entries.map(entry => entry.id === libraryRef.current.activeId ? { ...entry, attributeBaseline: attributeBaseline(savedDraft), fileId: value.idName } : entry) });
         setActiveFileId(value.idName); setSavedSnapshot(comparableDraft(savedDraft)); setLibraryRefresh(key => key + 1);
         setMessage('The earlier version was saved. Newer edits remain unsaved.'); return true;
       }
       setLibrary(updateActiveDraft(current, savedDraft));
       if (JSON.stringify(snapshot(savedDraft)) !== JSON.stringify(snapshot(draft))) setHistory(emptyHistory());
-      setLibrary({ ...libraryRef.current, entries: libraryRef.current.entries.map(entry => entry.id === libraryRef.current.activeId ? { ...entry, fileId: value.idName } : entry) });
+      setLibrary({ ...libraryRef.current, entries: libraryRef.current.entries.map(entry => entry.id === libraryRef.current.activeId ? { ...entry, attributeBaseline: attributeBaseline(savedDraft), fileId: value.idName } : entry) });
       setActiveFileId(value.idName); setSavedSnapshot(comparableDraft(savedDraft)); setLibraryRefresh((key) => key + 1); setMessage(`Saved ${value.idName}`); return true;
     } catch { setMessage('Save failed. The local draft was preserved.'); return false; } finally {
       savingRef.current = false;
@@ -439,8 +470,8 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
   const createInCampaign = (origin?: CharacterDraft['background']) => {
     if (origin && !originAllowed(selectedCampaign.originPolicy, origin.settlementId)) { setMessage('This settlement is disallowed as a new starting origin. Its details remain available in Explore origins.'); return; }
     const empty = createEmptyCharacterDraft();
-    const entry = createLibraryEntry(normalizeDraft({ ...empty, campaignId: selectedCampaign.id, ...(origin ? { background: { ...empty.background, regionId: origin.regionId, settlementId: origin.settlementId }, creation: { ...creationContext(empty), locks: [...LOCK_SECTIONS.Origin] } } : {}) }, data));
-    entry.draft.creation = { ...creationContext(entry.draft), seed: seedForCharacter(entry.id, readAdminSettings().randomSeed) };
+    const entry = createLibraryEntry(normalizeDraft({ ...empty, campaignId: selectedCampaign.id, ...(origin ? { background: { ...empty.background, regionId: origin.regionId, settlementId: origin.settlementId } } : {}) }, data));
+    entry.draft.creation = { ...workspaceCreationContext(entry.draft), seed: seedForCharacter(entry.id, readAdminSettings().randomSeed) };
     setLibrary({ ...libraryRef.current, activeId: entry.id, entries: [...libraryRef.current.entries, entry] });
     setHistory(emptyHistory()); setActiveFileId(null); setAccountPrivateChoice(false); setSavedAccountPrivate(false); setSavedAccountSnapshot(''); setSavedSnapshot('');
     setMessage(`New character in ${selectedCampaign.name}. Your previous draft remains in the Library.`);
@@ -452,7 +483,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     const campaignId = campaign.lifecycle === 'active' && !campaign.isDefault && !campaign.canConfigure ? null : campaign.id;
     const draft = normalizeDraft({ ...empty, campaignId }, data);
     const entry = { ...createLibraryEntry(draft), accountTargetCampaignId: campaign.id, accountTargetCampaignName: campaign.name };
-    entry.draft.creation = { ...creationContext(entry.draft), seed: seedForCharacter(entry.id, readAdminSettings().randomSeed) };
+    entry.draft.creation = { ...workspaceCreationContext(entry.draft), seed: seedForCharacter(entry.id, readAdminSettings().randomSeed) };
     setLibrary({ ...libraryRef.current, activeId: entry.id, entries: [...libraryRef.current.entries, entry] });
     setHistory(emptyHistory()); setActiveFileId(null); setAccountPrivateChoice(false); setSavedAccountPrivate(false); setSavedAccountSnapshot(''); setSavedSnapshot('');
     setMessage(campaign.lifecycle === 'active' && !campaign.isDefault && !campaign.canConfigure
@@ -503,7 +534,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     } catch (error) { setMessage(`Import failed. Existing drafts are unchanged. ${error instanceof Error ? error.message : 'Choose a valid Forge backup.'}`); }
   };
 
-  const value = useMemo<WorkspaceContextValue>(() => ({ downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
+  const value = useMemo<WorkspaceContextValue>(() => ({ attributeBaseline: activeEntry?.attributeBaseline, downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAs, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
   if (!hydrated) return <SuspenseSpinner panel label="Loading character workspace…" className="mx-auto mt-4 max-w-[1440px]" />;
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

@@ -8,6 +8,16 @@ const {tradeCandidacy}=await import('../src/lib/rules/intrinsics.ts');
 const presets=mechanicalPresets(data);
 const wizard=presets.find(p=>p.name==='Wizard > Necromancer');
 const fresh=()=>normalizeGeneratedDraft(createEmptyCharacterDraft(),data);
+test('workspace starts locked and respects saved partial or empty locks', async () => {
+ const {workspaceCreationContext}=await import('../src/lib/rules/preset-generation.ts');
+ const draft=fresh();
+ const initial=workspaceCreationContext(draft);
+ assert.deepEqual(initial.locks,Object.values(LOCK_SECTIONS).flat());
+ for(const locks of [LOCK_SECTIONS.Name,[]]){
+  draft.creation={...initial,locks};
+  assert.deepEqual(workspaceCreationContext(draft).locks,locks);
+ }
+});
 test('all sourced presets have distinct UUIDs and produce eligible Rank 1 characters',()=>{
  assert.equal(new Set(presets.map(p=>p.id)).size,presets.length);
  for(const preset of presets){const result=generatePreset(fresh(),data,{presetId:preset.id});assert.equal(result.intrinsics.tradeRank,1,preset.name);assert.ok(tradeCandidacy(result,data).eligible,preset.name);assert.ok(result.utilities.properName,preset.name);}

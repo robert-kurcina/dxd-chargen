@@ -47,12 +47,16 @@ export type FamiliarSkillRecord = SourcedSelection & {
   baseSkillpoints: number;
 };
 
+type ImportedOverride<T> = { enabled: boolean; legacy: T; value: T };
+
 export type DraftAttribute = {
   name: string;
-  /** Recorded creation roll. For legacy imports this is reconstructed from the immutable Recorded Value. */
+  /** Recorded creation roll, reconstructed for imported characters. */
   base: number;
-  /** Immutable final Attribute value read from a legacy imported sheet. Absent for native Forge characters. */
+  /** Active recorded value used by imported character sheets and rules. */
   recordedValue?: number;
+  /** Original imported value and last edit, retained across Override toggles. */
+  recordedOverride?: { legacy: number; value: number };
   /** True once the legacy Recorded Roll has been reconstructed from the imported Recorded Value. */
   recordedRollDerived?: boolean;
   adjustments: Array<{
@@ -164,6 +168,7 @@ export type CharacterDraft = {
     strifeAttributeRolls: Record<string, number>;
     strifeBonusParent: 'father' | 'mother' | null;
     attributeMethod: 'roll' | 'array' | 'point-buy' | 'imported' | null;
+    overrideImportedAttributes?: boolean;
     attributeArrayId: 'A' | 'B' | 'C' | null;
     attributes: DraftAttribute[];
     tradeId: string | null;
@@ -173,6 +178,8 @@ export type CharacterDraft = {
     zedPurchasedIncrease: number;
     zed: number | null;
     wealthRank: number | null;
+    wealthOverride?: ImportedOverride<number | null>;
+    zedOverride?: ImportedOverride<{ zed: number | null; affinityAttribute: string | null }>;
   };
   finances: {
     /** Authoritative current gp when known. Null falls back to Wealth Rank until the first committed purchase. */

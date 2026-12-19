@@ -487,6 +487,51 @@ function scoreStep(label: string) {
   }
 }
 
+function DesignPanel({ side, collapsed, onToggle, mobileOpen, profile, children }: {
+  side: "left" | "right";
+  collapsed: boolean;
+  onToggle: () => void;
+  mobileOpen: boolean;
+  profile: boolean;
+  children: ReactNode;
+}) {
+  const left = side === "left";
+  const id = left ? "mobile-forge-navigation-panel" : "mobile-forge-character-panel";
+  const label = `${collapsed ? "Expand" : "Collapse"} ${left ? "Creation" : "Profile"} panel`;
+  const Icon = left !== collapsed ? ChevronLeft : ChevronRight;
+  return (
+    <div className={profile ? "contents" : "contents lg:sticky lg:top-44 lg:block lg:h-fit lg:min-w-0"}>
+      {!profile && (
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className={cn(
+            "hidden h-9 w-9 bg-card lg:inline-flex",
+            !collapsed && "absolute top-2 z-10",
+            !collapsed && (left ? "right-2" : "left-2"),
+          )}
+          aria-label={label}
+          title={label}
+          aria-expanded={!collapsed}
+          aria-controls={id}
+          onClick={onToggle}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      )}
+      <Card id={id} className={cn(
+        profile ? (left ? "hidden" : "block w-full") : mobileOpen
+          ? "fixed inset-x-0 bottom-0 top-14 z-[60] block overflow-y-auto rounded-none border-x-0"
+          : "hidden",
+        !profile && (collapsed ? "lg:hidden" : "lg:static lg:block lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-xl lg:border"),
+      )}>
+        {children}
+      </Card>
+    </div>
+  );
+}
+
 export default function Worksheet({
   data,
   draft,
@@ -515,6 +560,8 @@ export default function Worksheet({
   const [activeStepValue, setActiveStepValue] = useState(
     allSteps[0]?.value ?? "",
   );
+  const [creationCollapsed, setCreationCollapsed] = useState(false);
+  const [profileCollapsed, setProfileCollapsed] = useState(false);
   const [showResetConfirmation, setShowResetConfirmation] = useState(false);
   const [displayArmorCoverage, setDisplayArmorCoverage] = useState(false);
   const mobileNav = useMobileNavigation();
@@ -845,15 +892,18 @@ export default function Worksheet({
         </div>
       )}
 
-      <div className={view === "profile" ? "mx-auto max-w-3xl" : "grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_300px]"}>
-        <Card
-          id="mobile-forge-navigation-panel"
-          className={cn(
-            view === "profile" ? "hidden" : mobileNav.isOpen && mobileNav.activeMode === "navigation"
-              ? "fixed inset-x-0 bottom-0 top-14 z-[60] block overflow-y-auto rounded-none border-x-0"
-              : "hidden",
-            view !== "profile" && "lg:sticky lg:inset-auto lg:top-44 lg:z-auto lg:block lg:h-fit lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-xl lg:border",
-          )}
+      <div className={view === "profile" ? "mx-auto max-w-3xl" : cn(
+        "grid gap-4",
+        creationCollapsed
+          ? profileCollapsed ? "lg:grid-cols-[36px_minmax(0,1fr)_36px]" : "lg:grid-cols-[36px_minmax(0,1fr)_300px]"
+          : profileCollapsed ? "lg:grid-cols-[280px_minmax(0,1fr)_36px]" : "lg:grid-cols-[280px_minmax(0,1fr)_300px]",
+      )}>
+        <DesignPanel
+          side="left"
+          collapsed={creationCollapsed}
+          onToggle={() => setCreationCollapsed(value => !value)}
+          mobileOpen={mobileNav.isOpen && mobileNav.activeMode === "navigation"}
+          profile={view === "profile"}
         >
           <CardHeader className="pb-3">
             <CardTitle className="text-base" role="heading" aria-level={2}>Creation</CardTitle>
@@ -930,7 +980,7 @@ export default function Worksheet({
               );
             })}
           </CardContent>
-        </Card>
+        </DesignPanel>
 
         <Card
           ref={assignmentPanelRef}
@@ -1175,16 +1225,14 @@ export default function Worksheet({
           </CardContent>
         </Card>
 
-        <Card
-          id="mobile-forge-character-panel"
-          className={cn(
-            view === "profile" ? "block w-full" : mobileNav.isOpen && mobileNav.activeMode === "character"
-              ? "fixed inset-x-0 bottom-0 top-14 z-[60] block w-full overflow-y-auto rounded-none border-x-0"
-              : "hidden",
-            view !== "profile" && "lg:sticky lg:inset-auto lg:top-44 lg:z-auto lg:block lg:h-fit lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-xl lg:border",
-          )}
+        <DesignPanel
+          side="right"
+          collapsed={profileCollapsed}
+          onToggle={() => setProfileCollapsed(value => !value)}
+          mobileOpen={mobileNav.isOpen && mobileNav.activeMode === "character"}
+          profile={view === "profile"}
         >
-          <CardHeader className="pb-3">
+          <CardHeader className={cn("pb-3", view === "design" && "lg:pl-12 lg:pr-3")}>
             <div className="flex items-start gap-3">
               {summaryEntry("notes-portrait", <img
                 src={panelDraft.utilities.portraitDataUrl || "/character-creator/img/portrait-placeholder.png"}
@@ -1642,7 +1690,7 @@ export default function Worksheet({
               </div>
             </PersistentAccordionSection>
           </CardContent>
-        </Card>
+        </DesignPanel>
       </div>
     </div>
   );

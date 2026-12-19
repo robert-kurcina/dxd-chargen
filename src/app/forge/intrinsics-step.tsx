@@ -3,6 +3,7 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
 
+import { useWorkspace } from '../(workspace)/workspace-provider';
 import { LINEAGE_EXAMPLE_FILES, GROUP_HOLOTYPE_FILES } from '@/lib/lineage-images';
 import type { StaticData } from '@/data';
 import { makeCatalogId } from '@/data/catalog-policy';
@@ -25,6 +26,9 @@ import { isLegacyImportedCharacter, type CharacterDraft, type SourcedSelection }
 import { getAttributeDm } from '@/lib/character-logic';
 import {
   ROLLED_ATTRIBUTES,
+  editImportedAttributes,
+  editImportedWealth,
+  editImportedZed,
   affinityCandidates,
   candidateAttributeValues,
   zedBreakdown,
@@ -209,6 +213,10 @@ function baseValues(draft: CharacterDraft) {
 }
 
 function AttributeRows({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue'>) {
+  const { attributeBaseline: baseline } = useWorkspace();
+  const previousAge = baseline?.ageGroup && baseline.ageGroup !== draft.background.ageGroup
+    ? { ...draft, background: { ...draft.background, ageGroup: baseline.ageGroup } }
+    : null;
   const imported = draft.intrinsics.attributeMethod === 'imported';
   const purchasedTotal = totalPurchasedAttributeIncreases(draft);
   const purchasedSkillpoints = purchasedAttributeSkillpointCost(draft, data);
@@ -266,13 +274,26 @@ function AttributeRows({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'ste
               const sourcedAdjustments = record?.adjustments.filter((adjustment) => adjustment.source !== 'player') ?? [];
               const sourced = sourcedAdjustments.reduce((sum, adjustment) => sum + adjustment.amount, 0);
               const finalValue = getFinalAttributeValue(attribute, draft) ?? values[attribute];
+              const stored = baseline?.values[attribute];
+              const changedByAge = previousAge && typeof stored === 'number' && stored !== finalValue
+                && nonPlayerAdjustmentsForAttribute(attribute, previousAge, data).reduce((sum, adjustment) => sum + adjustment.amount, 0) !== sourced;
+              const changeLabel = `${attribute} was ${stored} at ${baseline?.ageGroup}, now ${finalValue} at ${draft.background.ageGroup}`;
               const canPurchaseMore = purchased < 2 && purchasedTotal < 4;
               const outOfGamut = imported && (values[attribute] < 2 || values[attribute] > 12);
               const sourceDetail = sourcedAdjustments.map((adjustment) => `${adjustment.sourceDetail} ${formatSigned(adjustment.amount)}`).join('; ');
               return (
                 <tr key={attribute} className={cn('border-t', outOfGamut && 'bg-yellow-50/70')}>
                   <td data-label="Attribute" className="px-3 py-2 font-medium">{attribute}</td>
-                  {imported && <td data-label="Recorded value" className="px-3 py-2 text-center font-mono font-semibold">{record?.recordedValue ?? '—'}</td>}
+                  {imported && <td data-label="Recorded value" className="px-3 py-2 text-center font-mono font-semibold">
+                    {draft.intrinsics.overrideImportedAttributes && record?.recordedValue != null ? <>
+                      <div className="flex items-center justify-center gap-2">
+                        <Button type="button" size="icon" variant="outline" className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Decrease ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: -1 }))}><Minus className="h-4 w-4" /></Button>
+                        <span aria-live="polite">{record.recordedValue}</span>
+                        <Button type="button" size="icon" variant="outline" className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Increase ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: 1 }))}><Plus className="h-4 w-4" /></Button>
+                      </div>
+                      <div className="mt-1 font-sans text-xs font-normal text-muted-foreground">Legacy {record.recordedOverride?.legacy ?? record.recordedValue}</div>
+                    </> : record?.recordedValue ?? '—'}
+                  </td>}
                   <td data-label="Recorded roll" className="px-3 py-2 text-center font-mono">
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
                       <span>{values[attribute]}</span>
@@ -302,7 +323,12 @@ function AttributeRows({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'ste
                       <Button type="button" size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" aria-label={`Purchase ${attribute} increase`} disabled={!canPurchaseMore} onClick={() => changePurchased(attribute, 1)}><Plus className="h-3.5 w-3.5" /></Button>
                     </div>
                   </td>}
-                  <td data-label={imported ? 'Current' : 'Final'} className="px-3 py-2 text-center font-semibold">{finalValue}</td>
+                  <td data-label={imported ? 'Current' : 'Final'} className="px-3 py-2 text-center font-semibold">
+                    {finalValue}
+                    {changedByAge && <span className="ml-1 text-xs text-amber-700 dark:text-amber-400" role="img" title={changeLabel} aria-label={changeLabel}>
+                      {finalValue > stored ? '▲' : '▼'}
+                    </span>}
+                  </td>
                   <td data-label="DM" className="px-3 py-2 text-center">{formatSigned(getAttributeDm(finalValue))}</td>
                 </tr>
               );
@@ -312,7 +338,7 @@ function AttributeRows({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'ste
       </div>
       {imported ? (
         <div className="space-y-1 text-xs text-muted-foreground">
-          <p><strong className="text-foreground">Recorded Value</strong> is the immutable Attribute value read from the legacy character sheet.</p>
+          <p><strong className="text-foreground">Recorded Value</strong> shows the imported value or the active override.</p>
           <p><strong className="text-foreground">Recorded Roll</strong> is reconstructed by subtracting known Species/Lineage, sex/age, Trade, and Profession offsets from that Recorded Value.</p>
           <p><strong className="text-foreground">Out of Gamut</strong> means the reconstructed roll is outside the current 3D6 high-two range of 2–12. It is retained unchanged; legacy Attribute trading can legitimately account for such values.</p>
         </div>
@@ -354,7 +380,14 @@ function AttributesStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'st
       {importedFinal ? (
         <div className="rounded-lg border bg-muted/20 p-4">
           <div className="font-medium">Imported legacy Attributes</div>
-          <p className="mt-1 text-xs text-muted-foreground">Recorded Values are preserved exactly as imported. Recorded Rolls are reconstructed for rules that require the original roll; imported Attribute values are read-only in this step.</p>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={draft.intrinsics.overrideImportedAttributes === true} onChange={event => {
+              const enabled = event.target.checked;
+              setDraft(current => editImportedAttributes(current, enabled));
+            }} />
+            Override
+          </label>
+          <p className="text-xs text-muted-foreground">Check Override to adjust Recorded Values. Uncheck it to use the legacy values. Save keeps both sets of values and your checkbox setting.</p>
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-3">
@@ -421,8 +454,7 @@ function TradeStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepVal
         tradeId,
         specializationId: null,
         tradeRank: 1,
-        affinityAttribute: null,
-        zed: null,
+        ...(!isLegacyImportedCharacter(current) && { affinityAttribute: null, zed: null }),
       },
     }, data));
   };
@@ -537,6 +569,16 @@ function TradeStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepVal
   );
 }
 
+function ImportedNumber({ label, value, enabled, adjust }: {
+  label: string; value: number | null; enabled: boolean; adjust: (delta: -1 | 1) => void;
+}) {
+  return <div className="flex items-center gap-3">
+    {enabled && <Button type="button" variant="outline" size="icon" aria-label={`Decrease ${label}`} onClick={() => adjust(-1)}><Minus className="h-4 w-4" /></Button>}
+    <span aria-live="polite">{value ?? 'Not recorded'}</span>
+    {enabled && <Button type="button" variant="outline" size="icon" aria-label={`Increase ${label}`} onClick={() => adjust(1)}><Plus className="h-4 w-4" /></Button>}
+  </div>;
+}
+
 function ZedStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue'>) {
   const pkg = getTradePackage(draft, data);
   const candidates = affinityCandidates(draft, data);
@@ -545,11 +587,31 @@ function ZedStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue
   const purchaseCost = zedPurchaseSkillpointCost(draft, data);
 
   if (isLegacyImportedCharacter(draft)) {
+    const override = draft.intrinsics.zedOverride;
     return <div className="space-y-2 rounded-lg border p-4 text-sm">
       <h3 className="font-semibold">Recorded ZED and Affinity</h3>
-      <p>Affinity: {draft.intrinsics.affinityAttribute ?? 'Not recorded'}</p>
-      <p>ZED: {draft.intrinsics.zed ?? 'Not recorded'}</p>
-      <p className="text-muted-foreground">Imported values are preserved. Reconstructed Attribute Rolls do not establish a new Affinity or authorize new purchases.</p>
+      <label className="flex min-h-11 items-center gap-2 font-medium">
+        <input type="checkbox" checked={override?.enabled ?? false} onChange={event => {
+          const enabled = event.target.checked;
+          setDraft(current => editImportedZed(current, enabled));
+        }} /> Override
+      </label>
+      {override?.enabled ? <>
+        <p className="text-xs text-muted-foreground">Legacy ZED {override.legacy.zed ?? 'not recorded'} · Legacy Affinity {override.legacy.affinityAttribute ?? 'not recorded'}</p>
+        <label className="flex items-center gap-3">Affinity
+          <select className="min-h-11 rounded-md border bg-background px-3" value={draft.intrinsics.affinityAttribute ?? ''} onChange={event => {
+            const affinity = ROLLED_ATTRIBUTES.find(name => name === event.target.value) ?? null;
+            setDraft(current => editImportedZed(current, affinity));
+          }}>
+            <option value="">Not recorded</option>
+            {ROLLED_ATTRIBUTES.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+      </> : <p>Affinity: {draft.intrinsics.affinityAttribute ?? 'Not recorded'}</p>}
+      <div className="flex items-center gap-3">ZED
+        <ImportedNumber label="ZED" value={draft.intrinsics.zed} enabled={!!override?.enabled} adjust={delta => setDraft(current => editImportedZed(current, delta))} />
+      </div>
+      <p className="text-muted-foreground">Uncheck Override to use the legacy values. Save keeps both sets of values. Overrides do not spend Skillpoints.</p>
     </div>;
   }
   if (!pkg || !hasAllRolledAttributes(draft)) {
@@ -632,7 +694,9 @@ function ZedStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue
   );
 }
 
-function WealthStep({ data, draft }: Omit<IntrinsicsStepProps, 'stepValue' | 'setDraft'>) {
+function WealthStep({ data, draft, setDraft }: Omit<IntrinsicsStepProps, 'stepValue'>) {
+  const imported = isLegacyImportedCharacter(draft);
+  const override = draft.intrinsics.wealthOverride;
   const breakdown = wealthBreakdown(draft, data);
   const title = wealthTitle(draft.intrinsics.wealthRank, data);
   const ready = draft.intrinsics.wealthRank != null;
@@ -646,7 +710,17 @@ function WealthStep({ data, draft }: Omit<IntrinsicsStepProps, 'stepValue' | 'se
     <div className="space-y-6">
       <div className="rounded-lg border p-5">
         <div className="text-xs uppercase tracking-wide text-muted-foreground">Wealth Rank</div>
-        <div className="mt-1 text-3xl font-semibold">{ready ? draft.intrinsics.wealthRank : '—'}</div>
+        {imported && <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+          <input type="checkbox" checked={override?.enabled ?? false} onChange={event => {
+            const enabled = event.target.checked;
+            setDraft(current => editImportedWealth(current, enabled));
+          }} /> Override
+        </label>}
+        {imported && override?.enabled && <p className="text-xs text-muted-foreground">Legacy Wealth Rank {override.legacy ?? 'not recorded'}</p>}
+        <div className="mt-1 text-3xl font-semibold">{imported
+          ? <ImportedNumber label="Wealth Rank" value={draft.intrinsics.wealthRank} enabled={!!override?.enabled} adjust={delta => setDraft(current => editImportedWealth(current, delta))} />
+          : ready ? draft.intrinsics.wealthRank : '—'}</div>
+        {imported && <p className="mt-2 text-xs text-muted-foreground">Uncheck Override to use the legacy rank. Save keeps both values.</p>}
         <div className="mt-1 text-sm text-muted-foreground">{title ?? 'Complete Heritage, settlement, and Attributes to calculate Wealth.'}</div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3"><Card><CardHeader className="pb-2"><CardTitle className="text-sm">Personal Wealth</CardTitle></CardHeader><CardContent><div className="text-xl font-semibold">{formatNumberWithCommas(scalarText)} gp</div><div className="text-xs text-muted-foreground">Starting spendable gp</div></CardContent></Card><Card><CardHeader className="pb-2"><CardTitle className="text-sm">Assets — Valuables</CardTitle></CardHeader><CardContent><div className="text-xl font-semibold">{assetValuablesGp == null ? '—' : `${formatNumberWithCommas(assetValuablesGp)} gp`}</div><div className="text-xs text-muted-foreground">Banks, family valuables, movable property</div></CardContent></Card><Card><CardHeader className="pb-2"><CardTitle className="text-sm">Assets — Lands</CardTitle></CardHeader><CardContent><div className="text-xl font-semibold">{assetLandsGp == null ? '—' : `${formatNumberWithCommas(assetLandsGp)} gp`}</div><div className="text-xs text-muted-foreground">Land/family property equivalent</div></CardContent></Card></div>
@@ -672,7 +746,7 @@ function WealthStep({ data, draft }: Omit<IntrinsicsStepProps, 'stepValue' | 'se
           </ul>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Wealth is calculated, not manually entered: Heritage Wealth + KNO DM + applicable starting-economy adjustment.</p>
+      <p className="text-xs text-muted-foreground">{imported ? 'The Heritage, KNO and starting economy figures are shown for reference.' : 'Wealth is calculated from Heritage Wealth, KNO DM and the starting economy adjustment.'}</p>
     </div>
   );
 }
@@ -684,7 +758,7 @@ export default function IntrinsicsStep(props: IntrinsicsStepProps) {
     case 'intrinsics-attributes': return <AttributesStep {...common} />;
     case 'intrinsics-trade-specialization': return <TradeStep {...common} />;
     case 'intrinsics-zed': return <ZedStep {...common} />;
-    case 'intrinsics-wealth': return <WealthStep data={props.data} draft={props.draft} />;
+    case 'intrinsics-wealth': return <WealthStep {...common} />;
     default: return null;
   }
 }

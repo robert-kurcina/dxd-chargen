@@ -459,6 +459,23 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
   return { ...draft, proficiencies: { ...draft.proficiencies, granted: [...retained, ...grants] } };
 }
 
+export function editImportedAttributes(draft: CharacterDraft, change: boolean | { name: RolledAttribute; delta: -1 | 1 }): CharacterDraft {
+  if (draft.intrinsics.attributeMethod !== 'imported') return draft;
+  const enabled = typeof change === 'boolean' ? change : draft.intrinsics.overrideImportedAttributes;
+  if (typeof change !== 'boolean' && !enabled) return draft;
+  const attributes = draft.intrinsics.attributes.map(entry => {
+    if (entry.recordedValue == null || !(ROLLED_ATTRIBUTES as readonly string[]).includes(entry.name)) return entry;
+    if (typeof change !== 'boolean' && change.name !== entry.name) return entry;
+    const legacy = entry.recordedOverride?.legacy ?? entry.recordedValue;
+    const value = (entry.recordedOverride?.value ?? legacy) + (typeof change === 'boolean' ? 0 : change.delta);
+    const recordedValue = enabled ? value : legacy;
+    // Keep the original reconstruction offsets even if lineage or age changed since import.
+    const base = entry.base + (recordedValue - entry.recordedValue);
+    return { ...entry, base, recordedValue, recordedOverride: { legacy, value } };
+  });
+  return { ...draft, intrinsics: { ...draft.intrinsics, overrideImportedAttributes: enabled, attributes } };
+}
+
 function rebuildAttributeAdjustments(draft: CharacterDraft, data: StaticData): CharacterDraft {
   if (draft.intrinsics.attributes.length === 0) return draft;
   const attributes = ROLLED_ATTRIBUTES.map((name) => {
@@ -474,6 +491,7 @@ function rebuildAttributeAdjustments(draft: CharacterDraft, data: StaticData): C
       name,
       base: reconstructedBase,
       ...(recordedValue == null ? {} : { recordedValue, recordedRollDerived: true }),
+      ...(existing?.recordedOverride ? { recordedOverride: existing.recordedOverride } : {}),
       adjustments: [...sourced, ...player],
     } satisfies DraftAttribute;
   });
@@ -484,7 +502,7 @@ function rebuildAttributeAdjustments(draft: CharacterDraft, data: StaticData): C
 /**
  * Reconstruct legacy imported Attribute Rolls exactly once by inverting the
  * deterministic Species/Lineage, sex/age, Trade, and Profession offsets that
- * are known to the current rules. The imported Recorded Value remains immutable.
+ * are known to the current rules. Overrides retain the original imported value.
  * A reconstructed roll may legitimately fall outside the current 2–12 gamut.
  */
 export function reconstructImportedAttributeRolls(draft: CharacterDraft, data: StaticData): CharacterDraft {
@@ -650,6 +668,29 @@ export function wealthTitle(rank: number | null, data: StaticData) {
   return null;
 }
 
+export function editImportedWealth(draft: CharacterDraft, change: boolean | -1 | 1): CharacterDraft {
+  const { wealthOverride, wealthRank } = draft.intrinsics;
+  if (!isLegacyImportedCharacter(draft) || (typeof change === 'number' && !wealthOverride?.enabled)) return draft;
+  const state = wealthOverride ?? { enabled: false, legacy: wealthRank, value: wealthRank };
+  const next = typeof change === 'boolean'
+    ? { ...state, enabled: change }
+    : { ...state, value: (state.value ?? 0) + change };
+  return { ...draft, intrinsics: { ...draft.intrinsics, wealthOverride: next, wealthRank: next.enabled ? next.value : next.legacy } };
+}
+
+export function editImportedZed(draft: CharacterDraft, change: boolean | -1 | 1 | RolledAttribute | null): CharacterDraft {
+  const { zedOverride, zed, affinityAttribute } = draft.intrinsics;
+  if (!isLegacyImportedCharacter(draft) || (typeof change !== 'boolean' && !zedOverride?.enabled)) return draft;
+  const original = { zed, affinityAttribute };
+  const state = zedOverride ?? { enabled: false, legacy: original, value: original };
+  const next = typeof change === 'boolean'
+    ? { ...state, enabled: change }
+    : { ...state, value: typeof change === 'number'
+      ? { ...state.value, zed: (state.value.zed ?? 0) + change }
+      : { ...state.value, affinityAttribute: change } };
+  return { ...draft, intrinsics: { ...draft.intrinsics, zedOverride: next, ...(next.enabled ? next.value : next.legacy) } };
+}
+
 export function syncIntrinsics(draft: CharacterDraft, data: StaticData): CharacterDraft {
   draft = normalizeLegacyLineageIds(draft);
   const importedFinal = isLegacyImportedCharacter(draft);
@@ -679,7 +720,8 @@ export function syncIntrinsics(draft: CharacterDraft, data: StaticData): Charact
     && next.background.settlementId
     && getFinalAttributeValue('KNO', next) != null,
   );
-  const wealthRank = hasWealthInputs ? wealthBreakdown(next, data).total : null;
+  const calculatedWealth = hasWealthInputs ? wealthBreakdown(next, data).total : null;
+  const wealthRank = importedFinal ? draft.intrinsics.wealthRank ?? calculatedWealth : calculatedWealth;
   const maxRank = maximumTradeRank(next, data);
   const tradeRank = next.intrinsics.tradeId
     ? Math.max(1, Math.min(next.intrinsics.tradeRank ?? 1, maxRank))

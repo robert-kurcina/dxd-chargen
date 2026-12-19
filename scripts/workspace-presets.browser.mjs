@@ -12,6 +12,13 @@ try {
   });
   await page.goto('http://127.0.0.1:3000/', { waitUntil: 'networkidle' });
   await page.locator('summary').filter({ hasText: 'Presets and generation locks' }).click();
+  const master = page.getByLabel('Lock all generation inputs');
+  assert.ok(await master.isChecked());
+  assert.ok(await page.getByRole('button', { name: 'Spin character', exact: true }).isDisabled());
+  await master.uncheck();
+  await master.check();
+  assert.ok(await master.isChecked());
+  await master.uncheck();
   await page.getByLabel('Preset tag', { exact: true }).selectOption('Necromancer');
   assert.equal(await page.getByLabel('Mechanical preset').locator('option').count(), 1);
   await page.getByLabel('Ancestral Group', { exact: true }).selectOption({ label: 'Alef' });

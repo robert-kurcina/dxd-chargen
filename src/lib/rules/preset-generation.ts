@@ -29,6 +29,13 @@ export const LOCK_SECTIONS: Record<string, string[]> = {
 };
 const paths = new Set(Object.values(LOCK_SECTIONS).flat());
 export function inputLabel(path: string) { return path.startsWith('attribute.') ? `${path.slice(10)} roll and purchased adjustments` : path.split('.')[1].replace(/Id$/, '').replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()); }
+export const GENERATION_INPUTS = [...paths];
+
+export function workspaceCreationContext(draft: CharacterDraft) {
+  const context = creationContext(draft);
+  return Array.isArray(draft.creation?.locks) ? context : { ...context, locks: [...GENERATION_INPUTS] };
+}
+
 export function creationContext(draft: CharacterDraft) {
   const value = draft.creation;
   return { version: 1 as const, presetId: value?.presetId ?? null, locks: Array.isArray(value?.locks) ? value.locks.filter(path => paths.has(path)) : [], seed: Number.isSafeInteger(value?.seed) ? value!.seed >>> 0 : 0, sequence: Number.isSafeInteger(value?.sequence) && value!.sequence >= 0 ? value!.sequence : 0 };

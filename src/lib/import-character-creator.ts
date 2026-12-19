@@ -955,8 +955,8 @@ function normalizeImportedDraft(draft: CharacterDraft): CharacterDraft {
       specializationId: professionIdentity?.specializationId ?? draft.intrinsics.specializationId,
       ...(dawn ? { childOfStrife: true, strifePairingId: 'hobit', strifeMotherFirst: true, strifeFatherLineageId: 'lineage-indelan', strifeMotherLineageId: 'lineage-farleen', speciesFamilyId: 'species-family-humaniki', speciesId: null, lineageId: null } : {}),
       attributes: normalizedAttributes,
-      affinityAttribute: camilla ? 'INT' : draft.intrinsics.affinityAttribute,
-      zed: camilla ? 14 : draft.intrinsics.zed,
+      affinityAttribute: camilla && !draft.intrinsics.zedOverride ? 'INT' : draft.intrinsics.affinityAttribute,
+      zed: camilla && !draft.intrinsics.zedOverride ? 14 : draft.intrinsics.zed,
       tradeRank: sirMandalore ? 4 : draft.intrinsics.tradeRank,
     },
     properties: {
@@ -1191,7 +1191,9 @@ export async function importCharacterCreatorData(root: string) {
       };
       existingDraft.intrinsics = { ...existingDraft.intrinsics,
         wealthRank: existingDraft.intrinsics.wealthRank ?? repaired.intrinsics.wealthRank,
-        affinityAttribute: existingDraft.intrinsics.affinityAttribute ?? repaired.intrinsics.affinityAttribute,
+        affinityAttribute: existingDraft.intrinsics.zedOverride
+          ? existingDraft.intrinsics.affinityAttribute
+          : existingDraft.intrinsics.affinityAttribute ?? repaired.intrinsics.affinityAttribute,
         ...(raw.details?.genebase?.group === 'Hobit' ? {
           childOfStrife: repaired.intrinsics.childOfStrife, strifePairingId: repaired.intrinsics.strifePairingId,
           strifeFatherLineageId: repaired.intrinsics.strifeFatherLineageId,
