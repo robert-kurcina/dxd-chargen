@@ -1,5 +1,6 @@
 'use client';
 
+import FieldChange from '@/app/forge/field-change';
 import { getAgeRankValue } from '@/lib/character-logic';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import Link from 'next/link';
@@ -431,7 +432,7 @@ function RegionSettlementStep({ data, draft, setDraft, allowDisallowedInspection
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="starting-region">Starting region</Label>
+          <Label htmlFor="starting-region">Starting region<FieldChange draft={draft} path="background.regionId" /></Label>
           {custom && !mapCustom ? <Input id="starting-region" key={`custom-region-${customRegion?.name ?? ''}`} value={customRegion?.name ?? ''} onChange={(event) => setCustomLocation('region', event.target.value)} placeholder="Custom region" maxLength={100} /> : <Select key={`region-${draft.background.regionId ?? 'none'}-${mapCustom ? mapSelectedMarker : 'catalog'}`} value={draft.background.regionId ?? undefined} onValueChange={chooseRegion}>
             <SelectTrigger id="starting-region"><SelectValue placeholder="Choose a region" /></SelectTrigger>
             <SelectContent>
@@ -445,7 +446,7 @@ function RegionSettlementStep({ data, draft, setDraft, allowDisallowedInspection
           </Select>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="starting-settlement">Starting settlement</Label>
+          <Label htmlFor="starting-settlement">Starting settlement<FieldChange draft={draft} path="background.settlementId" /></Label>
           {custom && !mapCustom ? <Input id="starting-settlement" key={`custom-settlement-${customSettlement?.name ?? ''}`} value={customSettlement?.name ?? ''} onChange={(event) => setCustomLocation('settlement', event.target.value)} placeholder="Custom settlement" maxLength={100} /> : <Select
             key={`settlement-${draft.background.regionId ?? 'none'}-${draft.background.settlementId ?? 'none'}`}
             value={draft.background.settlementId ?? undefined}
@@ -570,16 +571,16 @@ function DemographicsStep({ data, draft, setDraft }: Omit<BackgroundStepProps, '
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2"><Label htmlFor="demographic-sex">Sex</Label><Select value={draft.background.sex ?? undefined} onValueChange={(sex) => setBackground({ sex: sex as CharacterDraft['background']['sex'], geneticallyFemale: sex === 'Male' ? false : draft.background.geneticallyFemale })}><SelectTrigger id="demographic-sex"><SelectValue placeholder="Choose Sex" /></SelectTrigger><SelectContent>{['Male','Female','Intersex'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-2"><Label htmlFor="demographic-gender">Gender</Label><Select value={draft.background.gender ?? undefined} onValueChange={(gender) => setBackground({ gender: gender as CharacterDraft['background']['gender'] })}><SelectTrigger id="demographic-gender"><SelectValue placeholder="Choose Gender" /></SelectTrigger><SelectContent>{['Male','Female','Non-binary'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-2 md:col-span-2"><Label htmlFor="demographic-handedness">Handedness</Label><Select value={draft.background.handedness ?? 'Right'} onValueChange={(handedness) => setBackground({ handedness: handedness as CharacterDraft['background']['handedness'] })}><SelectTrigger id="demographic-handedness"><SelectValue placeholder="Choose handedness" /></SelectTrigger><SelectContent><SelectItem value="Right">Right-handed</SelectItem><SelectItem value="Left">Left-handed</SelectItem></SelectContent></Select></div>
+        <div className="space-y-2"><Label htmlFor="demographic-sex">Sex<FieldChange draft={draft} path="background.sex" /></Label><Select value={draft.background.sex ?? undefined} onValueChange={(sex) => setBackground({ sex: sex as CharacterDraft['background']['sex'], geneticallyFemale: sex === 'Male' ? false : draft.background.geneticallyFemale })}><SelectTrigger id="demographic-sex"><SelectValue placeholder="Choose Sex" /></SelectTrigger><SelectContent>{['Male','Female','Intersex'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label htmlFor="demographic-gender">Gender<FieldChange draft={draft} path="background.gender" /></Label><Select value={draft.background.gender ?? undefined} onValueChange={(gender) => setBackground({ gender: gender as CharacterDraft['background']['gender'] })}><SelectTrigger id="demographic-gender"><SelectValue placeholder="Choose Gender" /></SelectTrigger><SelectContent>{['Male','Female','Non-binary'].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2 md:col-span-2"><Label htmlFor="demographic-handedness">Handedness<FieldChange draft={draft} path="background.handedness" /></Label><Select value={draft.background.handedness ?? 'Right'} onValueChange={(handedness) => setBackground({ handedness: handedness as CharacterDraft['background']['handedness'] })}><SelectTrigger id="demographic-handedness"><SelectValue placeholder="Choose handedness" /></SelectTrigger><SelectContent><SelectItem value="Right">Right-handed</SelectItem><SelectItem value="Left">Left-handed</SelectItem></SelectContent></Select></div>
         <label className={cn('flex items-start gap-3 rounded-lg border p-3 md:col-span-2', draft.background.sex === 'Male' && 'opacity-50')}><Checkbox disabled={draft.background.sex === 'Male' || !draft.background.sex} checked={draft.background.geneticallyFemale} onCheckedChange={(value) => setBackground({ geneticallyFemale: Boolean(value) })} /><span><span className="block font-medium">Female Differentiation</span><span className="text-xs text-muted-foreground">Apply genetically female adjustments. Available for non-Male Sex; applies the Group's structured female Attribute, characteristic, Trait, and managed-concern adjustments.</span></span></label>
       </div>
       <Separator />
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="space-y-2"><Label htmlFor="demographic-age-group">Age Group</Label><Select value={draft.background.ageGroup ?? undefined} onValueChange={(ageGroup) => setBackground({ ageGroup, ageYears: null })}><SelectTrigger id="demographic-age-group"><SelectValue placeholder="Choose Age Group" /></SelectTrigger><SelectContent preserveOrder>{ageGroupsByRank(data).map((entry) => <SelectItem key={`${entry.rank}-${entry.ageGroup}`} value={entry.ageGroup}>{entry.ageGroup} [{entry.rank}]</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-2"><Label htmlFor="demographic-age-years">Age in years</Label><Input id="demographic-age-years" type="number" min={0} value={draft.background.ageYears ?? ''} onChange={(event) => setBackground({ ageYears: event.target.value === '' ? null : Math.max(0, Number.parseInt(event.target.value, 10) || 0) })} placeholder={group ? `Generated for ${group.name} or enter manually` : 'Set now or after Group'} /></div>
-        <div className="space-y-2"><Label htmlFor="demographic-birth-month">Birth Month</Label><Select value={draft.background.birthMonth?.toString()} onValueChange={(value) => setBackground({ birthMonth: Number(value) })}><SelectTrigger id="demographic-birth-month"><SelectValue placeholder="Month 1–12" /></SelectTrigger><SelectContent>{Array.from({ length: 12 }, (_, index) => index + 1).map((month) => <SelectItem key={month} value={String(month)}>Month {month}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label htmlFor="demographic-age-group">Age Group<FieldChange draft={draft} path="background.ageGroup" /></Label><Select value={draft.background.ageGroup ?? undefined} onValueChange={(ageGroup) => setBackground({ ageGroup, ageYears: null })}><SelectTrigger id="demographic-age-group"><SelectValue placeholder="Choose Age Group" /></SelectTrigger><SelectContent preserveOrder>{ageGroupsByRank(data).map((entry) => <SelectItem key={`${entry.rank}-${entry.ageGroup}`} value={entry.ageGroup}>{entry.ageGroup} [{entry.rank}]</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label htmlFor="demographic-age-years">Age in years<FieldChange draft={draft} path="background.ageYears" /></Label><Input id="demographic-age-years" type="number" min={0} value={draft.background.ageYears ?? ''} onChange={(event) => setBackground({ ageYears: event.target.value === '' ? null : Math.max(0, Number.parseInt(event.target.value, 10) || 0) })} placeholder={group ? `Generated for ${group.name} or enter manually` : 'Set now or after Group'} /></div>
+        <div className="space-y-2"><Label htmlFor="demographic-birth-month">Birth Month<FieldChange draft={draft} path="background.birthMonth" /></Label><Select value={draft.background.birthMonth?.toString()} onValueChange={(value) => setBackground({ birthMonth: Number(value) })}><SelectTrigger id="demographic-birth-month"><SelectValue placeholder="Month 1–12" /></SelectTrigger><SelectContent>{Array.from({ length: 12 }, (_, index) => index + 1).map((month) => <SelectItem key={month} value={String(month)}>Month {month}</SelectItem>)}</SelectContent></Select></div>
       </div>
       {draft.background.ageGroup && <div className="rounded-lg border bg-muted/30 p-4 text-sm"><div className="flex flex-wrap gap-2"><Badge variant="outline">Age Rank {rank ?? '?'}</Badge>{bonus && <Badge variant="secondary">Bonus {bonus}</Badge>}<Badge variant="outline">Required Disads {requiredDisabilityCount(draft, data)}</Badge></div><div className="mt-3 text-xs text-muted-foreground">Age Group modifiers: {ageModifier ? `CCA ${ageModifier.CCA}, RCA ${ageModifier.RCA}, REF ${ageModifier.REF}, INT ${ageModifier.INT}, KNO ${ageModifier.KNO}, PRE ${ageModifier.PRE}, POW ${ageModifier.POW}, STR ${ageModifier.STR}, FOR ${ageModifier.FOR}, MOV ${ageModifier.MOV}, ZED ${ageModifier.ZED}` : 'none'}; secondary Body {secondary?.Bodypoints ?? 0}, Build {secondary?.Build ?? 0}, Stature {secondary?.Stature ?? 0}, Resilience {secondary?.Resilience ?? 0}.</div></div>}
     </div>
@@ -591,7 +592,7 @@ function AgeStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepValue
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="age-group">Age group</Label>
+          <Label htmlFor="age-group">Age group<FieldChange draft={draft} path="background.ageGroup" /></Label>
           <Select
             value={draft.background.ageGroup ?? undefined}
             onValueChange={(ageGroup) =>
@@ -612,7 +613,7 @@ function AgeStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepValue
           </Select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="age-years">Exact age in years (optional for now)</Label>
+          <Label htmlFor="age-years">Exact age in years (optional for now)<FieldChange draft={draft} path="background.ageYears" /></Label>
           <Input
             id="age-years"
             type="number"
@@ -804,7 +805,7 @@ function SocialRankStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'st
         const rank = data.socialRanks.find((item) => item.catalogId === draft.background.socialRankId);
         if (!rank) return null;
         const options = socialRankTitleOptions(rank, draft.background.gender);
-        return <div className="max-w-md space-y-2 rounded-lg border p-3"><Label htmlFor="social-rank-title">Social Rank title</Label><Select value={draft.background.socialRankTitle ?? ''} onValueChange={(value) => setDraft((current) => ({ ...current, background: { ...current.background, socialRankTitle: value } }))}><SelectTrigger id="social-rank-title"><SelectValue placeholder="Choose social title" /></SelectTrigger><SelectContent>{options.map((title) => <SelectItem key={title} value={title}>{title}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">The numeric Social Rank remains mechanical; this is the character's displayed title or honorific.</p></div>;
+        return <div className="max-w-md space-y-2 rounded-lg border p-3"><Label htmlFor="social-rank-title">Social Rank title<FieldChange draft={draft} path="background.socialRankTitle" /></Label><Select value={draft.background.socialRankTitle ?? ''} onValueChange={(value) => setDraft((current) => ({ ...current, background: { ...current.background, socialRankTitle: value } }))}><SelectTrigger id="social-rank-title"><SelectValue placeholder="Choose social title" /></SelectTrigger><SelectContent>{options.map((title) => <SelectItem key={title} value={title}>{title}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">The numeric Social Rank remains mechanical; this is the character's displayed title or honorific.</p></div>;
       })()}
     </div>
   );
@@ -1128,7 +1129,7 @@ function BeliefStep({ data, draft, setDraft }: Omit<BackgroundStepProps, 'stepVa
       </div>
       {selectedBelief?.isDeity && (
         <div className="space-y-2 rounded-lg border p-4">
-          <Label htmlFor="belief-deity">Deity</Label>
+          <Label htmlFor="belief-deity">Deity<FieldChange draft={draft} path="background.deityId" /></Label>
           <p className="text-xs text-muted-foreground">Any known deity may be chosen; no regional restriction is imposed.</p>
           <Select
             value={draft.background.deityId ?? undefined}

@@ -9,7 +9,7 @@ import { attributeBaseline, createLibraryEntry, importCharacter, exportCharacter
 import { syncHeritageGrantedSelections } from '@/lib/rules/background';
 import { syncIntrinsics } from '@/lib/rules/intrinsics';
 import { syncProficiencies } from '@/lib/rules/proficiencies';
-import { syncProperties } from '@/lib/rules/properties';
+import { applyImportedAgeChange, syncProperties } from '@/lib/rules/properties';
 import { syncUtilities } from '@/lib/rules/utilities';
 import { ADMIN_SETTINGS_EVENT, readAdminSettings, sortLibraryTags } from '@/lib/admin-settings';
 
@@ -32,6 +32,8 @@ type WorkspaceContextValue = {
   selectCampaign: (id: string) => void;
   createInCampaign: (origin?: CharacterDraft['background']) => void;
   createAccountCampaignDraft: (campaign: { id: string; name: string; lifecycle: 'preparing' | 'active' | 'archived'; isDefault?: boolean; canConfigure?: boolean }) => void;
+  archivedEntries: string[];
+  setEntryArchived: (key: string, archived: boolean) => void;
   localEntries: CharacterLibraryState['entries'];
   guestEntries: CharacterLibraryEntry[];
   accountStorageOwner: string | null;
@@ -269,7 +271,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     try {
       // Evaluate the updater once, outside React's replayable updater callbacks.
       const candidate = typeof action === 'function' ? action(structuredClone({ ...before, creation: before.creation ?? { ...workspaceCreationContext(before), seed: seedForCharacter(current.activeId, readAdminSettings().randomSeed) } })) : action;
-      const after = normalizeDraft(candidate, data);
+      const after = normalizeDraft(applyImportedAgeChange(before, candidate, data), data);
       if (!originChangeAllowed(localCampaign(after.campaignId).originPolicy, after.campaignId === before.campaignId ? before.background.settlementId : null, after.background.settlementId)) throw new GenerationConflict('This settlement is disallowed as a new starting origin. Its details remain available in Explore origins.');
       // Seeding metadata alone must not turn a no-op editor action into an edit.
       if (!before.creation && after.creation?.locks.length === workspaceCreationContext(before).locks.length && JSON.stringify(snapshot({ ...after, creation: undefined })) === JSON.stringify(snapshot(before))) return;
@@ -505,6 +507,14 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     router.push('/');
   };
 
+  const setEntryArchived = (key: string, archived: boolean) => {
+    const current = libraryRef.current;
+    const entries = new Set(current.archivedEntries);
+    if (archived) entries.add(key);
+    else entries.delete(key);
+    setLibrary({ ...current, archivedEntries: [...entries] });
+  };
+
   const openLocalDraft = (id: string) => {
     const entry = libraryRef.current.entries.find(item => item.id === id); if (!entry) return;
     const next = { ...libraryRef.current, activeId: id }; setLibrary(next); restoreHistory(next);
@@ -534,7 +544,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     } catch (error) { setMessage(`Import failed. Existing drafts are unchanged. ${error instanceof Error ? error.message : 'Choose a valid Forge backup.'}`); }
   };
 
-  const value = useMemo<WorkspaceContextValue>(() => ({ attributeBaseline: activeEntry?.attributeBaseline, downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAs, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
+  const value = useMemo<WorkspaceContextValue>(() => ({ attributeBaseline: activeEntry?.attributeBaseline, downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, archivedEntries: library.archivedEntries ?? [], setEntryArchived, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAs, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
   if (!hydrated) return <SuspenseSpinner panel label="Loading character workspace…" className="mx-auto mt-4 max-w-[1440px]" />;
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

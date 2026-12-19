@@ -233,3 +233,46 @@ test('age comparison keeps the original values across edits and browser reloads'
   assert.deepEqual(activeLibraryEntry(updateActiveDraft(restored, adult)).attributeBaseline, entry.attributeBaseline);
   assert.equal(exportCharacter(entry).character.attributeBaseline, undefined);
 });
+
+test('changing imported age updates the sheet and scores without stacking on reload or repeated changes', async () => {
+  const { syncIntrinsics, ROLLED_ATTRIBUTES, editImportedZed } = await import('../src/lib/rules/intrinsics.ts');
+  const { applyImportedAgeChange, syncProperties, calculateProperties } = await import('../src/lib/rules/properties.ts');
+  const seed = createEmptyCharacterDraft();
+  Object.assign(seed.background, { ageGroup: 'Adult', ageYears: 29 });
+  Object.assign(seed.intrinsics, {
+    attributeMethod: 'imported', speciesId: 'species-human', lineageId: 'lineage-baminati', zed: 12,
+    attributes: [...ROLLED_ATTRIBUTES.map(name => ({ name, base: 10, recordedValue: 10, adjustments: [] })),
+      { name: 'MOV', base: 17, adjustments: [] }],
+  });
+  seed.completedSteps.push('properties-calculations');
+  seed.properties.calculated = { xp: 123, hitpoints: 31, manapool: 14 };
+  Object.assign(seed.properties, { build: 52, stature: 51, siz: 10, heightInches: 73, weightPounds: 185 });
+  const sync = draft => syncProperties(syncIntrinsics(draft, data), data);
+  const change = (draft, ageGroup) => sync(applyImportedAgeChange(draft, {
+    ...draft, background: { ...draft.background, ageGroup, ageYears: null },
+  }, data));
+  const adult = sync(seed);
+  const elder = change(adult, 'Elder');
+  const sheet = projectCharacterSheet(elder, data);
+  assert.equal(sheet.attributes.find(a => a.name === 'KNO').value, 13);
+  assert.equal(sheet.attributes.find(a => a.name === 'STR').value, 9);
+  assert.equal(sheet.attributes.find(a => a.name === 'ZED').value, 13);
+  assert.equal(elder.intrinsics.attributes.find(a => a.name === 'KNO').recordedValue, 10);
+  const scores = calculateProperties(elder, data);
+  assert.equal(sheet.performance.find(a => a.name === 'Hitpoints').value, scores.hitpoints);
+  assert.equal(sheet.performance.find(a => a.name === 'Resilience').value, scores.resilience);
+  assert.equal(sheet.miscellaneous.find(a => a.name === 'Manapool').value, scores.manapool);
+  assert.equal(elder.properties.calculated.xp, 123);
+  const reloaded = sync(migrateCharacterDraft(JSON.parse(JSON.stringify(normalizeCharacterDraftForStorage(elder)))));
+  assert.deepEqual(reloaded.properties, elder.properties);
+  const again = change(change(reloaded, 'Youth'), 'Elder');
+  assert.equal(again.intrinsics.zed, 13);
+  assert.deepEqual(again.properties, elder.properties);
+  const restored = change(again, 'Adult');
+  assert.equal(restored.background.ageYears, 29);
+  assert.equal(restored.intrinsics.zed, 12);
+  assert.deepEqual(restored.properties, adult.properties);
+  const overridden = editImportedZed(editImportedZed(again, true), 1);
+  assert.equal(overridden.intrinsics.zed, 14);
+  assert.equal(change(overridden, 'Adult').intrinsics.zed, 13);
+});

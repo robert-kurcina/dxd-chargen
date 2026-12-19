@@ -37,6 +37,7 @@ async function metadata(idName: string) {
   const disposition = capabilityDispositionCounts(draft, sarnaLenData);
   return {
     idName,
+    archived: files.includes('.archived'),
     campaignId: draft.campaignId ?? null,
     characterId: draft.characterId ?? idName.split('-')[0],
     versionCount: await versionCount(folder),
@@ -73,6 +74,31 @@ export async function GET() {
   const characters = (await Promise.all(entries.filter((entry) => entry.isDirectory() && safeId(entry.name)).map(async (entry) => { try { return await metadata(entry.name); } catch { return null; } }))).filter(Boolean).sort((a, b) => new Date(b!.updatedAt).getTime() - new Date(a!.updatedAt).getTime() || a!.idName.localeCompare(b!.idName, undefined, { numeric: true, sensitivity: 'base' }));
   return NextResponse.json({ characters });
 }
+// Keep the archive marker outside the draft and version history. It follows file renames.
+export async function PATCH(request: Request) {
+  const blocked = blockLegacyCharacterApi();
+  if (blocked) return blocked;
+  const body = await request.json().catch(() => null);
+  const idName = safeId(body?.idName);
+  if (!idName || typeof body?.archived !== 'boolean') {
+    return NextResponse.json({ error: 'Invalid archive request.' }, { status: 400 });
+  }
+  const entries = await readdir(ROOT, { withFileTypes: true });
+  if (!entries.some(entry => entry.name === idName && entry.isDirectory())) {
+    return NextResponse.json({ error: 'Character not found.' }, { status: 404 });
+  }
+  const folder = path.join(ROOT, idName);
+  const files = await readdir(folder);
+  if (!files.includes('character.json')) return NextResponse.json({ error: 'Character not found.' }, { status: 404 });
+  const marker = path.join(folder, '.archived');
+  if (body.archived) {
+    if (!files.includes('.archived')) await writeFile(marker, new Date().toISOString(), { flag: 'wx' });
+  } else {
+    await rm(marker, { force: true });
+  }
+  return NextResponse.json({ idName, archived: body.archived });
+}
+
 export async function POST(request: Request) {
   const blocked = blockLegacyCharacterApi();
   if (blocked) return blocked;

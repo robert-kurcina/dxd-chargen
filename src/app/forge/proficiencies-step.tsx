@@ -1,5 +1,6 @@
 'use client';
 
+import FieldChange from '@/app/forge/field-change';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { AlertTriangle, Check, Minus, Plus, Search, Trash2 } from 'lucide-react';
 
@@ -487,7 +488,7 @@ function LanguagesStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, '
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-2 rounded-lg border p-3">
-            <Label htmlFor="default-regional-language">Default regional language</Label>
+            <Label htmlFor="default-regional-language">Default regional language<FieldChange draft={draft} path="proficiencies.languages" /></Label>
             <Select value={defaultLanguage?.catalogId ?? ''} onValueChange={(value) => setDraft((current) => setCoreLanguage(current, 'default', value, data))}>
               <SelectTrigger id="default-regional-language"><SelectValue placeholder={suggestion ? `Suggested: ${suggestion.name}` : 'Choose regional language'} /></SelectTrigger>
               <SelectContent>{data.languages.filter((language) => !language.retired || language.id === defaultLanguage?.catalogId).map((language) => <SelectItem key={language.id} value={language.id} disabled={language.retired}>{language.name}</SelectItem>)}</SelectContent>
@@ -496,7 +497,7 @@ function LanguagesStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, '
             {settlement?.languageLayers.length ? <div className="text-xs text-muted-foreground">Toponym/language layers: {settlement.languageLayers.join(' • ')}</div> : null}
           </div>
           <div className="space-y-2 rounded-lg border p-3">
-            <Label htmlFor="heritage-language">Heritage language</Label>
+            <Label htmlFor="heritage-language">Heritage language<FieldChange draft={draft} path="proficiencies.languages" /></Label>
             <Select value={heritageLanguage?.catalogId ?? ''} onValueChange={(value) => setDraft((current) => setCoreLanguage(current, 'heritage', value, data))}>
               <SelectTrigger id="heritage-language"><SelectValue placeholder={heritageSuggestions.length ? `Local layers: ${heritageSuggestions.join(', ')}` : 'Choose Heritage language'} /></SelectTrigger>
               <SelectContent>{data.languages.filter((language) => !language.retired || language.id === heritageLanguage?.catalogId).map((language) => <SelectItem key={language.id} value={language.id} disabled={language.retired}>{language.name}</SelectItem>)}</SelectContent>

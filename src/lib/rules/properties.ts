@@ -1,7 +1,7 @@
 import type { StaticData } from '@/data';
 import { isLegacyImportedCharacter, type CharacterDraft, type SourcedSelection } from '@/lib/character-draft';
 import { getAttributeDm } from '@/lib/character-logic';
-import { getFinalAttributeValue, getLineageName, getSpeciesChoice, getTradePackage, getTradeSpecialization, nonPlayerAdjustmentsForAttribute, strifeParents } from './intrinsics';
+import { sheetAttributeValue, getLineageName, getSpeciesChoice, getTradePackage, getTradeSpecialization, nonPlayerAdjustmentsForAttribute, strifeParents } from './intrinsics';
 import type { StepAssessment } from './background';
 import { calculateGaits } from './movement';
 import { specializationRanksForSelection } from './proficiencies';
@@ -71,12 +71,6 @@ function allSelections(draft: CharacterDraft): SourcedSelection[] {
   ];
 }
 
-function propertyAttributeValue(name: string, draft: CharacterDraft) {
-  const recordedValue = draft.intrinsics.attributes.find((entry) => entry.name === name)?.recordedValue;
-  if (recordedValue != null) return recordedValue;
-  return getFinalAttributeValue(name, draft);
-}
-
 /** Combine grants as highest level +1 per duplicate; add purchased increments separately. */
 export function effectiveTraitLevel(draft: CharacterDraft, traitName: string, include: (selection: SourcedSelection) => boolean = () => true) {
   const key = normalizeName(traitName);
@@ -110,7 +104,7 @@ export function physicalBreakdown(draft: CharacterDraft, data: StaticData) {
   const age = data.characteristicModifiers.find((row) => row.Group === draft.background.ageGroup);
   const trade = getTradePackage(draft, data);
   const specialization = getTradeSpecialization(draft, data);
-  const fort = propertyAttributeValue('FOR', draft);
+  const fort = sheetAttributeValue('FOR', draft);
   if (fort == null) return null;
 
   const lines: AdjustmentLine[] = [
@@ -132,7 +126,7 @@ export function physicalBreakdown(draft: CharacterDraft, data: StaticData) {
     + num(age?.Stature)
     + num(trade?.adjustments.stature)
     + num(specialization?.adjustments.stature)
-    + statureAdjustment
+    + statureAdjustment + (draft.importedAge?.statureOffset ?? 0)
   );
 
   const brawn = effectiveTraitLevel(draft, 'Brawn');
@@ -147,7 +141,7 @@ export function physicalBreakdown(draft: CharacterDraft, data: StaticData) {
     + num(specialization?.adjustments.build)
     + fortDm
     + brawn
-    + buildAdjustment
+    + buildAdjustment + (draft.importedAge?.buildOffset ?? 0)
   );
   const weightAdjustment = Math.max(-9, Math.min(9, Math.trunc(draft.properties.weightAdjustment ?? 0)));
   const build = baseBuild + weightAdjustment;
@@ -230,7 +224,7 @@ function breathHoldingTraining(draft: CharacterDraft, traitName: string) {
 export function hasRecordedPhysique(draft: CharacterDraft): draft is CharacterDraft & {
   properties: { stature: number; build: number; siz: number; heightInches: number; weightPounds: number };
 } {
-  return draft.completedSteps.includes('properties-calculations')
+  return !draft.importedAge && draft.completedSteps.includes('properties-calculations')
     && isLegacyImportedCharacter(draft)
     && draft.properties.stature != null
     && draft.properties.build != null
@@ -257,7 +251,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
       ? scaleRow(draft.properties.build - overweight, data).row.siz
       : draft.properties.siz,
   } : generated;
-  const attr = (name: string) => propertyAttributeValue(name, draft) ?? 0;
+  const attr = (name: string) => sheetAttributeValue(name, draft) ?? 0;
   const dm = (name: string) => getAttributeDm(attr(name));
   const pml = Math.max(1, draft.proficiencies.pml ?? 1);
   const allometricSpeciesName = getSpeciesChoice(draft, data)?.group.name;
@@ -314,14 +308,14 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
 
   const siz = physical.siz;
   const adjMov = dm('STR') + dm('REF') - getAttributeDm(siz);
-  const importedMov = isLegacyImportedCharacter(draft)
+  const importedMov = !draft.importedAge && isLegacyImportedCharacter(draft)
     ? draft.intrinsics.attributes.find((entry) => entry.name === 'MOV')?.base
     : null;
   const baseGaits = calculateGaits(physical.finalStature, adjMov);
   const movementSources = importedMov == null ? nonPlayerAdjustmentsForAttribute('MOV', draft, data) : [];
   const directMovAdjustment = importedMov != null
     ? importedMov - baseGaits.runBase
-    : movementSources.reduce((total, adjustment) => total + adjustment.amount, 0);
+    : movementSources.reduce((total, adjustment) => total + adjustment.amount, draft.importedAge?.movementOffset ?? 0);
   // Playable Sophonts use their established Species/lineage offsets.
   // The Forge has no separate Somaform selector.
   const { walk, jog, run, mov } = calculateGaits(physical.finalStature, adjMov, directMovAdjustment);
@@ -501,6 +495,55 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   };
 }
 
+/** Anchor age changes to the original sheet so repeated edits never accumulate modifiers. */
+export function applyImportedAgeChange(before: CharacterDraft, next: CharacterDraft, data: StaticData): CharacterDraft {
+  const group = before.background.ageGroup;
+  if (!group || !next.background.ageGroup || group === next.background.ageGroup || !isLegacyImportedCharacter(next)) return next;
+  const previous = before.importedAge;
+  const originalGroup = previous?.group ?? group;
+  // A global Override toggle can change the selected ZED and age in the same edit.
+  const originalZed = next.intrinsics.zed == null ? null : next.intrinsics.zed - (previous?.zedOffset ?? 0);
+  if (previous && next.background.ageGroup === originalGroup) {
+    const { importedAge: _age, ...restored } = next;
+    return {
+      ...restored,
+      background: { ...next.background, ageYears: previous.years },
+      intrinsics: { ...next.intrinsics, zed: originalZed },
+      properties: {
+        ...previous.properties,
+        statureAdjustment: next.properties.statureAdjustment,
+        buildAdjustment: next.properties.buildAdjustment,
+        weightAdjustment: next.properties.weightAdjustment,
+        calculated: {
+          ...previous.properties.calculated,
+          ...(next.properties.calculated.xp == null ? {} : { xp: next.properties.calculated.xp }),
+        },
+      },
+    };
+  }
+  const adjustment = (name: string, draft: CharacterDraft) =>
+    nonPlayerAdjustmentsForAttribute(name, draft, data).reduce((sum, line) => sum + line.amount, 0);
+  const original = { ...next, background: { ...next.background, ageGroup: originalGroup } };
+  const zedOffset = adjustment('ZED', next) - adjustment('ZED', original);
+  let baseline = previous;
+  if (!baseline) {
+    const physical = physicalBreakdown(before, data);
+    const scores = calculateProperties(before, data);
+    const statureOffset = physical && hasRecordedPhysique(before) ? before.properties.stature - physical.finalStature : 0;
+    baseline = {
+      group, years: before.background.ageYears, properties: before.properties, zedOffset,
+      statureOffset,
+      buildOffset: physical && hasRecordedPhysique(before) ? before.properties.build - physical.build - statureOffset : 0,
+      movementOffset: scores ? scores.directMovAdjustment - adjustment('MOV', before) : null,
+    };
+  }
+  return {
+    ...next,
+    importedAge: { ...baseline, zedOffset },
+    intrinsics: { ...next.intrinsics, zed: originalZed == null ? null : originalZed + zedOffset },
+  };
+}
+
 export function syncProperties(draft: CharacterDraft, data: StaticData): CharacterDraft {
   // Imported sheets already contain the final, canonical physique and derived
   // scores. Replaying newer Forge rules would double-apply parts of their legacy
@@ -508,7 +551,9 @@ export function syncProperties(draft: CharacterDraft, data: StaticData): Charact
   if (hasRecordedPhysique(draft)) return draft;
   // Imported XP is stored alongside derived scores but is never recalculated.
   const { xp } = draft.properties.calculated;
-  const resources: Record<string, number | string> = xp == null ? {} : { xp };
+  const resources: Record<string, number | string> = draft.importedAge
+    ? { ...draft.importedAge.properties.calculated, ...(xp == null ? {} : { xp }) }
+    : xp == null ? {} : { xp };
   const result = calculateProperties(draft, data);
   if (!result) {
     // A loaded, completed sheet may contain authoritative calculated values from

@@ -21,6 +21,7 @@ import { campaignMatches } from '@/lib/local-campaigns';
 import { PENDING_FILE_LOAD_STORAGE_KEY } from '@/lib/character-library';
 
 export type FileCharacter = {
+  archived?: boolean;
   campaignId?: string | null;
   idName: string;
   name: string;
@@ -90,6 +91,8 @@ export default function CharacterLibraryPanel({
   campaignFilter?: string;
   tagFilter?: string;
 }) {
+  const [showArchived, setShowArchived] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [characters, setCharacters] = useState<FileCharacter[]>([]);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -111,6 +114,29 @@ export default function CharacterLibraryPanel({
   const [savingTags, setSavingTags] = useState(false);
   const exportFrame = useRef<HTMLIFrameElement>(null);
   const exportFrameReady = useRef(false);
+
+  const toggleArchive = async (entry: FileCharacter) => {
+    const archived = !entry.archived;
+    setArchiving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/character-files', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idName: entry.idName, archived }),
+      });
+      if (!response.ok) throw new Error();
+      setCharacters(current => current.map(row => row.idName === entry.idName ? { ...row, archived } : row));
+      setSelectedIds(current => { const next = new Set(current); next.delete(entry.idName); return next; });
+      setMessage(`${archived ? 'Archived' : 'Restored'} ${entry.name || entry.idName}. All saved versions are intact.`);
+    } catch {
+      setError('Could not change the archive status. Refresh the library and try again.');
+    } finally { setArchiving(false); }
+  };
+  const archiveButton = (entry: FileCharacter) => <Button type="button" variant="outline" size="sm"
+    disabled={archiving || exporting || tagEditing} onClick={() => void toggleArchive(entry)}
+    aria-label={`${entry.archived ? 'Restore' : 'Archive'} file ${entry.name || entry.idName}`}>
+    {entry.archived ? 'Restore' : 'Archive'}
+  </Button>;
 
   const reloadCharacters = async () => {
     setError('');
@@ -203,7 +229,7 @@ export default function CharacterLibraryPanel({
     return rows
       .filter(({ entry, ancestry: ancestryValue, profession: professionValue }) => {
         const tags = displayTags(entry);
-        return campaignMatches(entry.campaignId, campaignFilter) && libraryTagMatches(tags, tagFilter) && filters.tags.every((filterTag) => tags.some((tag) => tag.localeCompare(filterTag, undefined, { sensitivity: 'base' }) === 0))
+        return Boolean(entry.archived) === showArchived && campaignMatches(entry.campaignId, campaignFilter) && libraryTagMatches(tags, tagFilter) && filters.tags.every((filterTag) => tags.some((tag) => tag.localeCompare(filterTag, undefined, { sensitivity: 'base' }) === 0))
           && entry.idName.toLocaleLowerCase().includes(normalized.filename)
           && entry.name.toLocaleLowerCase().includes(normalized.name)
           && ancestryValue.toLocaleLowerCase().includes(normalized.ancestry)
@@ -225,7 +251,7 @@ export default function CharacterLibraryPanel({
             : compareText(...values[sort.column]);
         return sort.direction === 'asc' ? result : -result;
       });
-  }, [filters, rows, sort, availableTags, adminMode, campaignFilter, tagFilter]);
+  }, [filters, rows, sort, availableTags, adminMode, campaignFilter, tagFilter, showArchived]);
 
   const open = async (idName: string, versionId = 'current') => {
     const query = versionId === 'current' ? '' : `?version=${encodeURIComponent(versionId)}`;
@@ -416,7 +442,7 @@ export default function CharacterLibraryPanel({
     isVisible('profession') ? 'minmax(130px,1fr)' : null,
     isVisible('updated') ? 'minmax(138px,.85fr)' : null,
     isVisible('filename') ? 'minmax(120px,.8fr)' : null,
-    loadEnabled ? '82px' : null,
+    loadEnabled ? '108px' : null,
   ].filter((value): value is string => Boolean(value)).join(' ');
   const anyFilters = Boolean(filters.filename || filters.name || filters.ancestry || filters.profession || filters.tags.length);
 
@@ -437,6 +463,10 @@ export default function CharacterLibraryPanel({
           {!adminMode && <CardDescription>Filesystem characters from data/characters. Filter or sort the visible columns, then load a character into Forge.</CardDescription>}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button size="sm" variant="outline" disabled={archiving || tagEditing || exporting} aria-pressed={showArchived}
+            onClick={() => { setShowArchived(value => !value); setSelectedIds(new Set()); setMessage(''); }}>
+            {showArchived ? 'Show active files' : `Archived files (${characters.filter(entry => entry.archived).length})`}
+          </Button>
           {adminMode && <Button size="sm" disabled={!selectedIds.size || exporting} onClick={() => setExportConfirmOpen(true)}>{exporting ? 'Exporting…' : 'Export PDF'}</Button>}
           {adminMode && !tagEditing && <Button size="sm" variant="outline" disabled={!selectedIds.size || exporting} onClick={beginTagEditing}>Edit Tags</Button>}
           {adminMode && tagEditing && <><Button size="sm" disabled={!changedTagEntries.length || savingTags} onClick={() => setSaveTagsConfirmOpen(true)}>Save</Button><Button size="sm" variant="outline" disabled={savingTags} onClick={cancelTagEditing}>Cancel</Button></>}
@@ -470,7 +500,7 @@ export default function CharacterLibraryPanel({
       {mobileFiltersOpen && <div className="grid gap-2 rounded-lg border bg-card p-3">{isVisible('name') && mobileColumn !== 'name' && <Input value={filters.name} onChange={(event) => setFilter('name', event.target.value)} placeholder="Character Name" aria-label="Filter by character name" />}{isVisible('tags') && mobileColumn !== 'tags' && <TokenField value={filters.tags} onChange={(tags) => setFilters((current) => ({ ...current, tags }))} allowedTokens={filterTagOptions} placeholder="Add tag filter" ariaLabel="Filter by tags" />}{isVisible('ancestry') && mobileColumn !== 'ancestry' && <Input value={filters.ancestry} onChange={(event) => setFilter('ancestry', event.target.value)} placeholder="Ancestry" aria-label="Filter by ancestry" />}{isVisible('profession') && mobileColumn !== 'profession' && <Input value={filters.profession} onChange={(event) => setFilter('profession', event.target.value)} placeholder="Profession" aria-label="Filter by profession" />}{isVisible('filename') && mobileColumn !== 'filename' && <Input value={filters.filename} onChange={(event) => setFilter('filename', event.target.value)} placeholder="Filename" aria-label="Filter by filename" />}{anyFilters && <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>Clear all filters</Button>}</div>}
     </div>
 
-    <div className="space-y-3 lg:hidden">{visibleRows.map(({ entry, ancestry: ancestryValue, profession: professionValue }) => <article key={entry.idName} className="rounded-lg border bg-card p-3 shadow-sm">{adminMode && <label className="mb-3 flex items-center gap-2 border-b pb-2 text-sm"><Checkbox checked={selectedIds.has(entry.idName)} onCheckedChange={(checked) => toggleSelected(entry.idName, checked === true)} /><span>Select character</span></label>}<div className="flex gap-3">{isVisible('portrait') && <img src={entry.thumbnailUrl ? `${entry.thumbnailUrl}?v=${encodeURIComponent(entry.updatedAt)}` : '/character-creator/img/portrait-placeholder.png'} alt="" className="h-20 w-24 shrink-0 rounded border object-cover" />}<div className="min-w-0 flex-1">{isVisible('name') && <><h3 className="font-semibold">{entry.name || 'Unnamed character'}</h3>{entry.properName && entry.properName !== entry.name && <p className="text-xs text-muted-foreground">{entry.properName}</p>}</>}{isVisible('ancestry') && <p className="mt-2 text-sm">{ancestryValue}</p>}{isVisible('profession') && <p className="text-sm">{professionValue}</p>}{isVisible('tags') && <div className="mt-2">{adminMode && tagEditing ? <TokenField value={pendingTags[entry.idName] ?? sortedTags(entry)} onChange={(tags) => setPendingTags((current) => ({ ...current, [entry.idName]: tags }))} allowedTokens={availableTags} ariaLabel={`Tags for ${entry.name || entry.idName}`} /> : <div className="flex flex-wrap gap-1">{displayTags(entry).map((tag) => <span key={tag} className="rounded-full border bg-muted px-2 py-0.5 text-[11px]">{tag}</span>)}{!displayTags(entry).length && <span className="text-xs text-muted-foreground">No tags</span>}</div>}</div>}</div></div><dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t pt-3 text-xs">{isVisible('temperance') && <><dt className="text-muted-foreground">Temperance</dt><dd>{temperanceText(entry)}</dd></>}{isVisible('updated') && <><dt className="text-muted-foreground">Timestamp</dt><dd><span>{updatedTimestamp(entry.updatedAt).date}</span> <span className="whitespace-nowrap">{updatedTimestamp(entry.updatedAt).time}</span></dd></>}{isVisible('filename') && <><dt className="text-muted-foreground">Filename</dt><dd className="truncate font-mono" title={entry.idName}>{entry.idName}</dd></>}</dl>{loadEnabled && <><Button className="mt-3 w-full" size="sm" onClick={() => void open(entry.idName)}>Load character</Button>{entry.versionCount && entry.versionCount > 1 ? <div className="mt-2 overflow-hidden rounded-md border">{versionAccordion(entry)}</div> : null}</>}</article>)}{!visibleRows.length && <div className="rounded-lg border p-10 text-center text-muted-foreground">{characters.length ? 'No characters match the current filters.' : 'No saved characters.'}</div>}</div>
+    <div className="space-y-3 lg:hidden">{visibleRows.map(({ entry, ancestry: ancestryValue, profession: professionValue }) => <article key={entry.idName} className="rounded-lg border bg-card p-3 shadow-sm">{adminMode && <label className="mb-3 flex items-center gap-2 border-b pb-2 text-sm"><Checkbox checked={selectedIds.has(entry.idName)} onCheckedChange={(checked) => toggleSelected(entry.idName, checked === true)} /><span>Select character</span></label>}<div className="flex gap-3">{isVisible('portrait') && <img src={entry.thumbnailUrl ? `${entry.thumbnailUrl}?v=${encodeURIComponent(entry.updatedAt)}` : '/character-creator/img/portrait-placeholder.png'} alt="" className="h-20 w-24 shrink-0 rounded border object-cover" />}<div className="min-w-0 flex-1">{isVisible('name') && <><h3 className="font-semibold">{entry.name || 'Unnamed character'}</h3>{entry.properName && entry.properName !== entry.name && <p className="text-xs text-muted-foreground">{entry.properName}</p>}</>}{isVisible('ancestry') && <p className="mt-2 text-sm">{ancestryValue}</p>}{isVisible('profession') && <p className="text-sm">{professionValue}</p>}{isVisible('tags') && <div className="mt-2">{adminMode && tagEditing ? <TokenField value={pendingTags[entry.idName] ?? sortedTags(entry)} onChange={(tags) => setPendingTags((current) => ({ ...current, [entry.idName]: tags }))} allowedTokens={availableTags} ariaLabel={`Tags for ${entry.name || entry.idName}`} /> : <div className="flex flex-wrap gap-1">{displayTags(entry).map((tag) => <span key={tag} className="rounded-full border bg-muted px-2 py-0.5 text-[11px]">{tag}</span>)}{!displayTags(entry).length && <span className="text-xs text-muted-foreground">No tags</span>}</div>}</div>}</div></div><dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t pt-3 text-xs">{isVisible('temperance') && <><dt className="text-muted-foreground">Temperance</dt><dd>{temperanceText(entry)}</dd></>}{isVisible('updated') && <><dt className="text-muted-foreground">Timestamp</dt><dd><span>{updatedTimestamp(entry.updatedAt).date}</span> <span className="whitespace-nowrap">{updatedTimestamp(entry.updatedAt).time}</span></dd></>}{isVisible('filename') && <><dt className="text-muted-foreground">Filename</dt><dd className="truncate font-mono" title={entry.idName}>{entry.idName}</dd></>}</dl>{loadEnabled && <><Button className="mt-3 w-full" size="sm" onClick={() => void open(entry.idName)}>Load character</Button><div className="mt-2">{archiveButton(entry)}</div>{entry.versionCount && entry.versionCount > 1 ? <div className="mt-2 overflow-hidden rounded-md border">{versionAccordion(entry)}</div> : null}</>}</article>)}{!visibleRows.length && <div className="rounded-lg border p-10 text-center text-muted-foreground">{showArchived ? 'No archived files match these filters.' : characters.length ? 'No active files match these filters.' : 'No saved characters.'}</div>}</div>
 
     <div role="table" aria-label="Saved characters" className="hidden rounded-lg border lg:block">
       <div role="rowgroup" className={`sticky ${adminMode ? 'top-[44px]' : 'top-14'} z-40 bg-background/95 shadow-sm backdrop-blur`}>
@@ -511,11 +541,11 @@ export default function CharacterLibraryPanel({
             {isVisible('profession') && <div role="cell" className="min-w-0 p-3 text-sm">{professionValue}</div>}
             {isVisible('updated') && <div role="cell" className="p-3 text-xs text-muted-foreground"><span className="block">{updatedTimestamp(entry.updatedAt).date}</span><span className="block whitespace-nowrap">{updatedTimestamp(entry.updatedAt).time}</span></div>}
             {isVisible('filename') && <div role="cell" className="min-w-0 break-all p-3 font-mono text-[11px]">{entry.idName}</div>}
-            {loadEnabled && <div role="cell" className="p-3 text-right"><Button size="sm" onClick={() => void open(entry.idName)}>Load</Button></div>}
+            {loadEnabled && <div role="cell" className="flex flex-col gap-2 p-2"><Button size="sm" onClick={() => void open(entry.idName)}>Load</Button>{archiveButton(entry)}</div>}
           </div>
           {loadEnabled && entry.versionCount && entry.versionCount > 1 && <div role="row" className="border-t bg-muted/10"><div role="cell" className="w-full">{versionAccordion(entry)}</div></div>}
         </Fragment>)}
-        {!visibleRows.length && <div className="p-10 text-center text-muted-foreground">{characters.length ? 'No characters match the current filters.' : 'No saved characters.'}</div>}
+        {!visibleRows.length && <div className="p-10 text-center text-muted-foreground">{showArchived ? 'No archived files match these filters.' : characters.length ? 'No active files match these filters.' : 'No saved characters.'}</div>}
       </div>
     </div>
 

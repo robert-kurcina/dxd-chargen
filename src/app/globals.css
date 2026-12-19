@@ -237,3 +237,34 @@ section:has(input[placeholder="Search Weapons, Armor, and Equipment"])
     transition-duration: .01ms !important;
   }
 }
+
+/* Keep the native scroll range and gutter stable when the thumb disappears. */
+@media (forced-colors: none) {
+  html[data-design-scrollbars],
+  html[data-design-scrollbars] * {
+    scrollbar-color: transparent transparent;
+  }
+
+  html[data-design-scrollbars][data-design-scrolling],
+  html[data-design-scrollbars] [data-design-scrolling] {
+    scrollbar-color: hsl(var(--muted-foreground) / 0.8) transparent;
+  }
+
+  @supports not (scrollbar-color: transparent transparent) {
+    html[data-design-scrollbars]::-webkit-scrollbar,
+    html[data-design-scrollbars] *::-webkit-scrollbar {
+      background: transparent;
+    }
+
+    html[data-design-scrollbars]::-webkit-scrollbar-thumb,
+    html[data-design-scrollbars] *::-webkit-scrollbar-thumb {
+      background: transparent;
+      border-radius: 1rem;
+    }
+
+    html[data-design-scrollbars][data-design-scrolling]::-webkit-scrollbar-thumb,
+    html[data-design-scrollbars] [data-design-scrolling]::-webkit-scrollbar-thumb {
+      background: hsl(var(--muted-foreground) / 0.8);
+    }
+  }
+}

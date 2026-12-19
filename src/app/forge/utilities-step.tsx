@@ -1,5 +1,6 @@
 'use client';
 
+import FieldChange from '@/app/forge/field-change';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, Minus, Plus, Search, Trash2 } from 'lucide-react';
 
@@ -346,7 +347,7 @@ function NameStep({ data, draft, setDraft }: Omit<UtilitiesStepProps, 'stepValue
         </div>
         {supplementaryAvailable && <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-48 space-y-1">
-            <Label htmlFor="name-catalog">Name catalog</Label>
+            <Label htmlFor="name-catalog">Name catalog<FieldChange draft={draft} path="utilities.nameLanguageId" /></Label>
             <Select value={activeCatalog} onValueChange={value => setCatalog(value === 'supplementary' ? 'supplementary' : 'established')}>
               <SelectTrigger id="name-catalog"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="established">Established</SelectItem><SelectItem value="supplementary">Supplementary compounds (provisional)</SelectItem></SelectContent>
@@ -358,8 +359,8 @@ function NameStep({ data, draft, setDraft }: Omit<UtilitiesStepProps, 'stepValue
         <div className="flex flex-wrap gap-2 text-xs"><Badge variant="outline">{language?.name ?? 'No language'}</Badge>{language?.locus && <Badge variant="outline">{language.locus}</Badge>}{languageId === suggested && <Badge variant="secondary">Suggested from known language</Badge>}{generator && <Badge variant="outline">{generator.source}</Badge>}</div>
       </section>
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-2"><Label htmlFor="character-common-name">Table / common name</Label><Input id="character-common-name" value={draft.utilities.name} onChange={(event) => setDraft((current) => ({ ...current, utilities: { ...current.utilities, name: event.target.value } }))} placeholder="Name used during play" /></div>
-        <div className="space-y-2"><Label htmlFor="character-proper-name">Proper / formal name</Label><Input id="character-proper-name" value={draft.utilities.properName} onChange={(event) => setDraft((current) => ({ ...current, utilities: { ...current.utilities, properName: event.target.value } }))} placeholder="Formal or birth name" /></div>
+        <div className="space-y-2"><Label htmlFor="character-common-name">Table / common name<FieldChange draft={draft} path="utilities.name" /></Label><Input id="character-common-name" value={draft.utilities.name} onChange={(event) => setDraft((current) => ({ ...current, utilities: { ...current.utilities, name: event.target.value } }))} placeholder="Name used during play" /></div>
+        <div className="space-y-2"><Label htmlFor="character-proper-name">Proper / formal name<FieldChange draft={draft} path="utilities.properName" /></Label><Input id="character-proper-name" value={draft.utilities.properName} onChange={(event) => setDraft((current) => ({ ...current, utilities: { ...current.utilities, properName: event.target.value } }))} placeholder="Formal or birth name" /></div>
       </section>
       {readings.length > 0 && <section aria-label="Name reading and source concepts" className="space-y-2 rounded-lg border p-3 text-sm">
         {readings.map(reading => <div key={reading.category} className="space-y-1">

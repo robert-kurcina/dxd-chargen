@@ -113,7 +113,19 @@ export type PmlVirtuosityChoice = {
 
 export type CharacterDraft = {
   schemaVersion: 11;
-  creation?: { version: 1; presetId: string | null; locks: string[]; seed: number; sequence: number };
+  /** Retain the imported sheet while a different Age Group is active. */
+  importedAge?: {
+    group: string;
+    years: number | null;
+    properties: CharacterDraft['properties'];
+    statureOffset: number;
+    buildOffset: number;
+    movementOffset: number | null;
+    zedOffset: number;
+  };
+  /** Only the inactive values of fields edited with a Design pencil are stored here. */
+  designOverrides?: { enabled: boolean; fields: Record<string, { value?: unknown }> };
+  creation?: { version: 1; designLocks?: true; presetId: string | null; locks: string[]; seed: number; sequence: number };
   /** Optional for legacy drafts; missing means the Default/unassigned campaign. */
   campaignId?: string | null;
   /** Familiarization acquired during play, not part of the Forge creation allocation. */

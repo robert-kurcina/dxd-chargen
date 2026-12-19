@@ -1,5 +1,6 @@
 "use client";
 
+import FieldChange from '@/app/forge/field-change';
 import {
   type ReactNode,
   useEffect,
@@ -13,6 +14,7 @@ import {
   AlertTriangle,
   Check,
   Dices,
+  Pencil,
   ChevronLeft,
   ChevronRight,
   Circle,
@@ -40,6 +42,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createEmptyCharacterDraft,
+  isLegacyImportedCharacter,
   type CharacterDraft,
 } from "@/lib/character-draft";
 import {
@@ -57,6 +60,7 @@ import {
 import {
   assessIntrinsicStep,
   getFinalAttributeValue,
+  sheetAttributeValue,
   getLineageName,
   getSpeciesChoice,
   getTradePackage,
@@ -99,6 +103,8 @@ import {
   personalWealthGp,
   startingGearTotals,
 } from "@/lib/rules/utilities";
+import { recordDesignEdit, sectionUnlocked, setDesignOverride, STEP_LOCKS, stepFields } from "@/lib/rules/design-overrides";
+import { inputLabel, workspaceCreationContext } from "@/lib/rules/preset-generation";
 import { generateLockedStep } from "@/lib/rules/preset-generation";
 import { canGenerateStep } from "@/lib/rules/generate-step";
 import { formatDesires } from "@/lib/rules/desires";
@@ -225,7 +231,7 @@ function NotesEditor({
       </section>
       <section className="space-y-2 rounded-lg border p-4">
         <div className="flex justify-between">
-          <label htmlFor="misc-notes" className="font-medium">Notes</label>
+          <label htmlFor="misc-notes" className="font-medium">Notes<FieldChange draft={draft} path="utilities.notes" /></label>
           <span id="misc-notes-count" className="text-xs text-muted-foreground">
             {formatNumberWithCommas(draft.utilities.notes.length)}/1,000
           </span>
@@ -241,7 +247,7 @@ function NotesEditor({
       </section>
       <section className="space-y-2 rounded-lg border p-4">
         <div className="flex justify-between">
-          <label htmlFor="misc-backstory" className="font-medium">Backstory</label>
+          <label htmlFor="misc-backstory" className="font-medium">Backstory<FieldChange draft={draft} path="utilities.backstory" /></label>
           <span id="misc-backstory-count" className="text-xs text-muted-foreground">
             {formatNumberWithCommas(draft.utilities.backstory.length)}/1,000
           </span>
@@ -487,6 +493,35 @@ function scoreStep(label: string) {
   }
 }
 
+function useDesignScrollbars(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const root = document.documentElement;
+    const timers = new Map<Element, number>();
+    root.setAttribute("data-design-scrollbars", "");
+    // Scroll events do not bubble. Capture page, panel and nested table scrolls separately.
+    const onScroll = (event: Event) => {
+      const target = event.target === document ? root : event.target;
+      if (!(target instanceof Element)) return;
+      window.clearTimeout(timers.get(target));
+      target.setAttribute("data-design-scrolling", "");
+      timers.set(target, window.setTimeout(() => {
+        target.removeAttribute("data-design-scrolling");
+        timers.delete(target);
+      }, 800));
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("scroll", onScroll, true);
+      root.removeAttribute("data-design-scrollbars");
+      timers.forEach((timer, target) => {
+        window.clearTimeout(timer);
+        target.removeAttribute("data-design-scrolling");
+      });
+    };
+  }, [enabled]);
+}
+
 function DesignPanel({ side, collapsed, onToggle, mobileOpen, profile, children }: {
   side: "left" | "right";
   collapsed: boolean;
@@ -524,7 +559,7 @@ function DesignPanel({ side, collapsed, onToggle, mobileOpen, profile, children 
         profile ? (left ? "hidden" : "block w-full") : mobileOpen
           ? "fixed inset-x-0 bottom-0 top-14 z-[60] block overflow-y-auto rounded-none border-x-0"
           : "hidden",
-        !profile && (collapsed ? "lg:hidden" : "lg:static lg:block lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-xl lg:border"),
+        !profile && (collapsed ? "lg:hidden" : "lg:static lg:block lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto lg:rounded-xl lg:border"),
       )}>
         {children}
       </Card>
@@ -560,6 +595,8 @@ export default function Worksheet({
   const [activeStepValue, setActiveStepValue] = useState(
     allSteps[0]?.value ?? "",
   );
+  useDesignScrollbars(view === "design");
+  const [editingStep, setEditingStep] = useState<string | null>(null);
   const [creationCollapsed, setCreationCollapsed] = useState(false);
   const [profileCollapsed, setProfileCollapsed] = useState(false);
   const [showResetConfirmation, setShowResetConfirmation] = useState(false);
@@ -581,6 +618,7 @@ export default function Worksheet({
   }, [view, activeStepValue, stepRequest]);
 
   const selectStep = (stepValue: string) => {
+    setEditingStep(null);
     pendingStepFocus.current = true;
     setStepRequest(count => count + 1);
     if (view === "profile") router.push("/");
@@ -618,13 +656,40 @@ export default function Worksheet({
     </>, cn("grid items-start gap-x-3", columns), label);
   }
 
-  const updateDraft: Dispatch<SetStateAction<CharacterDraft>> = setDraft;
 
   const activeIndex = Math.max(
     0,
     allSteps.findIndex((step) => step.value === activeStepValue),
   );
   const activeStep = allSteps[activeIndex] ?? allSteps[0];
+  const stepId = activeStep?.value ?? "";
+  const stepLocks = STEP_LOCKS[stepId] ?? [];
+  const unlocked = sectionUnlocked(draft, stepId);
+  const editing = unlocked && editingStep === stepId && draft.designOverrides?.enabled === true;
+  const protectedSection = stepLocks.length > 0 && (isLegacyImportedCharacter(draft) || !!draft.characterId || !!draft.designOverrides);
+  const readOnly = protectedSection && !editing;
+  const changedFields = draft.designOverrides?.enabled
+    ? stepFields(stepId).filter(path => draft.designOverrides?.fields[path]) : [];
+  const updateDraft: Dispatch<SetStateAction<CharacterDraft>> = action => {
+    if (readOnly) return;
+    if (!editing) return setDraft(action);
+    setDraft(current => {
+      const next = typeof action === "function" ? action(structuredClone(current)) : action;
+      return recordDesignEdit(current, next);
+    });
+  };
+  const toggleSectionLock = () => {
+    setEditingStep(null);
+    setDraft(current => {
+      const creation = workspaceCreationContext(current);
+      const locks = new Set(creation.locks);
+      for (const path of stepLocks) {
+        if (unlocked) locks.add(path);
+        else locks.delete(path);
+      }
+      return { ...current, creation: { ...creation, designLocks: true, locks: [...locks] } };
+    });
+  };
   const stepAssessment = (stepValue: string) => {
     const configuredStep = allSteps.find((step) => step.value === stepValue);
     if (configuredStep && 'optional' in configuredStep && configuredStep.optional)
@@ -776,11 +841,7 @@ export default function Worksheet({
     );
   };
   const attributePanelValue = (name: string) => {
-    const recorded = panelDraft.intrinsics.attributes.find(
-      (entry) => entry.name === name,
-    )?.recordedValue;
-    if (recorded != null) return recorded;
-    const final = getFinalAttributeValue(name, panelDraft);
+    const final = sheetAttributeValue(name, panelDraft);
     if (final != null) return final;
     const adjustment = nonPlayerAdjustmentsForAttribute(
       name,
@@ -989,7 +1050,7 @@ export default function Worksheet({
           aria-labelledby="active-step-title"
           aria-describedby={activeAssessment.messages.length ? "active-step-assessment" : undefined}
           aria-invalid={activeAssessment.status === "incomplete" || undefined}
-          className={view === "profile" ? "hidden" : "scroll-mt-32 min-h-[560px] lg:sticky lg:top-44 lg:h-[calc(100vh-12rem)] lg:overflow-y-auto lg:overscroll-contain"}
+          className={view === "profile" ? "hidden" : "scroll-mt-32 min-w-0 min-h-[560px] lg:min-h-0 lg:sticky lg:top-44 lg:h-[calc(100dvh-12rem)] lg:overflow-y-auto"}
         >
           <CardHeader>
             <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -997,11 +1058,30 @@ export default function Worksheet({
               <span className="text-xs text-muted-foreground">
                 Step {activeIndex + 1} of {allSteps.length}
               </span>
+              <div className="ml-auto flex items-center gap-2">
+                {stepLocks.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={toggleSectionLock}>
+                  {unlocked ? "Lock section" : "Unlock section"}
+                </Button>}
+                <Button type="button" size="icon" variant={editing ? "default" : "outline"}
+                  disabled={!unlocked} aria-pressed={editing} aria-label={`Edit ${activeStep.title}`}
+                  title={!stepLocks.length ? "Calculated from other sections" : !unlocked ? "Unlock this section to edit" : editing ? "Finish editing" : "Edit this section"}
+                  onClick={() => {
+                    if (!editing) setDraft(current => setDesignOverride(current, true));
+                    setEditingStep(editing ? null : stepId);
+                  }}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
             <CardTitle id="active-step-title" tabIndex={-1} role="heading" aria-level={2}>{activeStep.title}</CardTitle>
             <CardDescription className="text-base">
               {activeStep.description}
             </CardDescription>
+            {changedFields.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Edited fields">
+              {changedFields.map(path => <Badge key={path} variant="outline">
+                {inputLabel(path)}<FieldChange draft={draft} path={path} />
+              </Badge>)}
+            </div>}
             {activeKeyDrivers.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
                 <span className="font-semibold uppercase tracking-wide text-muted-foreground">
@@ -1019,9 +1099,9 @@ export default function Worksheet({
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={!canGenerateStep(activeStep.value, draft, data)}
+                disabled={readOnly || !canGenerateStep(activeStep.value, draft, data)}
                 onClick={() =>
-                  setDraft((current) =>
+                  updateDraft((current) =>
                     generateLockedStep(activeStep.value, current, data),
                   )
                 }
@@ -1046,6 +1126,7 @@ export default function Worksheet({
               title="Assignment fields"
               defaultOpen
             >
+              <fieldset disabled={readOnly} className="min-w-0 space-y-4">
               <div hidden={activeStep.value !== "background-region-settlement"} aria-hidden={activeStep.value !== "background-region-settlement"}>
                 <BackgroundStep
                   stepValue="background-region-settlement"
@@ -1055,9 +1136,9 @@ export default function Worksheet({
                 />
               </div>
               {activeStep.value === "notes-overview" ? (
-                <NotesEditor draft={draft} data={data} setDraft={setDraft} />
+                <NotesEditor draft={draft} data={data} setDraft={updateDraft} />
               ) : activeStep.value === "notes-portrait" ? (
-                <PortraitStep draft={draft} setDraft={setDraft} />
+                <PortraitStep draft={draft} setDraft={updateDraft} />
               ) : isBackgroundStep(activeStep.value) ||
                 isIntrinsicStep(activeStep.value) ||
                 isProficiencyStep(activeStep.value) ||
@@ -1073,6 +1154,7 @@ export default function Worksheet({
                     />
                   ) : isIntrinsicStep(activeStep.value) ? (
                     <IntrinsicsStep
+                      editing={editing}
                       stepValue={activeStep.value}
                       data={data}
                       draft={draft}
@@ -1203,6 +1285,7 @@ export default function Worksheet({
                   </div>
                 </>
               )}
+              </fieldset>
             </PersistentAccordionSection>
             <div className="-mx-6 flex flex-wrap items-center justify-between gap-2 border-t bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-5">
               <Button

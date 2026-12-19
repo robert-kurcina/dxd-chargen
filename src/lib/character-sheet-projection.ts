@@ -4,7 +4,7 @@ import { inspectZeroRatedSkills } from '@/lib/rules/zero-rated-skills';
 import { isLegacyImportedCharacter, type CharacterDraft, type SourcedSelection } from '@/lib/character-draft';
 import { getAttributeDm } from '@/lib/character-logic';
 import {
-  getFinalAttributeValue,
+  sheetAttributeValue,
   getLineageName,
   getSpeciesChoice,
   getTradePackage,
@@ -340,14 +340,13 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
   const recordedMana = calculated.Manapool ?? calculated.manapool;
   const useRecordedMana = hasRecordedPhysique(draft) && recordedMana != null
     && String(recordedMana).trim() !== '' && Number.isFinite(Number(recordedMana));
-  const recordedAttribute = (name: string) => draft.intrinsics.attributes.find((entry) => entry.name === name)?.recordedValue;
   const mov = (derived?.mov ?? numberCalc('MOV')) || 0;
   const siz = draft.properties.siz ?? 0;
   const zed = draft.intrinsics.zed ?? 0;
 
   const attributes = ATTRIBUTE_ORDER.map((name) => {
     const value = name === 'MOV' ? mov : name === 'SIZ' ? siz : name === 'ZED' ? zed
-      : (recordedAttribute(name) ?? getFinalAttributeValue(name, draft)) ?? 0;
+      : sheetAttributeValue(name, draft) ?? 0;
     return { name, value, modifier: signed(getAttributeDm(value)) };
   });
 

@@ -273,6 +273,11 @@ export function getFinalAttributeValue(attribute: string, draft: CharacterDraft)
   return record.base + record.adjustments.reduce((sum, adjustment) => sum + adjustment.amount, 0);
 }
 
+export function sheetAttributeValue(name: string, draft: CharacterDraft) {
+  const recorded = draft.intrinsics.attributes.find(entry => entry.name === name)?.recordedValue;
+  return draft.importedAge ? getFinalAttributeValue(name, draft) : recorded ?? getFinalAttributeValue(name, draft);
+}
+
 export function getPurchasedAttributeIncrease(attribute: string, draft: CharacterDraft) {
   const record = draft.intrinsics.attributes.find((entry) => entry.name === attribute);
   return record?.adjustments.find(
@@ -567,13 +572,29 @@ export function calculateZed(draft: CharacterDraft, data: StaticData) {
   return zedBreakdown(draft, data)?.total ?? null;
 }
 
+export const POINT_BUY_BUDGET = 75;
+
+export function rawRollCosts(draft: CharacterDraft, data: StaticData) {
+  const table = new Map(data.pointBuyCosts.map(entry => [entry.value, entry.cost]));
+  const costs = new Map<RolledAttribute, number>();
+  const unpriced: RolledAttribute[] = [];
+  let total = 0;
+  for (const name of ROLLED_ATTRIBUTES) {
+    const roll = draft.intrinsics.attributes.find(entry => entry.name === name)?.base;
+    const cost = roll == null ? undefined : table.get(roll);
+    if (cost == null) unpriced.push(name);
+    else {
+      costs.set(name, cost);
+      total += cost;
+    }
+  }
+  return { costs, total, unpriced };
+}
+
 export function pointBuySpent(draft: CharacterDraft, data: StaticData) {
   if (draft.intrinsics.attributeMethod !== 'point-buy') return null;
-  const costs = new Map(data.pointBuyCosts.map((entry) => [entry.value, entry.cost]));
-  return ROLLED_ATTRIBUTES.reduce((total, attribute) => {
-    const value = draft.intrinsics.attributes.find((entry) => entry.name === attribute)?.base;
-    return total + (value == null ? 0 : (costs.get(value) ?? Number.POSITIVE_INFINITY));
-  }, 0);
+  const { total, unpriced } = rawRollCosts(draft, data);
+  return unpriced.length ? null : total;
 }
 
 export function purchasedAttributeSkillpointCost(draft: CharacterDraft, data: StaticData) {
@@ -668,6 +689,11 @@ export function wealthTitle(rank: number | null, data: StaticData) {
   return null;
 }
 
+export function setImportedOverrides(draft: CharacterDraft, enabled: boolean) {
+  if (!isLegacyImportedCharacter(draft)) return draft;
+  return editImportedZed(editImportedWealth(editImportedAttributes(draft, enabled), enabled), enabled);
+}
+
 export function editImportedWealth(draft: CharacterDraft, change: boolean | -1 | 1): CharacterDraft {
   const { wealthOverride, wealthRank } = draft.intrinsics;
   if (!isLegacyImportedCharacter(draft) || (typeof change === 'number' && !wealthOverride?.enabled)) return draft;
@@ -681,14 +707,17 @@ export function editImportedWealth(draft: CharacterDraft, change: boolean | -1 |
 export function editImportedZed(draft: CharacterDraft, change: boolean | -1 | 1 | RolledAttribute | null): CharacterDraft {
   const { zedOverride, zed, affinityAttribute } = draft.intrinsics;
   if (!isLegacyImportedCharacter(draft) || (typeof change !== 'boolean' && !zedOverride?.enabled)) return draft;
-  const original = { zed, affinityAttribute };
+  const offset = draft.importedAge?.zedOffset ?? 0;
+  const original = { zed: zed == null ? null : zed - offset, affinityAttribute };
   const state = zedOverride ?? { enabled: false, legacy: original, value: original };
   const next = typeof change === 'boolean'
     ? { ...state, enabled: change }
     : { ...state, value: typeof change === 'number'
       ? { ...state.value, zed: (state.value.zed ?? 0) + change }
       : { ...state.value, affinityAttribute: change } };
-  return { ...draft, intrinsics: { ...draft.intrinsics, zedOverride: next, ...(next.enabled ? next.value : next.legacy) } };
+  const active = next.enabled ? next.value : next.legacy;
+  return { ...draft, intrinsics: { ...draft.intrinsics, zedOverride: next, affinityAttribute: active.affinityAttribute,
+    zed: active.zed == null ? null : active.zed + offset } };
 }
 
 export function syncIntrinsics(draft: CharacterDraft, data: StaticData): CharacterDraft {
@@ -768,7 +797,8 @@ export function assessIntrinsicStep(stepValue: string, draft: CharacterDraft, da
         return { status: 'warning', messages: ['Player-character point-buy Attribute Rolls must remain from 6 through 12.'] };
       }
       const spent = pointBuySpent(draft, data);
-      if (spent == null || spent > 75) {
+      if (spent == null) return { status: 'warning', messages: ['Assign all nine rolls using values in the Point Buy table.'] };
+      if (spent > POINT_BUY_BUDGET) {
         return { status: 'warning', messages: [`Point Buy exceeds the 75-point budget (${spent ?? 0}/75).`] };
       }
     }

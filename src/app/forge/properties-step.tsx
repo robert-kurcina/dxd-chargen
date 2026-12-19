@@ -1,5 +1,6 @@
 'use client';
 
+import FieldChange from '@/app/forge/field-change';
 import type { Dispatch, SetStateAction } from 'react';
 
 import type { StaticData } from '@/data';
@@ -51,7 +52,7 @@ function HeightWeightStep({ draft, data, setDraft }: { draft: CharacterDraft; da
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="weight-adjustment">Build adjustment</Label>
+                <Label htmlFor="weight-adjustment">Build adjustment<FieldChange draft={draft} path="properties.weightAdjustment" /></Label>
                 <Input id="weight-adjustment" type="number" min={-9} max={9} className="w-28" value={draft.properties.weightAdjustment} onChange={(event) => setDraft((current) => setWeightAdjustment(current, Number(event.target.value)))} />
               </div>
               <Button type="button" variant="outline" onClick={() => setDraft((current) => setWeightAdjustment(current, 0))}>Average build</Button>

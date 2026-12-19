@@ -19,28 +19,40 @@ export const LOCK_SECTIONS: Record<string, string[]> = {
   Heritage: ['background.culturalHeritageId', 'background.environHeritageId', 'background.societalHeritageId'],
   Background: ['background.socialRankId', 'background.socialRank', 'background.socialRankTitle', 'background.personality', 'background.tragedySeedId', 'background.tragedySeedText', 'background.disabilities', 'background.disabilitiesReviewed', 'background.beliefId', 'background.deityId', 'background.desires'],
   Lineage: ['intrinsics.speciesFamilyId', 'intrinsics.speciesId', 'intrinsics.lineageId', 'intrinsics.childOfStrife', 'intrinsics.strifeMixedLineage', 'intrinsics.strifePairingId', 'intrinsics.strifeMotherFirst', 'intrinsics.strifeFatherLineageId', 'intrinsics.strifeMotherLineageId', 'intrinsics.strifeAttributeRolls', 'intrinsics.strifeBonusParent'],
-  Attributes: ['intrinsics.attributeMethod', 'intrinsics.attributeArrayId', ...ROLLED_ATTRIBUTES.map(name => `attribute.${name}`), 'intrinsics.zedPurchasedIncrease'],
-  Profession: ['intrinsics.tradeId', 'intrinsics.specializationId', 'intrinsics.tradeRank', 'intrinsics.affinityAttribute'],
+  Attributes: ['intrinsics.attributeMethod', 'intrinsics.attributeArrayId', ...ROLLED_ATTRIBUTES.map(name => `attribute.${name}`)],
+  Profession: ['intrinsics.tradeId', 'intrinsics.specializationId', 'intrinsics.tradeRank'],
+  'ZED and Affinity': ['edit.zed', 'intrinsics.affinityAttribute', 'intrinsics.zedPurchasedIncrease'],
+  Wealth: ['edit.wealthRank'],
   Proficiencies: ['proficiencies.pml', 'proficiencies.pmlVirtuosityChoices', 'proficiencies.grantSpecializations', 'proficiencies.grantSpecializationRanks', 'proficiencies.additionalSkills', 'proficiencies.languages'],
   Spells: ['utilities.spells', 'utilities.spellsReviewed'],
   'Magic items': ['utilities.magicItems', 'utilities.magicItemsReviewed', 'utilities.magicItemForms'],
   Body: ['properties.statureAdjustment', 'properties.buildAdjustment', 'properties.weightAdjustment'],
+  Gear: ['edit.startingGear', 'edit.weapons', 'edit.armor', 'edit.equipment'],
+  Relationships: ['edit.relationships'],
+  Notes: ['edit.notes', 'edit.backstory'],
+  Portrait: ['edit.portrait'],
   Name: ['utilities.nameLanguageId', 'utilities.nameStyle', 'utilities.name', 'utilities.properName'],
 };
 const paths = new Set(Object.values(LOCK_SECTIONS).flat());
-export function inputLabel(path: string) { return path.startsWith('attribute.') ? `${path.slice(10)} roll and purchased adjustments` : path.split('.')[1].replace(/Id$/, '').replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()); }
+export function inputLabel(path: string) { return path === 'edit.zed' ? 'ZED' : path.startsWith('attribute.') ? `${path.slice(10)} roll and purchased adjustments` : path.split('.')[1].replace(/Id$/, '').replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()); }
 export const GENERATION_INPUTS = [...paths];
 
 export function workspaceCreationContext(draft: CharacterDraft) {
   const context = creationContext(draft);
-  return Array.isArray(draft.creation?.locks) ? context : { ...context, locks: [...GENERATION_INPUTS] };
+  // Characters saved before the extra Design locks may have every original input locked.
+  const allOriginal = GENERATION_INPUTS.every(path => path.startsWith('edit.') || context.locks.includes(path));
+  if (!Array.isArray(draft.creation?.locks) || (allOriginal && !context.locks.some(path => path.startsWith('edit.')) && !draft.creation.designLocks)) {
+    return { ...context, locks: [...GENERATION_INPUTS] };
+  }
+  return context;
 }
 
 export function creationContext(draft: CharacterDraft) {
   const value = draft.creation;
-  return { version: 1 as const, presetId: value?.presetId ?? null, locks: Array.isArray(value?.locks) ? value.locks.filter(path => paths.has(path)) : [], seed: Number.isSafeInteger(value?.seed) ? value!.seed >>> 0 : 0, sequence: Number.isSafeInteger(value?.sequence) && value!.sequence >= 0 ? value!.sequence : 0 };
+  return { version: 1 as const, ...(value?.designLocks ? { designLocks: true as const } : {}), presetId: value?.presetId ?? null, locks: Array.isArray(value?.locks) ? value.locks.filter(path => paths.has(path)) : [], seed: Number.isSafeInteger(value?.seed) ? value!.seed >>> 0 : 0, sequence: Number.isSafeInteger(value?.sequence) && value!.sequence >= 0 ? value!.sequence : 0 };
 }
 function readInput(draft: CharacterDraft, path: string): unknown {
+  if (path.startsWith('edit.')) return undefined;
   if (path.startsWith('attribute.')) {
     const attribute = draft.intrinsics.attributes.find(a => a.name === path.slice(10));
     return attribute ? { name: attribute.name, base: attribute.base, adjustments: attribute.adjustments.filter(a => a.source === 'player') } : null;
@@ -51,6 +63,7 @@ function readInput(draft: CharacterDraft, path: string): unknown {
   return (draft[section as keyof CharacterDraft] as unknown as Record<string, unknown>)[key];
 }
 function writeInput(draft: CharacterDraft, path: string, value: unknown) {
+  if (path.startsWith('edit.')) return;
   if (!paths.has(path))
     throw new GenerationConflict(`Unknown generation input: ${path}`);
   if (path.startsWith('attribute.')) {

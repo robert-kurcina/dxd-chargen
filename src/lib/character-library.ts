@@ -62,6 +62,8 @@ export type CharacterLibraryEntry = {
 };
 
 export type CharacterLibraryState = {
+  /** Owner-scoped display preferences, independent of server character data. */
+  archivedEntries?: string[];
   schemaVersion: 1;
   activeId: string;
   entries: CharacterLibraryEntry[];
@@ -110,7 +112,9 @@ export function migrateCharacterLibrary(value: unknown, fallbackDraft?: unknown)
       }));
       if (entries.length) {
         const activeId = entries.some((entry) => entry.id === candidate.activeId) ? String(candidate.activeId) : entries[0].id;
-        return { schemaVersion: 1, activeId, entries };
+        const archivedEntries = Array.isArray(candidate.archivedEntries)
+          ? candidate.archivedEntries.filter(id => typeof id === 'string') : [];
+        return { schemaVersion: 1, activeId, entries, ...(archivedEntries.length ? { archivedEntries } : {}) };
       }
     }
   }
@@ -136,7 +140,7 @@ export function preserveAccountConflict(library: CharacterLibraryState, entryId:
 
 export function browserPersistedLibrary(library: CharacterLibraryState): CharacterLibraryState {
   const entries = library.entries.filter(entry => entry.serverRecord?.mode !== 'server');
-  if (!entries.length) return createCharacterLibrary();
+  if (!entries.length) return { ...library, ...createCharacterLibrary() };
   const activeId = entries.some(entry => entry.id === library.activeId) ? library.activeId : entries[0].id;
   return { ...library, activeId, entries };
 }

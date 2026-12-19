@@ -25,8 +25,10 @@ type AccountDetail = { id: string; version: number; currentVersion: number; priv
 type AccountVersion = { version: number; editedAt: number; editedBy: string };
 
 export default function AccountCharacterLibraryPanel({
-  data, refreshKey, campaignFilter, tagFilter, accountPrivate, setAccountPrivate, saving, accountDirty, hasAccountRecord, onSave, onOpen,
+  archivedEntries, setEntryArchived, data, refreshKey, campaignFilter, tagFilter, accountPrivate, setAccountPrivate, saving, accountDirty, hasAccountRecord, onSave, onOpen,
 }: {
+  archivedEntries: string[];
+  setEntryArchived: (key: string, archived: boolean) => void;
   data: StaticData;
   refreshKey: number;
   campaignFilter: string;
@@ -64,7 +66,9 @@ export default function AccountCharacterLibraryPanel({
 
   useEffect(() => { void reload(); }, [refreshKey]);
 
-  const visible = characters.filter(character => campaignMatches(character.campaignId, campaignFilter) && libraryTagMatches(character.libraryTags, tagFilter));
+  const [showArchived, setShowArchived] = useState(false);
+  const archived = characters.filter(character => archivedEntries.includes(`account:${character.id}`));
+  const visible = characters.filter(character => archived.includes(character) === showArchived && campaignMatches(character.campaignId, campaignFilter) && libraryTagMatches(character.libraryTags, tagFilter));
   const open = async (character: AccountCharacter) => {
     setError('');
     try {
@@ -121,11 +125,20 @@ export default function AccountCharacterLibraryPanel({
     {state === 'offline' && <p role="status" className="rounded-md bg-muted p-3 text-sm">The local account service is offline. Your browser and file characters remain available.</p>}
     {state === 'signed-out' && <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted p-3 text-sm"><span>Sign in with a verified account to use the Account Library.</span><Link className="underline" href="/account">Sign in or create an account</Link></div>}
     {state === 'ready' && <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>
+          {showArchived ? 'Show active account characters' : `Archived account characters (${archived.length})`}
+        </Button>
+        <span className="text-xs text-muted-foreground">Archiving hides an account character in this browser only.</span>
+      </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!visible.length ? <p className="py-2 text-sm text-muted-foreground">No account characters match these campaign and tag filters.</p> : <ul className="space-y-2">{visible.map(character => <li key={character.id} className="space-y-2 rounded-lg border p-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 text-sm"><p className="truncate font-medium">{character.name || 'Unnamed character'}{character.private && <span className="ml-2 rounded border px-1.5 py-0.5 text-xs">Private</span>}</p><p className="text-xs text-muted-foreground">{character.campaignName || 'Unassigned'} · Version {character.version} · {new Date(character.updatedAt).toLocaleString()}</p><p className="text-xs text-muted-foreground">{character.libraryTags.join(', ') || 'No tags'}{character.canEdit ? ' · Editable' : ' · View only'}</p></div>
-          <div className="flex shrink-0 flex-wrap gap-2"><Button variant="outline" className="min-h-11" aria-expanded={expandedVersions.has(character.id)} onClick={() => void toggleVersions(character)}>{expandedVersions.has(character.id) ? 'Hide versions' : 'Show version history'}</Button><Button variant={character.canEdit ? 'default' : 'outline'} className="min-h-11" onClick={() => void open(character)}>{character.canEdit ? 'Open to edit' : 'View sheet'}</Button></div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="min-h-11" aria-label={`${showArchived ? 'Restore' : 'Archive'} account character ${character.name || 'Unnamed character'}`}
+              onClick={() => setEntryArchived(`account:${character.id}`, !showArchived)}>{showArchived ? 'Restore' : 'Archive'}</Button>
+            <Button variant="outline" className="min-h-11" aria-expanded={expandedVersions.has(character.id)} onClick={() => void toggleVersions(character)}>{expandedVersions.has(character.id) ? 'Hide versions' : 'Show version history'}</Button><Button variant={character.canEdit ? 'default' : 'outline'} className="min-h-11" onClick={() => void open(character)}>{character.canEdit ? 'Open to edit' : 'View sheet'}</Button></div>
         </div>
         {expandedVersions.has(character.id) && <div className="space-y-2 border-t pt-2" aria-label={`Saved versions for ${character.name || 'character'}`}>
           {loadingVersions.has(character.id) && <p role="status" className="text-sm text-muted-foreground">Loading saved versions…</p>}
