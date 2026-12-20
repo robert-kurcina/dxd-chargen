@@ -1,7 +1,8 @@
 'use client';
+import { useViewState } from '@/hooks/use-session-view';
 
 import FieldChange from '@/app/forge/field-change';
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, type Dispatch, type SetStateAction } from 'react';
 import { Check, Minus, Plus, Search, Trash2 } from 'lucide-react';
 
 import type { StaticData } from '@/data';
@@ -75,8 +76,8 @@ function ReviewButton({ reviewed, onClick, label }: { reviewed: boolean; onClick
 }
 
 function SpellsStep({ data, draft, setDraft }: Omit<UtilitiesStepProps, 'stepValue'>) {
-  const [query, setQuery] = useState('');
-  const [level, setLevel] = useState('all');
+  const [query, setQuery] = useViewState('utilities-step.query', '');
+  const [level, setLevel] = useViewState('utilities-step.level', 'all');
   const selected = new Set(draft.utilities.spells.map((entry) => entry.catalogId));
   const vMagic = effectiveTraitLevel(draft, 'v-Magic');
   const trade = getTradePackage(draft, data);
@@ -153,7 +154,7 @@ function SpellsStep({ data, draft, setDraft }: Omit<UtilitiesStepProps, 'stepVal
 }
 
 function GearStep({ stepValue, data, draft, setDraft, displayArmorCoverage = false }: UtilitiesStepProps) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useViewState('gear.' + stepValue, '');
   const wealthBudget = personalWealthGp(draft, data);
   const availableGp = availableGoldGp(draft, data);
   const totals = startingGearTotals(draft, data);
@@ -280,8 +281,8 @@ function GearStep({ stepValue, data, draft, setDraft, displayArmorCoverage = fal
 }
 
 function MagicItemsStep({ data, draft, setDraft }: Omit<UtilitiesStepProps, 'stepValue'>) {
-  const [query, setQuery] = useState('');
-  const [grade, setGrade] = useState('all');
+  const [query, setQuery] = useViewState('magic.query', '');
+  const [grade, setGrade] = useViewState('magic.grade', 'all');
   const selected = new Set(draft.utilities.magicItems.map((entry) => entry.catalogId));
   const grades = Array.from(new Set(data.magicItems.map((item) => item.gradeAvailability))).sort();
   const filtered = data.magicItems.filter((item) => {
@@ -320,7 +321,7 @@ function NameStep({ data, draft, setDraft }: Omit<UtilitiesStepProps, 'stepValue
   const language = data.languages.find((entry) => entry.id === languageId);
   const generator = data.nameGenerators.find((entry) => entry.languageId === languageId);
   const readings = characterNameReadings(languageId, draft.utilities.properName || draft.utilities.name);
-  const [catalog, setCatalog] = useState<'established' | 'supplementary'>('established');
+  const [catalog, setCatalog] = useViewState<'established' | 'supplementary'>('name.catalog', 'established');
   const supplementaryAvailable = hasSupplementaryNameCatalog(languageId);
   const activeCatalog = supplementaryAvailable ? catalog : 'established';
   const generateSelectedName = () => {

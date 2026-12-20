@@ -1,6 +1,7 @@
 'use client';
+import { useViewState } from '@/hooks/use-session-view';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,8 +16,8 @@ interface ContextualSectionNavigationProps {
   children: ReactNode;
 }
 
-function SectionLinks({ items, onSelect }: { items: string[]; onSelect: (title: string) => void }) {
-  const [query, setQuery] = useState('');
+function SectionLinks({ items, onSelect, scope }: { scope: string; items: string[]; onSelect: (title: string) => void }) {
+  const [query, setQuery] = useViewState(scope, '');
   const input = useRef<HTMLInputElement>(null);
   const visibleItems = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -28,7 +29,7 @@ function SectionLinks({ items, onSelect }: { items: string[]; onSelect: (title: 
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a section" aria-label="Find a section" className="pl-9" />
     </div>
-    <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain" aria-label="Sections">
+    <nav data-view-scroll={scope} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain" aria-label="Sections">
       {visibleItems.map((item) => <button key={item} type="button" onClick={() => onSelect(item)} className="block w-full rounded px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item}</button>)}
       {!visibleItems.length && <p className="px-3 py-4 text-sm text-muted-foreground">No matching sections.</p>}
     </nav>
@@ -36,7 +37,7 @@ function SectionLinks({ items, onSelect }: { items: string[]; onSelect: (title: 
 }
 
 export function ContextualSectionNavigation({ title, label, items, icon: Icon, onSelect, children }: ContextualSectionNavigationProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useViewState('contextual-section-navigation.' + label, false);
   const opener = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
 
@@ -72,7 +73,7 @@ export function ContextualSectionNavigation({ title, label, items, icon: Icon, o
   return <div className="mx-auto grid w-full max-w-[1220px] items-start gap-6 xl:grid-cols-[220px_minmax(0,960px)]">
     <aside className="sticky top-16 hidden max-h-[calc(100dvh-5rem)] min-h-0 rounded-lg border bg-card p-3 xl:flex xl:flex-col" aria-label={`${label} section navigation`}>
       <div className="mb-3 flex items-center gap-2 border-b pb-3 font-semibold"><Icon className="h-4 w-4" />{title}</div>
-      <SectionLinks items={items} onSelect={onSelect} />
+      <SectionLinks scope={label + ".sidebar"} items={items} onSelect={onSelect} />
     </aside>
 
     <main className="min-w-0"><h1 className="sr-only">{title}</h1>{children}</main>
@@ -86,7 +87,7 @@ export function ContextualSectionNavigation({ title, label, items, icon: Icon, o
         <div className="flex items-center gap-2 font-semibold"><Icon className="h-5 w-5" />{title}</div>
         <Button type="button" size="icon" variant="ghost" onClick={() => setOpen(false)} aria-label={`Close ${label} navigation`}><X className="h-5 w-5" /></Button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-4"><SectionLinks items={items} onSelect={choose} /></div>
+      <div className="flex min-h-0 flex-1 flex-col p-4"><SectionLinks scope={label + ".overlay"} items={items} onSelect={choose} /></div>
     </div>}
   </div>;
 }

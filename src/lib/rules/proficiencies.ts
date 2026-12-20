@@ -14,6 +14,7 @@ import {
   getTradePackage,
   getTradeSpecialization,
   purchasedAttributeSkillpointCost,
+  rawRollCosts,
   selectedSettlementName,
   zedPurchaseSkillpointCost,
   syncIntrinsics,
@@ -818,6 +819,18 @@ export function importedCapabilityReconciliation(draft: CharacterDraft, data: St
   });
 }
 
+// Acknowledging a historical difference never changes grants or GM permissions.
+export function importReviews(draft: CharacterDraft, data: StaticData) {
+  return importedCapabilityReconciliation(draft, data).map(row => {
+    const { imported, authored, status } = row;
+    const comparison = JSON.stringify([status, imported.name, imported.catalogId, imported.level,
+      imported.specialization, imported.specializationRanks, authored?.display, authored?.level]);
+    const saved = draft.proficiencies.importReviews?.[imported.id];
+    const reviewed = status !== 'match' && saved?.comparison === comparison;
+    return { ...row, comparison, reviewed, note: saved?.note ?? '' };
+  });
+}
+
 export function capabilityDispositionCounts(draft: CharacterDraft, data: StaticData) {
   const capabilities = compressedCapabilities(draft, data);
   let distressing = 0; let ameliorative = 0;
@@ -997,6 +1010,25 @@ export function additionalSkillCost(selection: SourcedSelection, draft: Characte
   };
   const surcharge = Math.max(0, unsupportedSurcharge(after) - unsupportedSurcharge(before));
   return { im, base, surcharge, total: base + surcharge, limit: source.limit, strength: source.strength, before, after };
+}
+
+// Equivalent value is independent of creation spending and package allowances.
+export function skillpointTallies(draft: CharacterDraft, data: StaticData, capabilities = compressedCapabilities(draft, data)) {
+  const rolls = rawRollCosts(draft, data);
+  const totals = { Attributes: rolls.total, Skills: 0, Traits: 0, Disabilities: 0, Virtuosities: 0 };
+  const unpriced: string[] = [...rolls.unpriced];
+  for (const item of capabilities) {
+    if (item.level === 0) continue;
+    const definition = traitDefinitionForSelection(item.sources[0], data);
+    if (!definition) {
+      unpriced.push(item.name);
+      continue;
+    }
+    const category = definition.isDisability ? 'Disabilities' : definition.isSkill ? 'Skills'
+      : definition.isVirtuosity ? 'Virtuosities' : 'Traits';
+    totals[category] += item.level * parseIM(definition.im);
+  }
+  return { totals, total: Object.values(totals).reduce((sum, value) => sum + value, 0), unpriced };
 }
 
 export function additionalSkillSpent(draft: CharacterDraft, data: StaticData) {
@@ -1406,9 +1438,8 @@ export function assessProficiencyStep(stepValue: string, draft: CharacterDraft, 
   }
 
   if (stepValue === 'proficiencies-imported-traits-skills-talents') {
-    const comparisons = importedCapabilityReconciliation(draft, data);
-    const exceptions = comparisons.filter((entry) => entry.status !== 'match');
-    if (exceptions.length) return { status: 'warning', messages: [`${exceptions.length} imported capability exception${exceptions.length === 1 ? '' : 's'} remain. Edit Additional Traits and Skills until the authored character matches the imported reference.`] };
+    const exceptions = importReviews(draft, data).filter(entry => entry.status !== 'match' && !entry.reviewed);
+    if (exceptions.length) return { status: 'warning', messages: [`Review ${exceptions.length} imported difference${exceptions.length === 1 ? '' : 's'}. Edit the character or keep each difference as a reference.`] };
     return { status: 'complete', messages: [] };
   }
 

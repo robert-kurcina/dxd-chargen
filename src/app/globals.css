@@ -127,20 +127,85 @@ section:has(input[placeholder="Search Weapons, Armor, and Equipment"])
   justify-content: flex-end;
 }
 
+.attribute-assignment-scroll {
+  container-type: inline-size;
+}
+@container (min-width: 480px) {
+  .attribute-assignment-table :is(th, td) {
+    padding-inline: clamp(3px, 1cqi, 12px);
+    overflow-wrap: anywhere;
+  }
+  .attribute-assignment-table td details[open] {
+    max-width: 9rem;
+  }
+}
+.attribute-assignment-table[data-imported=true] {
+  font-variant-numeric: tabular-nums;
+}
+.attribute-assignment-table[data-imported=true] td {
+  font-family: inherit;
+  padding-block: .55rem;
+}
+.attribute-assignment-table[data-imported=true] td:first-child {
+  font-weight: 600;
+}
+.attribute-assignment-table[data-imported=true] td[data-label="Current"] {
+  background: hsl(var(--muted) / .6);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.attribute-assignment-table[data-imported=true] tbody tr:hover {
+  background: hsl(var(--muted) / .45);
+}
+@container (max-width: 479px) {
+  .attribute-assignment-table[data-imported=true] :is(th,td) {
+    padding-inline: 2px;
+    font-size: .75rem;
+  }
+  .attribute-assignment-table[data-imported=true] td[data-label="Current"] > div {
+    max-width: 6rem;
+    margin-inline: auto;
+  }
+}
+@container (max-width: 479px) {
+  .attribute-assignment-table[data-imported=false], .attribute-assignment-table[data-imported=false] tbody {
+    display: block;
+  }
+  .attribute-assignment-table[data-imported=false] thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .attribute-assignment-table[data-imported=false] tr {
+    display: grid;
+    padding: .5rem;
+  }
+  .attribute-assignment-table[data-imported=false] tr td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .25rem;
+    gap: .5rem;
+  }
+  .attribute-assignment-table[data-imported=false] td::before {
+    content: attr(data-label);
+    font-size: .75rem;
+    color: hsl(var(--muted-foreground));
+  }
+}
 @media (max-width: 767px) {
-  .selected-gear-scroll,
-  .attribute-assignment-scroll {
+  .selected-gear-scroll {
     overflow: visible;
   }
 
-  .selected-gear-table,
-  .attribute-assignment-table {
+  .selected-gear-table {
     display: block;
     min-width: 0;
   }
 
-  .selected-gear-table thead,
-  .attribute-assignment-table thead {
+  .selected-gear-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -152,21 +217,18 @@ section:has(input[placeholder="Search Weapons, Armor, and Equipment"])
     border: 0;
   }
 
-  .selected-gear-table tbody,
-  .attribute-assignment-table tbody {
+  .selected-gear-table tbody {
     display: grid;
   }
 
-  .selected-gear-table tr,
-  .attribute-assignment-table tr {
+  .selected-gear-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: .65rem;
     gap: .35rem .75rem;
   }
 
-  .selected-gear-table td,
-  .attribute-assignment-table td {
+  .selected-gear-table td {
     display: flex;
     min-width: 0;
     align-items: center;
@@ -176,8 +238,7 @@ section:has(input[placeholder="Search Weapons, Armor, and Equipment"])
     text-align: right;
   }
 
-  .selected-gear-table td::before,
-  .attribute-assignment-table td::before {
+  .selected-gear-table td::before {
     content: attr(data-label);
     flex-shrink: 0;
     color: hsl(var(--muted-foreground));
@@ -186,10 +247,7 @@ section:has(input[placeholder="Search Weapons, Armor, and Equipment"])
     text-align: left;
   }
 
-  .selected-gear-table td:first-child,
-  .attribute-assignment-table td:first-child,
-  .attribute-assignment-table td:nth-child(3),
-  .attribute-assignment-table td:nth-child(5) {
+  .selected-gear-table td:first-child {
     grid-column: 1 / -1;
   }
 

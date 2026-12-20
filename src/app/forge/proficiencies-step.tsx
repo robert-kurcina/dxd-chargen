@@ -1,4 +1,7 @@
 'use client';
+import { useViewState } from '@/hooks/use-session-view';
+
+import ContextHelp from '@/components/context-help';
 
 import FieldChange from '@/app/forge/field-change';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
@@ -54,7 +57,7 @@ import {
   setCoreLanguage,
   setGrantSpecialization,
   setGrantSpecializationRanks,
-  importedCapabilityReconciliation,
+  importReviews,
   levelSpecializationRanksForSelection,
   specializationRequirement,
   resolvedQualifier,
@@ -74,6 +77,10 @@ import {
 import { cn } from '@/lib/utils';
 
 type ProficienciesStepProps = {
+  editing?: boolean;
+  initialSearch?: string;
+  onEditCapability?: (step: string, search: string) => void;
+  onReview?: (id: string, comparison: string, note: string, keep: boolean) => void;
   stepValue: string;
   data: StaticData;
   draft: CharacterDraft;
@@ -81,8 +88,9 @@ type ProficienciesStepProps = {
 };
 
 function SpecializationGuide() {
-  return <details className="mb-4 rounded-lg border bg-muted/20 p-3">
-    <summary className="min-h-8 cursor-pointer font-medium">Skill level and specializations</summary>
+  return <div className="mb-4 flex items-center gap-1 text-sm font-medium">
+    Skill level and specializations
+    <ContextHelp title="Skill level and specializations" preview="Review skill levels, weapon types and specialization rules.">
     <div className="mt-3 space-y-3 text-sm">
       <p>Untrained Skills are absent; Familiar Skills are written !SkillFoo (Level 0) and grant no positive DM. Trained Skills are Level 1 or higher.</p>
       <p>A Broad Skill's level gives DM +X. Choose up to X distinct specializations unless the Skill specifies a different maximum. Each applicable specialization normally adds DM +1D; applicable bonuses accumulate.</p>
@@ -94,7 +102,8 @@ function SpecializationGuide() {
       </dl>
       <p>Ordinary specializations are optional and distinct. Unused choices may be assigned through narrative affordance without extra Skillpoints or Months. Replacing an established choice requires GM Fiat. Interdisciplinary electives and special Power effects follow their own rules.</p>
     </div>
-  </details>;
+    </ContextHelp>
+  </div>;
 }
 
 function PmlStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
@@ -297,8 +306,8 @@ function FamiliarSkillsSection({ data, draft, setDraft }: Omit<ProficienciesStep
   </section>;
 }
 
-function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
-  const [query, setQuery] = useState('');
+function AdditionalSkillsStep({ data, draft, setDraft, initialSearch }: Omit<ProficienciesStepProps, 'stepValue'>) {
+  const [query, setQuery] = useViewState('proficiencies-step.query', initialSearch ?? '');
   const budget = skillpointBudget(draft, data);
   const qualification = tradeRankQualification(draft, data);
   const currentCapabilities = compressedCapabilities(draft, data);
@@ -377,9 +386,10 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
         </div>
         <div className="relative">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Skills and Traits…" aria-label="Search skills and traits" />
+          <Input id="capability-search" className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Skills and Traits…" aria-label="Search skills and traits" />
         </div>
         <div className="max-h-[420px] overflow-y-auto rounded-lg border">
+          {!catalogue.length && <p className="p-3 text-sm">No purchasable match. Check granted choices or keep the imported entry as a reference.</p>}
           {catalogue.map((trait) => (
             <div key={trait.catalogId} className="flex items-center justify-between gap-3 border-b px-3 py-2 last:border-b-0">
               <div className="min-w-0">
@@ -395,11 +405,62 @@ function AdditionalSkillsStep({ data, draft, setDraft }: Omit<ProficienciesStepP
   );
 }
 
-function ImportedCapabilitiesStep({ data, draft, setDraft }: Omit<ProficienciesStepProps, 'stepValue'>) {
-  const comparisons = importedCapabilityReconciliation(draft, data);
-  const exceptions = comparisons.filter((entry) => entry.status !== 'match').length;
-  const labels: Record<string, string> = { match: 'Match', new: 'New', exceeds: 'Exceeds', below: 'Below', 'specialization-mismatch': 'Specialization mismatch' };
-  return <div className="space-y-4"><section className="rounded-lg border p-4"><h3 className="font-semibold">Imported Traits, Skills, and Talents</h3><p className="mt-1 text-sm text-muted-foreground">Historical reference; does not contribute to Skillpoint spending or derived rules. Unmatched entries appear on the character sheet. Review recorded specialization choices here; reconcile Skill levels in Assign Additional Traits and Skills.</p><div className="mt-3 flex gap-2"><Badge variant="secondary">{comparisons.length} imported</Badge><Badge variant={exceptions ? 'destructive' : 'outline'}>{exceptions} exceptions</Badge></div></section>{comparisons.length ? <div className="space-y-2">{comparisons.map(({ imported, status, authored, message }, index) => <div key={`${imported.id}-${index}`} className={cn('rounded-lg border p-3', status !== 'match' && 'border-yellow-400 bg-yellow-50')}><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="font-medium">{(() => { const importedRanks = specializationRanksForSelection(imported, draft, data); const interdisciplinary = imported.name.trim().startsWith('§'); const distinct = specializationRequirement(imported, draft, data).ordinaryDistinct; const specs = Object.entries(importedRanks).map(([name, rank]) => interdisciplinary && rank > 1 ? `+${name}` : `${name}${!distinct && rank > 1 ? ` ${rank}` : ''}`); return `${imported.name.split(' > ')[0].replace(/\s+X$/, '')}${(imported.level ?? 1) > 1 ? ` ${imported.level}` : ''}${specs.length ? ` > ${specs.length === 1 && !interdisciplinary ? specs[0] : `{ ${specs.join(', ')} }`}` : ''}`; })()}</div><div className="text-xs text-muted-foreground">Imported reference{authored ? ` • Authored: ${authored.display}` : ''}</div></div><Badge variant={status === 'match' ? 'secondary' : 'outline'}>{labels[status]}</Badge></div><p className="mt-2 text-xs">{message}</p>{(imported.level ?? 1) > 0 && <SpecializationControls selection={imported} data={data} draft={draft} onQualifierChange={(value) => setDraft(current => ({ ...current, proficiencies: { ...current.proficiencies, importedCapabilities: (current.proficiencies.importedCapabilities ?? []).map((entry, i) => i === index ? { ...entry, specialization: value } : entry) } }))} onChange={(ranks) => setDraft(current => ({ ...current, proficiencies: { ...current.proficiencies, importedCapabilities: (current.proficiencies.importedCapabilities ?? []).map((entry, i) => i === index ? { ...entry, specializationRanks: ranks } : entry) } }))} />}</div>)}</div> : <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">No imported Traits, Skills, or Talents are attached to this character.</div>}</div>;
+function ImportedCapabilitiesStep({ data, draft, setDraft, editing, onEditCapability, onReview }: Omit<ProficienciesStepProps, 'stepValue'>) {
+  const rows = importReviews(draft, data);
+  const pending = rows.filter(row => row.status !== 'match' && !row.reviewed).length;
+  const labels = { match: 'Match', new: 'New', exceeds: 'Higher', below: 'Lower', 'specialization-mismatch': 'Different choices' };
+  if (!rows.length) return <p>No imported entries.</p>;
+  return <div className="space-y-3">
+    <div className="flex items-center gap-2 text-sm">
+      <strong>{pending} to review</strong>
+      <span>{rows.length} imported</span>
+      <ContextHelp title="Imported differences">
+        Keep a difference to preserve the historical entry without spending Skillpoints. This records a character note only.
+        Use Edit character to change active Skills. Editing enables global overrides. Save the character to retain your review.
+      </ContextHelp>
+    </div>
+    {rows.map(({ imported, status, authored, comparison, reviewed, note }, index) => {
+      const skill = imported.name.split(' > ')[0].replace(/\s+X$/, '');
+      const grant = status === 'specialization-mismatch' && authored?.sources.some(source => draft.proficiencies.granted.includes(source));
+      const target = grant ? 'proficiencies-granted-skills-traits-talents' : 'proficiencies-additional-traits-skills';
+      return <section key={imported.id + index} className={cn('rounded-lg border p-3 text-sm',
+        status !== 'match' && !reviewed && 'border-yellow-400 bg-yellow-50 text-black')}>
+        <div className="flex justify-between gap-2">
+          <strong>{(() => { const importedRanks = specializationRanksForSelection(imported, draft, data); const interdisciplinary = imported.name.trim().startsWith('§'); const distinct = specializationRequirement(imported, draft, data).ordinaryDistinct; const specs = Object.entries(importedRanks).map(([name, rank]) => interdisciplinary && rank > 1 ? `+${name}` : `${name}${!distinct && rank > 1 ? ` ${rank}` : ''}`); return `${imported.name.split(' > ')[0].replace(/\s+X$/, '')}${(imported.level ?? 1) > 1 ? ` ${imported.level}` : ''}${specs.length ? ` > ${specs.length === 1 && !interdisciplinary ? specs[0] : `{ ${specs.join(', ')} }`}` : ''}`; })()}</strong>
+          <Badge variant="outline">{reviewed ? 'Kept as reference' : labels[status]}</Badge>
+        </div>
+        <p className="mt-1 text-xs">{authored ? 'Active character: ' + authored.display : 'Only in the imported record'}</p>
+        {editing && (imported.level ?? 1) > 0 && <div className="mt-2">
+          <SpecializationControls selection={imported} data={data} draft={draft} onQualifierChange={(value) => setDraft(current => ({ ...current, proficiencies: { ...current.proficiencies, importedCapabilities: (current.proficiencies.importedCapabilities ?? []).map((entry, i) => i === index ? { ...entry, specialization: value } : entry) } }))} onChange={(ranks) => setDraft(current => ({ ...current, proficiencies: { ...current.proficiencies, importedCapabilities: (current.proficiencies.importedCapabilities ?? []).map((entry, i) => i === index ? { ...entry, specializationRanks: ranks } : entry) } }))} />
+        </div>}
+        {status !== 'match' && <>
+          {reviewed && note && <p className="mt-2 whitespace-pre-wrap break-words">{note}</p>}
+          <div className="mt-3 flex flex-wrap items-start gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => onEditCapability?.(target, skill)}>
+              {grant ? 'Edit granted choices' : 'Edit character'}
+            </Button>
+            <details data-view-details={imported.id} key={comparison + reviewed + note} className="min-w-0 flex-1 basis-44">
+              <summary className="cursor-pointer rounded-md border bg-background px-3 py-2 font-medium text-foreground">
+                {reviewed ? 'Review decision' : 'Keep as reference'}
+              </summary>
+              <form className="mt-2 space-y-2" onSubmit={event => {
+                event.preventDefault();
+                onReview?.(imported.id, comparison, String(new FormData(event.currentTarget).get('note')).trim(), true);
+                event.currentTarget.closest('details')?.removeAttribute('open');
+              }}>
+                <p className="text-xs">Keep the active character unchanged. This clears this warning only.</p>
+                <label className="block">Exception note (optional)
+                  <textarea name="note" defaultValue={note} maxLength={1000} className="mt-1 block w-full rounded border bg-background p-2 text-foreground" />
+                </label>
+                <Button size="sm" type="submit">{reviewed ? 'Update note' : 'Confirm reference'}</Button>
+                {reviewed && <Button type="button" size="sm" variant="outline" onClick={() => onReview?.(imported.id, comparison, note, false)}>Reopen</Button>}
+              </form>
+            </details>
+          </div>
+        </>}
+      </section>;
+    })}
+  </div>;
 }
 
 function languageBenefit(level: number) {
@@ -536,8 +597,8 @@ export default function ProficienciesStep(props: ProficienciesStepProps) {
   switch (props.stepValue) {
     case 'proficiencies-pml': return <PmlStep {...common} />;
     case 'proficiencies-granted-skills-traits-talents': return <><SpecializationGuide /><GrantedTraitsStep {...common} /></>;
-    case 'proficiencies-additional-traits-skills': return <><SpecializationGuide /><AdditionalSkillsStep {...common} /></>;
-    case 'proficiencies-imported-traits-skills-talents': return <ImportedCapabilitiesStep data={props.data} draft={props.draft} setDraft={props.setDraft} />;
+    case 'proficiencies-additional-traits-skills': return <><SpecializationGuide /><AdditionalSkillsStep {...common} initialSearch={props.initialSearch} /></>;
+    case 'proficiencies-imported-traits-skills-talents': return <ImportedCapabilitiesStep {...props} />;
     case 'proficiencies-languages': return <LanguagesStep {...common} />;
     default: return null;
   }

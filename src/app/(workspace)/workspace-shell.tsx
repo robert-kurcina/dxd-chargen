@@ -1,4 +1,5 @@
 'use client';
+import { useViewState, useViewScroll } from '@/hooks/use-session-view';
 
 import { createPortal } from 'react-dom';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -18,13 +19,14 @@ type WorkspaceTab = '/' | '/profile' | '/sheet' | '/library' | '/campaigns' | '/
 const workspaceTab = (pathname: string): WorkspaceTab => pathname === '/sheet' || pathname === '/profile' || pathname === '/library' || pathname === '/campaigns' || pathname === '/maps' ? pathname : '/';
 
 export default function WorkspaceShell({ children: _children }: { children: React.ReactNode }) {
+  useViewScroll();
   const pathname = usePathname();
   const activeTab = workspaceTab(pathname);
   const sheet = activeTab === '/sheet';
   const character = activeTab === '/' || activeTab === '/profile';
   const { draft, dirty, saving, reverting, save, saveAs, saveAccount, isAccountCharacter, accountServerOnly, hasAccountRecord, accountPrivate, setAccountPrivate, online, reset, activeFileId, canUndo, canRedo, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, storageScopeNotice, accountStorageOwner, message, selectedCampaign, downloadBackup, restoreBackup, setMessage } = useWorkspace();
-  const [copyName, setCopyName] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<'save' | 'reset' | null>(null);
+  const [copyName, setCopyName] = useViewState<string | null>('workspace-shell.copyName', null);
+  const [confirm, setConfirm] = useViewState<'save' | 'reset' | null>('workspace-shell.confirm', null);
   const backupInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
   return <main className={cn(sheet ? 'h-dvh overflow-hidden' : 'min-h-screen', 'p-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:p-8')}><div className={cn('w-full', sheet && 'flex h-full min-h-0 flex-col')}>
     <header data-forge-modal-background className="sticky top-0 z-50 h-14 shrink-0 bg-background py-1.5 print:hidden">
       <div className="relative mx-auto flex h-11 w-full max-w-[1080px] items-center gap-2">
-        <details ref={menu} className="shrink-0" onKeyDown={event => { if (event.key === 'Escape') { closeMenu(); menu.current?.querySelector('summary')?.focus(); } }}>
+        <details data-view-details="workspace-menu" ref={menu} className="shrink-0" onKeyDown={event => { if (event.key === 'Escape') { closeMenu(); menu.current?.querySelector('summary')?.focus(); } }}>
           <summary aria-label="Workspace menu" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border [&::-webkit-details-marker]:hidden"><Menu className="h-5 w-5" /></summary>
           <div className="absolute left-0 top-12 z-50 max-h-[calc(100dvh-8rem)] overflow-y-auto w-64 max-w-[calc(100vw-2rem)] rounded-lg border bg-background p-2 shadow-lg">
             <Link href="/campaigns" onClick={closeMenu} className="flex min-h-11 items-center rounded px-3 hover:bg-muted">Campaigns</Link>
@@ -115,10 +117,10 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
     </div>
     <div data-forge-modal-background className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">{navigation(true)}</div>
     {copyName !== null && createPortal(
-      <ConfirmDialog open title="Save As..." confirmLabel="Save copy" busy={saving}
+      <ConfirmDialog open title="Save As..." confirmLabel={activeFileId || isAccountCharacter ? "Save variation" : "Save copy"} busy={saving}
         onCancel={() => setCopyName(null)}
-        onConfirm={() => { if (copyName.trim()) void saveAs(copyName).then(() => setCopyName(null)); }}>
-        <p>Save the current edits as {isAccountCharacter && !activeFileId ? 'a new Account Library character' : 'a new character file'} and open the copy. The original stays unchanged.</p>
+        onConfirm={() => { if (copyName.trim()) void saveAs(copyName).then(saved => { if (saved) setCopyName(null); }); }}>
+        <p>{activeFileId ? 'Save a named variation alongside this character. The original and its history stay unchanged.' : isAccountCharacter ? 'Save as a new current version of this account character. Earlier versions stay in history.' : 'Save this draft as a new character file.'}</p>
         <label className="mt-3 block">Character display name
           <input autoFocus className="mt-1 block w-full rounded-md border bg-background p-2 text-foreground" value={copyName} disabled={saving}
             onFocus={event => event.target.select()} onChange={event => setCopyName(event.target.value)}

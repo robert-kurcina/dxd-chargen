@@ -21,9 +21,10 @@ try {
   for (const name of ['First', 'Second']) {
     await open.click();
     await page.getByLabel('Character display name', { exact: true }).fill(name);
-    await page.getByRole('button', { name: 'Save copy', exact: true }).click();
+    await page.getByRole('button', { name: /^Save (copy|variation)$/, exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     assert.equal(writes.at(-1).idName, null);
+    assert.equal(writes.at(-1).variationOf, writes.length === 1 ? null : '00000001-First');
     assert.equal(writes.at(-1).draft.characterId, null);
     assert.equal(writes.at(-1).draft.utilities.name, name);
   }
@@ -41,21 +42,21 @@ try {
   const requests = [];
   await page.route('**/api/auth/characters**', route => {
     requests.push(route.request());
-    return route.fulfill({ json: { id: '7841aa01-33f4-4a90-8d13-000000000004', version: 1 } });
+    return route.fulfill({ json: { id: '7841aa01-33f4-4a90-8d13-000000000003', version: 3 } });
   });
   await page.reload();
   await open.click();
   await page.getByLabel('Character display name', { exact: true }).fill('Third');
-  await page.getByRole('button', { name: 'Save copy', exact: true }).click();
+  await page.getByRole('button', { name: 'Save variation', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].method(), 'POST');
-  assert.equal(new URL(requests[0].url()).pathname, '/api/auth/characters');
+  assert.equal(requests[0].method(), 'PUT');
+  assert.equal(new URL(requests[0].url()).pathname, '/api/auth/characters/' + source.serverRecord.id);
   const body = requests[0].postDataJSON();
   assert.equal(body.private, true);
-  assert.equal(body.draft.characterId, null);
+  assert.equal(body.expectedVersion, 2);
   assert.equal(body.draft.utilities.name, 'Third');
-  console.log('PASS private account copy creates a separate record');
+  console.log('PASS private account variation preserves the record');
 } finally {
   await browser.close();
 }

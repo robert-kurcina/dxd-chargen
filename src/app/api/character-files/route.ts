@@ -1,5 +1,6 @@
+import { locateCharacter, characterFolders } from '@/server/character-folders';
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { migrateCharacterDraft, type CharacterDraft } from '@/lib/character-draft';
@@ -27,8 +28,9 @@ async function versionCount(folder: string) {
   try { return 1 + (await readdir(path.join(folder, 'versions'), { withFileTypes: true })).filter((entry) => entry.isFile() && entry.name.endsWith('.json')).length; }
   catch { return 1; }
 }
-async function metadata(idName: string) {
-  const folder = path.join(ROOT, idName);
+async function metadata(idName: string, folder = path.join(ROOT, idName)) {
+  const variants = await characterFolders(path.join(folder, 'variations'));
+  const counts = await Promise.all(variants.map(versionCount));
   const characterPath = path.join(folder, 'character.json');
   const draft = migrateCharacterDraft(JSON.parse(await readFile(characterPath, 'utf8')));
   const files = await readdir(folder);
@@ -40,7 +42,8 @@ async function metadata(idName: string) {
     archived: files.includes('.archived'),
     campaignId: draft.campaignId ?? null,
     characterId: draft.characterId ?? idName.split('-')[0],
-    versionCount: await versionCount(folder),
+    variationCount: variants.length,
+    versionCount: await versionCount(folder) + counts.reduce((sum, count) => sum + count, 0),
     name: draft.utilities.name || '', properName: draft.utilities.properName || '', speciesId: draft.intrinsics.speciesId,
     lineageId: draft.intrinsics.lineageId, tradeId: draft.intrinsics.tradeId, professionId: draft.intrinsics.specializationId,
     libraryTags: draft.utilities.libraryTags ?? [], childOfStrife: draft.intrinsics.childOfStrife, strifePairingId: draft.intrinsics.strifePairingId,
@@ -102,25 +105,34 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   const blocked = blockLegacyCharacterApi();
   if (blocked) return blocked;
-  const body = await request.json() as { idName?: string | null; draft?: CharacterDraft };
+  const body = await request.json() as { idName?: string | null; variationOf?: string | null; draft?: CharacterDraft };
   let draft = normalizeCharacterDraftForStorage(migrateCharacterDraft(body.draft));
   await mkdir(ROOT, { recursive: true });
+  const sourceId = safeId(body.variationOf);
+  const origin = sourceId ? await locateCharacter(ROOT, sourceId) : null;
+  if (body.variationOf != null && (!origin || body.idName || !(await readdir(origin.folder)).includes('character.json'))) {
+    return NextResponse.json({ error: 'Variation source not found' }, { status: 404 });
+  }
   const requestedPrevious = safeId(body.idName);
-  const embeddedCharacterId = safeCharacterId(draft.characterId);
+  const embeddedCharacterId = origin ? null : safeCharacterId(draft.characterId);
   const requestedCharacterId = requestedPrevious?.split('-')[0] ?? null;
   const stableId = requestedCharacterId || embeddedCharacterId || randomUUID().replace(/-/g, '').slice(0, 8);
-  const discoveredPrevious = requestedPrevious ?? await folderForCharacterId(stableId);
+  const discoveredPrevious = origin ? null : requestedPrevious ?? await folderForCharacterId(stableId);
+  const previous = discoveredPrevious ? await locateCharacter(ROOT, discoveredPrevious) : null;
+  if (requestedPrevious && !previous) return NextResponse.json({ error: 'Character not found' }, { status: 404 });
   draft = { ...draft, characterId: stableId, updatedAt: new Date().toISOString() };
   const idName = `${stableId}-${safeName(draft.utilities.name)}`;
-  let folder = path.join(ROOT, discoveredPrevious ?? idName);
-  await mkdir(folder, { recursive: true });
-  await archiveCurrentVersion(folder);
-  if (discoveredPrevious && discoveredPrevious !== idName) {
-    const target = path.join(ROOT, idName);
-    try { await rename(folder, target); folder = target; }
-    catch { await mkdir(target, { recursive: true }); try { await cp(folder, target, { recursive: true, force: false, errorOnExist: false }); await rm(folder, { recursive: true, force: true }); } catch {} folder = target; }
-  } else if (!discoveredPrevious) folder = path.join(ROOT, idName);
-  await mkdir(folder, { recursive: true });
+  const container = origin ? path.join(origin.parent, 'variations') : previous ? path.dirname(previous.folder) : ROOT;
+  const folder = path.join(container, idName);
+  if (previous) {
+    if (!await archiveCurrentVersion(previous.folder)) {
+      return NextResponse.json({ error: 'Could not preserve the previous version' }, { status: 500 });
+    }
+    if (folder !== previous.folder) await rename(previous.folder, folder);
+  } else {
+    await mkdir(container, { recursive: true });
+    await mkdir(folder);
+  }
   const cropped = decodeDataUrl(draft.utilities.portraitDataUrl);
   if (cropped) await writeFile(path.join(folder, `portrait.${extension(cropped.mime)}`), cropped.bytes);
   const sourceValue = draft.utilities.portraitSourceDataUrl ?? '';
@@ -128,5 +140,5 @@ export async function POST(request: Request) {
   if (source) await writeFile(path.join(folder, `source-image.${extension(source.mime)}`), source.bytes);
   else if (/^https?:\/\//i.test(sourceValue)) await writeFile(path.join(folder, 'source-image.url'), `${sourceValue}\n`, 'utf8');
   await writeFile(path.join(folder, 'character.json'), `${JSON.stringify(draft, null, 2)}\n`, 'utf8');
-  return NextResponse.json({ idName, draft, character: await metadata(idName) });
+  return NextResponse.json({ idName, draft, character: await metadata(idName, folder) });
 }

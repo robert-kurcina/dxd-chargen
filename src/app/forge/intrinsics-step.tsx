@@ -1,5 +1,7 @@
 'use client';
 
+import ContextHelp from '@/components/context-help';
+
 import FieldChange from '@/app/forge/field-change';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
@@ -234,6 +236,10 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
   const method = draft.intrinsics.attributeMethod;
   const values = baseValues(draft);
   const { costs, total, unpriced } = rawRollCosts(draft, data);
+  const estimated = ROLLED_ATTRIBUTES.filter(name => {
+    const row = draft.intrinsics.attributes.find(item => item.name === name);
+    return row?.recordedValue == null || row.recordedValueEstimated;
+  });
   const remaining = POINT_BUY_BUDGET - total;
   const locks = new Set(workspaceCreationContext(draft).locks);
   const originalRolls = draft.designOverrides?.enabled
@@ -268,27 +274,29 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
 
   return (
     <div className="space-y-4">
+      {!imported && (
       <div className="space-y-1 rounded-lg border bg-muted/30 p-3 text-sm" role="status" aria-live="polite">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">Raw roll Skillpoint equivalent</span>
-          {unpriced.length ? <Badge variant="outline">{total} subtotal, {costs.size}/9 priced</Badge> : <>
+          {unpriced.length ? <Badge variant="outline">{total} subtotal, {costs.size}/9 priced</Badge> : method !== 'point-buy' ? <Badge variant="outline">{total} SP</Badge> : <>
             <Badge variant={remaining < 0 ? 'destructive' : 'outline'}>{total} / {POINT_BUY_BUDGET}</Badge>
             <span>{remaining < 0 ? `${-remaining} over budget` : `${remaining} remaining`}</span>
           </>}
         </div>
-        <p className="text-xs text-muted-foreground">Point Buy budget {POINT_BUY_BUDGET}. Uses raw rolls before modifiers and purchased increases.</p>
-        {unpriced.length > 0 && <p className="text-xs">No listed cost for {unpriced.join(', ')}. The table covers rolls 4 through 14.</p>}
+        <p className="text-xs text-muted-foreground">Uses raw rolls before modifiers and purchased increases.</p>
+        {unpriced.length > 0 && <p className="text-xs">No listed cost for {unpriced.join(', ')}. The table covers rolls 1 through 30.</p>}
       </div>
+      )}
       <div className="attribute-assignment-scroll overflow-x-auto rounded-lg border">
-        <table className="attribute-assignment-table w-full min-w-[690px] text-sm">
+        <table data-imported={imported} className="attribute-assignment-table w-full text-sm">
           <caption className="sr-only">{imported ? 'Imported Attribute values, reconstructed rolls, known adjustments, and current values' : 'Attribute rolls, adjustments, purchased increases, and final values'}</caption>
           <thead className="bg-muted/50 text-xs">
             <tr>
-              <th className="px-3 py-2 text-left">Attribute</th>
-              {imported && <th className="px-3 py-2 text-center">Recorded Value</th>}
-              <th className="px-3 py-2 text-center">Recorded Roll</th>
+              <th className="px-3 py-2 text-left">{imported ? 'Stat' : 'Attribute'}</th>
+              {imported && <th className="px-3 py-2 text-center">Original</th>}
+              <th className="px-3 py-2 text-center">{imported ? 'Roll' : 'Raw roll'}</th>
               {!imported && <th className="px-3 py-2 text-center">Assign</th>}
-              <th className="px-3 py-2 text-center">Sourced adj.</th>
+              <th className="px-3 py-2 text-center">{imported ? 'Adj.' : 'Adjustments'}</th>
               {!imported && <th className="px-3 py-2 text-center">Purchased</th>}
               <th className="px-3 py-2 text-center">{imported ? 'Current' : 'Final'}</th>
               <th className="px-3 py-2 text-center">DM</th>
@@ -309,26 +317,18 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                 && nonPlayerAdjustmentsForAttribute(attribute, previousAge, data).reduce((sum, adjustment) => sum + adjustment.amount, 0) !== sourced;
               const changeLabel = `${attribute} was ${stored} at ${baseline?.ageGroup}, now ${finalValue} at ${draft.background.ageGroup}`;
               const canPurchaseMore = purchased < 2 && purchasedTotal < 4;
-              const outOfGamut = imported && (values[attribute] < 2 || values[attribute] > 12);
-              const sourceDetail = sourcedAdjustments.map((adjustment) => `${adjustment.sourceDetail} ${formatSigned(adjustment.amount)}`).join('; ');
+              const outOfGamut = imported && (values[attribute] < 1 || values[attribute] > 30);
               return (
                 <tr key={attribute} className={cn('border-t', outOfGamut && 'bg-yellow-50/70')}>
                   <td data-label="Attribute" className="px-3 py-2 font-medium">{attribute}</td>
-                  {imported && <td data-label="Recorded value" className="px-3 py-2 text-center font-mono font-semibold">
-                    {editable && draft.intrinsics.overrideImportedAttributes && record?.recordedValue != null ? <>
-                      <div className="flex items-center justify-center gap-2">
-                        <Button type="button" size="icon" variant="outline" className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Decrease ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: -1 }))}><Minus className="h-4 w-4" /></Button>
-                        <span aria-live="polite">{record.recordedValue}</span>
-                        <Button type="button" size="icon" variant="outline" className="h-11 w-11 sm:h-8 sm:w-8" aria-label={`Increase ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: 1 }))}><Plus className="h-4 w-4" /></Button>
-                      </div>
-                      <div className="mt-1 font-sans text-xs font-normal text-muted-foreground">Legacy {record.recordedOverride?.legacy ?? record.recordedValue}</div>
-                    </> : record?.recordedValue ?? '—'}
-                    <EditMarker label={attribute} original={legacy} value={record?.recordedValue} />
+                  {imported && <td data-label="Original" className="px-3 py-2 text-center font-mono">
+                    {legacy ?? record?.recordedValue ?? finalValue}
+                    {estimated.length < ROLLED_ATTRIBUTES.length && estimated.includes(attribute) && <sup aria-label="Estimated">*</sup>}
                   </td>}
-                  <td data-label="Recorded roll" className="px-3 py-2 text-center font-mono">
+                  <td data-label={imported ? 'Reconstructed roll' : 'Raw roll'} className="px-3 py-2 text-center font-mono">
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
                       <span>{values[attribute]}<EditMarker label={`${attribute} roll`} original={original?.base} value={record?.base} /></span>
-                      <span className="text-xs text-muted-foreground" title="Point Buy equivalent">{costs.has(attribute) ? `${costs.get(attribute)} SP` : 'Unpriced'}</span>
+                      {!imported && <span className="text-xs text-muted-foreground" title="Point Buy equivalent">{costs.has(attribute) ? `${costs.get(attribute)} SP` : 'Unpriced'}</span>}
                       {outOfGamut && <Badge variant="outline" className="border-yellow-600 bg-yellow-100 text-[10px] uppercase tracking-wide text-yellow-900">Out of Gamut</Badge>}
                     </div>
                   </td>
@@ -336,8 +336,8 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                     <div className="flex justify-center gap-1">
                       {method === 'point-buy' || editing ? (
                         <>
-                          <Button type="button" size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" aria-label={`Decrease ${attribute}`} disabled={values[attribute] <= (method === 'point-buy' ? 6 : 2)} onClick={() => changeRoll(attribute, -1)}><Minus className="h-3.5 w-3.5" /></Button>
-                          <Button type="button" size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" aria-label={`Increase ${attribute}`} disabled={values[attribute] >= 12} onClick={() => changeRoll(attribute, 1)}><Plus className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" aria-label={`Decrease ${attribute}`} disabled={values[attribute] <= 1} onClick={() => changeRoll(attribute, -1)}><Minus className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" aria-label={`Increase ${attribute}`} disabled={values[attribute] >= 30} onClick={() => changeRoll(attribute, 1)}><Plus className="h-3.5 w-3.5" /></Button>
                         </>
                       ) : (
                         <>
@@ -347,7 +347,19 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                       )}
                     </div>
                   </td>}
-                  <td data-label="Sourced adjustment" className="px-3 py-2 text-center" title={sourceDetail || undefined}>{sourced === 0 ? '—' : formatSigned(sourced)}</td>
+                  <td data-label="Adjustments" className="px-3 py-2 text-center">
+                    <div className="flex items-center justify-center tabular-nums">
+                      {formatSigned(sourced)}
+                      {sourcedAdjustments.length > 0 && <ContextHelp title={`${attribute} adjustments (${formatSigned(sourced)})`}>
+                        <ul className="space-y-1.5 text-left">
+                          {sourcedAdjustments.map((item, i) => <li key={i} className="flex justify-between gap-3">
+                            <span>{item.sourceDetail}</span>
+                            <strong className="tabular-nums">{formatSigned(item.amount)}</strong>
+                          </li>)}
+                        </ul>
+                      </ContextHelp>}
+                    </div>
+                  </td>
                   {!imported && <td data-label="Purchased" className="px-3 py-2">
                     <div className="flex items-center justify-center gap-1">
                       <Button type="button" size="icon" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7" aria-label={`Remove purchased ${attribute} increase`} disabled={purchased <= 0} onClick={() => changePurchased(attribute, -1)}><Minus className="h-3.5 w-3.5" /></Button>
@@ -357,7 +369,13 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                     </div>
                   </td>}
                   <td data-label={imported ? 'Current' : 'Final'} className="px-3 py-2 text-center font-semibold">
-                    {finalValue}
+                    <div className="flex flex-wrap items-center justify-center gap-1">
+                      {imported && editable && <Button type="button" variant="outline" size="icon" className="size-8" aria-label={`Decrease ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: -1 }))}> <Minus className="size-4" /></Button>}
+                      <span aria-live="polite" className={legacy != null && legacy !== record?.recordedValue ? 'underline decoration-amber-500 underline-offset-4' : ''}>{finalValue}</span>
+                      {imported && editable && <Button type="button" variant="outline" size="icon" className="size-8" aria-label={`Increase ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: 1 }))}><Plus className="size-4" /></Button>}
+                    </div>
+                    {imported && editable && legacy != null && legacy !== record?.recordedValue &&
+                      <button type="button" className="text-xs underline" aria-label={`Restore original ${attribute}`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: 'restore' }))}>Restore</button>}
                     {changedByAge && <span className="ml-1 text-xs text-amber-700 dark:text-amber-400" role="img" title={changeLabel} aria-label={changeLabel}>
                       {finalValue > stored ? '▲' : '▼'}
                     </span>}
@@ -370,10 +388,26 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
         </table>
       </div>
       {imported ? (
-        <div className="space-y-1 text-xs text-muted-foreground">
-          <p><strong className="text-foreground">Recorded Value</strong> shows the imported value or the active override.</p>
-          <p><strong className="text-foreground">Recorded Roll</strong> is reconstructed by subtracting known Species/Lineage, sex/age, Trade, and Profession offsets from that Recorded Value.</p>
-          <p><strong className="text-foreground">Out of Gamut</strong> means the reconstructed roll is outside the current 3D6 high-two range of 2–12. It is retained unchanged; legacy Attribute trading can legitimately account for such values.</p>
+        <div className="space-y-2 text-xs">
+          {estimated.length > 0 && <p className="text-muted-foreground">
+            {estimated.length === ROLLED_ATTRIBUTES.length ? 'All original scores are estimated.' : '* Estimated original score'}
+          </p>}
+          <div className="flex items-center rounded-md bg-muted/50 px-3 py-1.5">
+            Roll costs
+            <ContextHelp title="Roll costs and rules" preview="View each roll's Skillpoint cost and how imported rolls are reconstructed.">
+            <div className="mt-3 grid grid-cols-3 gap-x-4 gap-y-2 tabular-nums">
+              {ROLLED_ATTRIBUTES.map(name => <div key={name} className="flex flex-wrap justify-between gap-1">
+                <span>{name}</span><span>{costs.has(name) ? costs.get(name) + ' SP' : 'Unpriced'}</span>
+              </div>)}
+            </div>
+            <div className="mt-3 space-y-2 border-t pt-3 leading-relaxed text-muted-foreground">
+              <p>Rolls are reconstructed from imported scores and known adjustments. Use the question mark beside an adjustment to see its sources.</p>
+              {estimated.length > 0 && <p>Missing originals use the score before editing.</p>}
+              <p>Standard high-two rolls span 2 to 12. Legacy trading can produce other values. Only rolls from 1 to 30 count toward the total.</p>
+            </div>
+            </ContextHelp>
+            <strong className="ml-auto tabular-nums">{total} SP{unpriced.length ? ' (partial)' : ''}</strong>
+          </div>
         </div>
       ) : (
         <>
@@ -410,16 +444,11 @@ function AttributesStep({ data, draft, setDraft, editing }: Omit<IntrinsicsStepP
 
   return (
     <div className="space-y-6">
-      {importedFinal ? (
-        <div className="rounded-lg border bg-muted/20 p-4">
-          <div className="font-medium">Imported legacy Attributes</div>
-          <p className="text-xs text-muted-foreground">Unlock Attributes and use the pencil to edit recorded values. Save keeps both sets of values.</p>
-        </div>
-      ) : (
+      {!importedFinal && (
         <div className="grid gap-2 sm:grid-cols-3">
           <ChoiceCard selected={method === 'roll'} title="Default: 3D high-two" subtitle="Roll nine values, then assign them in any order." onClick={rollAll} />
           <ChoiceCard selected={method === 'array'} title="Pre-rolled Array" subtitle="Choose A, B, or C, then rearrange the nine values." onClick={() => applyArray(draft.intrinsics.attributeArrayId ?? 'A')} />
-          <ChoiceCard selected={method === 'point-buy'} title="Point Buy" subtitle="Spend up to 75 points; player-character rolls stay from 6 through 12." onClick={pointBuy} />
+          <ChoiceCard selected={method === 'point-buy'} title="Point Buy" subtitle="Choose raw rolls from 1 through 30 within a 75-point budget." onClick={pointBuy} />
         </div>
       )}
 

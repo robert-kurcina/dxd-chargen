@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSessionView } from '@/hooks/use-session-view';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -24,6 +25,10 @@ export default function GlobalAdminPanel() {
   const [message, setMessage] = useState('');
   const [loadingCounts, setLoadingCounts] = useState(true);
 
+  const draft = { persisted, seedValue, tagValue, seedUnlocked, tagsUnlocked, seedConfirmOpen, tagsConfirmOpen };
+  const restored = useRef<typeof draft | null>(null);
+  useSessionView('global.settings', () => draft, saved => { restored.current = saved; });
+
   const loadCounts = async (settings: AdminSettings) => {
     setLoadingCounts(true);
     try {
@@ -38,7 +43,19 @@ export default function GlobalAdminPanel() {
 
   useEffect(() => {
     const current = readAdminSettings();
-    setPersisted(current); setSeedValue(current.randomSeed); setTagValue(current.libraryTags);
+    const saved = restored.current;
+    setPersisted(current);
+    if (saved && JSON.stringify(saved.persisted) === JSON.stringify(current)) {
+      setSeedValue(saved.seedValue);
+      setTagValue(saved.tagValue);
+      setSeedUnlocked(saved.seedUnlocked);
+      setTagsUnlocked(saved.tagsUnlocked);
+      setSeedConfirmOpen(saved.seedConfirmOpen);
+      setTagsConfirmOpen(saved.tagsConfirmOpen);
+    } else {
+      setSeedValue(current.randomSeed);
+      setTagValue(current.libraryTags);
+    }
     void loadCounts(current);
   }, []);
 

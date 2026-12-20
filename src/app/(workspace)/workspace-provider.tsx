@@ -1,4 +1,5 @@
 'use client';
+import { ViewScope } from '@/hooks/use-session-view';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import SuspenseSpinner from '@/components/suspense-spinner';
@@ -312,9 +313,9 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     if (!sourceEntry) return false;
     const startedId = sourceEntry.id;
     const startedDraft = structuredClone(copy ?? sourceEntry.draft);
-    const record = copy ? undefined : sourceEntry.serverRecord;
+    const record = sourceEntry.serverRecord;
     const privateValue = accountPrivateChoice;
-    if (record && comparableDraft(startedDraft) === savedAccountSnapshot && privateValue === savedAccountPrivate) { setMessage('No unsaved Account Library changes.'); return true; }
+    if (!copy && record && comparableDraft(startedDraft) === savedAccountSnapshot && privateValue === savedAccountPrivate) { setMessage('No unsaved Account Library changes.'); return true; }
     const accountDraft = { ...startedDraft, campaignId: sourceEntry.accountTargetCampaignId ? startedDraft.campaignId ?? null : null };
     const signature = JSON.stringify({ copyOf: copy ? startedId : undefined, id: record?.id ?? null, version: record?.version ?? null, draft: accountDraft, private: privateValue });
     if (accountRequestRef.current?.signature !== signature) accountRequestRef.current = { signature, key: crypto.randomUUID() };
@@ -354,7 +355,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
         setLibraryRefresh(key => key + 1);
         if (libraryRef.current.activeId === startedId && comparableDraft(activeLibraryEntry(libraryRef.current)!.draft) === comparableDraft(sourceEntry.draft)) {
           loadAccountDraft(result.id, accountDraft, result.version!, privateValue);
-          setMessage(`Saved ${copy.utilities.name} as a new Account Library character.`);
+          setMessage(`Saved ${copy.utilities.name} as Account Library version ${result.version}.`);
         } else setMessage('Copy saved to the Account Library. Your current character is unchanged.');
         return true;
       }
@@ -403,7 +404,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
 
   const saveAs = async (name: string) => {
     if (!name.trim() || reverting) return false;
-    const copy = { ...draft, characterId: null, utilities: { ...draft.utilities, name: name.trim() } };
+    const copy = { ...draft, characterId: isAccountCharacter && !activeFileId ? draft.characterId : null, utilities: { ...draft.utilities, name: name.trim() } };
     return isAccountCharacter && !activeFileId ? writeAccount(copy) : save(copy);
   };
   const save = async (copy?: CharacterDraft) => {
@@ -413,7 +414,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     savingRef.current = true;
     setSaving(true);
     try {
-      const response = await fetch('/api/character-files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idName: copy ? null : activeFileId, draft: copy ?? draft }) });
+      const response = await fetch('/api/character-files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idName: copy ? null : activeFileId, variationOf: copy ? activeFileId : undefined, draft: copy ?? draft }) });
       if (!response.ok) { setMessage('Save failed.'); return false; }
       const value = await response.json();
       const savedDraft = normalizeDraft(migrateCharacterDraft(value.draft ?? copy ?? draft), data);
@@ -430,7 +431,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
         setHistory(emptyHistory());
         setActiveFileId(value.idName);
         setSavedSnapshot(comparableDraft(savedDraft));
-        setMessage(`Saved a new character file as ${value.idName}.`);
+        setMessage(activeFileId ? `Saved variation ${savedDraft.utilities.name}.` : `Saved ${value.idName}.`);
         return true;
       }
       if (activeLibraryEntry(current)?.id !== activeLibraryEntry(library)?.id) {
@@ -546,7 +547,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
 
   const value = useMemo<WorkspaceContextValue>(() => ({ attributeBaseline: activeEntry?.attributeBaseline, downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, archivedEntries: library.archivedEntries ?? [], setEntryArchived, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAs, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
   if (!hydrated) return <SuspenseSpinner panel label="Loading character workspace…" className="mx-auto mt-4 max-w-[1440px]" />;
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return <WorkspaceContext.Provider value={value}><ViewScope.Provider value={JSON.stringify([accountStorageOwner, library.activeId])}>{children}</ViewScope.Provider></WorkspaceContext.Provider>;
 }
 
 export function useWorkspace() {

@@ -1,4 +1,5 @@
 'use client';
+import { useSessionView } from '@/hooks/use-session-view';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { StaticData } from '@/data';
@@ -256,12 +257,24 @@ export function buildCharacterSheetPayload(draft: CharacterDraft, sheet: Charact
 
 export default function ExpandedCharacterSheet({ draft, data, filename }: { draft: CharacterDraft; data: StaticData; filename?: string }) {
   const iframe = useRef<HTMLIFrameElement>(null);
+  const restoreSheet = useRef<{ side: string; zoom: number; x: number; y: number } | null>(null);
+  useSessionView('sheet', () => {
+    const frame = iframe.current?.contentWindow;
+    if (!frame) return null;
+    const side = frame.document.querySelector<HTMLElement>('.tab.active')?.dataset.page ?? 'front';
+    const zoom = Number(frame.document.documentElement.style.getPropertyValue('--sheet-zoom')) || 1;
+    return { side, zoom, x: frame.scrollX, y: frame.scrollY };
+  }, saved => { restoreSheet.current = saved; });
   const [loaded, setLoaded] = useState(false);
   const sheet = useMemo(() => projectCharacterSheet(draft, data), [draft, data]);
   const payload = useMemo(() => ({ ...buildCharacterSheetPayload(draft, sheet, data), Filename: filename ?? '' }), [draft, sheet, data, filename]);
   const send = useCallback(() => iframe.current?.contentWindow?.postMessage({ type: 'dxd-character-sheet', payload }, window.location.origin), [payload]);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
+      if (event.source === iframe.current?.contentWindow && event.data?.type === 'dxd-character-sheet-loaded' && restoreSheet.current) {
+        iframe.current?.contentWindow?.postMessage({ type: 'dxd-restore-view', view: restoreSheet.current }, window.location.origin);
+        restoreSheet.current = null;
+      }
       if (event.source === iframe.current?.contentWindow && event.data?.type === 'dxd-character-sheet-ready') {
         send();
         setLoaded(true);

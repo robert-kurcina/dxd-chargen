@@ -1,4 +1,7 @@
 "use client";
+import { useViewState } from '@/hooks/use-session-view';
+
+import ContextHelp from '@/components/context-help';
 
 import FieldChange from '@/app/forge/field-change';
 import {
@@ -85,6 +88,7 @@ import {
   formatLanguageRecord,
   recordedLanguages,
   skillpointBudget,
+  skillpointTallies,
 } from "@/lib/rules/proficiencies";
 import {
   assessPropertyStep,
@@ -391,7 +395,7 @@ function keyDrivers(
       return [
         `Biology: ${[species?.group.name, lineage].filter(Boolean).join(" / ") || "unassigned"}`,
         `Age Group: ${draft.background.ageGroup ?? "unassigned"}`,
-        "Creation budget: 75 point-buy; +4 purchased increases",
+        ...(draft.intrinsics.attributeMethod === "imported" ? [] : ["Creation budget: 75 point-buy; +4 purchased increases"]),
       ];
     case "intrinsics-trade-specialization":
       return [
@@ -429,7 +433,7 @@ function keyDrivers(
       return [
         `Imported reference entries: ${draft.proficiencies.importedCapabilities.length}`,
         `Authored capabilities: ${compressedCapabilities(draft, data).length}`,
-        "Imported entries are read-only and excluded from output",
+
       ];
     case "proficiencies-languages":
       return [
@@ -555,7 +559,7 @@ function DesignPanel({ side, collapsed, onToggle, mobileOpen, profile, children 
           <Icon className="h-4 w-4" aria-hidden="true" />
         </Button>
       )}
-      <Card id={id} className={cn(
+      <Card id={id} data-view-scroll={id} className={cn(
         profile ? (left ? "hidden" : "block w-full") : mobileOpen
           ? "fixed inset-x-0 bottom-0 top-14 z-[60] block overflow-y-auto rounded-none border-x-0"
           : "hidden",
@@ -592,19 +596,20 @@ export default function Worksheet({
     [data.steps],
   );
 
-  const [activeStepValue, setActiveStepValue] = useState(
+  const [activeStepValue, setActiveStepValue] = useViewState('worksheet.activeStepValue',
     allSteps[0]?.value ?? "",
   );
   useDesignScrollbars(view === "design");
-  const [editingStep, setEditingStep] = useState<string | null>(null);
-  const [creationCollapsed, setCreationCollapsed] = useState(false);
-  const [profileCollapsed, setProfileCollapsed] = useState(false);
-  const [showResetConfirmation, setShowResetConfirmation] = useState(false);
-  const [displayArmorCoverage, setDisplayArmorCoverage] = useState(false);
+  const [editingStep, setEditingStep] = useViewState<string | null>('worksheet.editingStep', null);
+  const [creationCollapsed, setCreationCollapsed] = useViewState('worksheet.creationCollapsed', false);
+  const [profileCollapsed, setProfileCollapsed] = useViewState('worksheet.profileCollapsed', false);
+  const [showResetConfirmation, setShowResetConfirmation] = useViewState('worksheet.showResetConfirmation', false);
+  const [displayArmorCoverage, setDisplayArmorCoverage] = useViewState('worksheet.displayArmorCoverage', false);
   const mobileNav = useMobileNavigation();
   const router = useRouter();
   const assignmentPanelRef = useRef<HTMLDivElement>(null);
 
+  const [skillSearch, setSkillSearch] = useViewState('worksheet.skillSearch', '');
   const [stepRequest, setStepRequest] = useState(0);
   const pendingStepFocus = useRef(false);
   useEffect(() => {
@@ -612,12 +617,17 @@ export default function Worksheet({
     const frame = requestAnimationFrame(() => {
       pendingStepFocus.current = false;
       assignmentPanelRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
-      assignmentPanelRef.current?.querySelector<HTMLElement>("#active-step-title")?.focus({ preventScroll: true });
+      const search = skillSearch && assignmentPanelRef.current?.querySelector<HTMLInputElement>('#capability-search');
+      if (search) {
+        search.scrollIntoView({ block: "center" });
+        search.focus({ preventScroll: true });
+      } else assignmentPanelRef.current?.querySelector<HTMLElement>("#active-step-title")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [view, activeStepValue, stepRequest]);
+  }, [view, activeStepValue, stepRequest, skillSearch]);
 
   const selectStep = (stepValue: string) => {
+    setSkillSearch('');
     setEditingStep(null);
     pendingStepFocus.current = true;
     setStepRequest(count => count + 1);
@@ -664,6 +674,10 @@ export default function Worksheet({
   const activeStep = allSteps[activeIndex] ?? allSteps[0];
   const stepId = activeStep?.value ?? "";
   const stepLocks = STEP_LOCKS[stepId] ?? [];
+  const importedAttributes = stepId === "intrinsics-attributes" && draft.intrinsics.attributeMethod === "imported";
+  const reviewingImports = stepId === "proficiencies-imported-traits-skills-talents";
+  const proficiencyEditor = reviewingImports || stepId === "proficiencies-granted-skills-traits-talents"
+    || stepId === "proficiencies-additional-traits-skills";
   const unlocked = sectionUnlocked(draft, stepId);
   const editing = unlocked && editingStep === stepId && draft.designOverrides?.enabled === true;
   const protectedSection = stepLocks.length > 0 && (isLegacyImportedCharacter(draft) || !!draft.characterId || !!draft.designOverrides);
@@ -756,6 +770,7 @@ export default function Worksheet({
   );
   const derived = useMemo(() => calculateProperties(panelDraft, data), [panelDraft, data]);
   const compressed = compressedCapabilities(panelDraft, data);
+  const points = skillpointTallies(panelDraft, data, compressed);
   function capabilityStep(item: (typeof compressed)[number]) {
     const includes = (rows: typeof item.sources) => item.sources.some(source => rows.includes(source));
     if (includes(panelDraft.background.disabilities)) return "background-disabilities";
@@ -967,11 +982,10 @@ export default function Worksheet({
           profile={view === "profile"}
         >
           <CardHeader className="pb-3">
-            <CardTitle className="text-base" role="heading" aria-level={2}>Creation</CardTitle>
-            <CardDescription>
-              Future steps remain visible. Only genuine rule dependencies should
-              lock a choice.
-            </CardDescription>
+            <div className="flex items-center gap-1">
+              <CardTitle className="text-base" role="heading" aria-level={2}>Creation</CardTitle>
+              <ContextHelp title="Creation steps">You can review future steps at any time. Some choices require an earlier selection.</ContextHelp>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             {data.steps.map((phase, phaseIndex) => {
@@ -1015,7 +1029,7 @@ export default function Worksheet({
                           key={step.value}
                           onClick={() => selectStep(step.value)}
                           aria-current={active ? "step" : undefined}
-                          aria-label={`${step.title}. ${optional ? "Optional; may be skipped" : complete ? "Complete" : warning ? "Warning: review or approve" : "Alert: fix required"}`}
+                          aria-label={`${step.title}. ${optional ? "Optional; may be skipped" : complete ? "Complete" : warning ? "Warning: review choices" : "Alert: fix required"}`}
                           className={cn(
                             "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
                             active
@@ -1045,6 +1059,7 @@ export default function Worksheet({
 
         <Card
           ref={assignmentPanelRef}
+          data-view-scroll="assignment"
           data-forge-modal-background
           role="region"
           aria-labelledby="active-step-title"
@@ -1059,6 +1074,17 @@ export default function Worksheet({
                 Step {activeIndex + 1} of {allSteps.length}
               </span>
               <div className="ml-auto flex items-center gap-2">
+                {importedAttributes || proficiencyEditor ? (
+                  <Button type="button" size="sm" variant="outline" aria-pressed={editing} onClick={() => {
+                    if (!editing) {
+                      if (!unlocked) toggleSectionLock();
+                      setDraft(current => setDesignOverride(current, true));
+                      setEditingStep(stepId);
+                    } else toggleSectionLock();
+                  }}>
+                    <Pencil className="size-4" /> {editing ? "Done and lock" : importedAttributes ? "Edit attributes" : reviewingImports ? "Edit references" : "Edit choices"}
+                  </Button>
+                ) : <>
                 {stepLocks.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={toggleSectionLock}>
                   {unlocked ? "Lock section" : "Unlock section"}
                 </Button>}
@@ -1071,18 +1097,26 @@ export default function Worksheet({
                   }}>
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                 </Button>
+                </>}
               </div>
             </div>
+            {skillSearch && <Button type="button" variant="outline" size="sm"
+              onClick={() => selectStep("proficiencies-imported-traits-skills-talents")}>
+              <ChevronLeft className="size-4" /> Back to imported differences
+            </Button>}
             <CardTitle id="active-step-title" tabIndex={-1} role="heading" aria-level={2}>{activeStep.title}</CardTitle>
-            <CardDescription className="text-base">
-              {activeStep.description}
-            </CardDescription>
+            {importedAttributes ? (
+              <CardDescription className="text-sm">
+                {activeKeyDrivers.map(driver => driver.replace(/^(Biology|Age Group): /, "")).join(" · ")}
+                <span className="ml-2 text-xs">{editing ? "Overrides active" : "Editing enables global overrides"}</span>
+              </CardDescription>
+            ) : <CardDescription className="text-base">{activeStep.description}</CardDescription>}
             {changedFields.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Edited fields">
               {changedFields.map(path => <Badge key={path} variant="outline">
                 {inputLabel(path)}<FieldChange draft={draft} path={path} />
               </Badge>)}
             </div>}
-            {activeKeyDrivers.length > 0 && (
+            {!importedAttributes && !reviewingImports && activeKeyDrivers.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
                 <span className="font-semibold uppercase tracking-wide text-muted-foreground">
                   Key drivers
@@ -1094,7 +1128,7 @@ export default function Worksheet({
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            {!importedAttributes && !proficiencyEditor && <div className="flex flex-wrap items-center gap-4 pt-2">
               <Button
                 type="button"
                 size="sm"
@@ -1118,15 +1152,15 @@ export default function Worksheet({
                   <span>Display Coverage</span>
                 </label>
               )}
-            </div>
+            </div>}
           </CardHeader>
           <CardContent className="space-y-6">
             <PersistentAccordionSection
               id={`active-${activeStep.value}`}
-              title="Assignment fields"
+              title={importedAttributes ? "Scores" : "Assignment fields"}
               defaultOpen
             >
-              <fieldset disabled={readOnly} className="min-w-0 space-y-4">
+              <fieldset disabled={readOnly && !reviewingImports} className="min-w-0 space-y-4">
               <div hidden={activeStep.value !== "background-region-settlement"} aria-hidden={activeStep.value !== "background-region-settlement"}>
                 <BackgroundStep
                   stepValue="background-region-settlement"
@@ -1162,6 +1196,24 @@ export default function Worksheet({
                     />
                   ) : isProficiencyStep(activeStep.value) ? (
                     <ProficienciesStep
+                      editing={editing}
+                      initialSearch={skillSearch}
+                      onEditCapability={(target, search) => {
+                        selectStep(target);
+                        setSkillSearch(search);
+                        setDraft(current => {
+                          const creation = workspaceCreationContext(current);
+                          const locks = creation.locks.filter(path => !STEP_LOCKS[target].includes(path));
+                          return setDesignOverride({ ...current, creation: { ...creation, designLocks: true, locks } }, true);
+                        });
+                        setEditingStep(target);
+                      }}
+                      onReview={(id, comparison, note, keep) => setDraft(current => ({
+                        ...current,
+                        proficiencies: { ...current.proficiencies, importReviews: {
+                          ...current.proficiencies.importReviews, [id]: { comparison: keep ? comparison : "", note },
+                        } },
+                      }))}
                       stepValue={activeStep.value}
                       data={data}
                       draft={draft}
@@ -1710,6 +1762,22 @@ export default function Worksheet({
                   </span></>)}
               </div>
             </PersistentAccordionSection>
+            <PersistentAccordionSection id="character-skillpoints" title="Skillpoint equivalents"
+              edit={profileEdit("Skillpoints", "proficiencies-additional-traits-skills")}>
+              <div className="space-y-2 tabular-nums">
+                {summaryRow("Attributes", points.totals.Attributes, "intrinsics-attributes")}
+                {summaryRow("Skills", points.totals.Skills, "proficiencies-additional-traits-skills")}
+                {summaryRow("Traits", points.totals.Traits, "proficiencies-additional-traits-skills")}
+                {summaryRow("Disabilities", points.totals.Disabilities, "background-disabilities")}
+                {summaryRow("Virtuosities", points.totals.Virtuosities, "proficiencies-granted-skills-traits-talents")}
+                <div className="flex justify-between border-t pt-2 font-semibold" aria-live="polite">
+                  <span>Total{points.unpriced.length ? " (partial)" : ""}</span>
+                  <span>{points.total} SP</span>
+                </div>
+                {points.unpriced.length > 0 && <p className="text-xs">Unpriced: {points.unpriced.join(", ")}</p>}
+                <div className="flex items-center text-xs text-muted-foreground">How points are counted<ContextHelp title="Skillpoint equivalents">Raw rolls plus active ranks at catalog cost. Imported references are excluded. Skills that are also Virtuosities count once under Skills.</ContextHelp></div>
+              </div>
+            </PersistentAccordionSection>
             <PersistentAccordionSection
               id="character-status"
               edit={profileEdit("Status", unresolvedSteps[0]?.step.value)}
@@ -1759,7 +1827,7 @@ export default function Worksheet({
                         </span>
                         <span className="ml-5">
                           {warning
-                            ? "warning — review or approve"
+                            ? "warning — review choices"
                             : "alert — fix required"}
                         </span>
                       </button>

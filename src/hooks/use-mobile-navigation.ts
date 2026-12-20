@@ -1,10 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useViewState } from '@/hooks/use-session-view';
+import { useCallback } from 'react';
 
 export type MobileNavMode = 'navigation' | 'character' | 'closed';
 
 export function useMobileNavigation() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeMode, setActiveMode] = useState<MobileNavMode>('navigation');
+  const [isOpen, setIsOpen] = useViewState('use-mobile-navigation.isOpen', false);
+  const [activeMode, setActiveMode] = useViewState<MobileNavMode>('use-mobile-navigation.activeMode', 'navigation');
 
   const openNavigation = useCallback(() => {
     setIsOpen(true);

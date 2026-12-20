@@ -55,6 +55,7 @@ export type DraftAttribute = {
   base: number;
   /** Active recorded value used by imported character sheets and rules. */
   recordedValue?: number;
+  recordedValueEstimated?: boolean;
   /** Original imported value and last edit, retained across Override toggles. */
   recordedOverride?: { legacy: number; value: number };
   /** True once the legacy Recorded Roll has been reconstructed from the imported Recorded Value. */
@@ -209,6 +210,7 @@ export type CharacterDraft = {
     granted: SourcedSelection[];
     /** Read-only reference snapshot loaded from an imported character. Never contributes to authored rules output. */
     importedCapabilities: SourcedSelection[];
+    importReviews?: Record<string, { comparison: string; note: string }>;
     /** @deprecated schema <=9 import bucket; migrated into importedCapabilities and kept empty thereafter. */
     purchased?: SourcedSelection[];
     additionalSkills: SourcedSelection[];

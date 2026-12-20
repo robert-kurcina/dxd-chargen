@@ -1,3 +1,4 @@
+import { locateCharacter, characterFolders } from '@/server/character-folders';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
@@ -11,8 +12,16 @@ export async function GET(_: Request, context: { params: Promise<{ idName: strin
   if (blocked) return blocked;
   const { idName } = await context.params;
   if (!validIdName(idName)) return NextResponse.json({ error: 'Invalid character id' }, { status: 400 });
-  const folder = path.join(ROOT, idName);
+  const location = await locateCharacter(ROOT, idName);
+  if (!location) return NextResponse.json({ error: 'Character not found' }, { status: 404 });
   try {
+    const folders = [location.parent, ...await characterFolders(path.join(location.parent, 'variations'))];
+    const versions = (await Promise.all(folders.map(readHistory))).flat();
+    return NextResponse.json({ idName, versions });
+  } catch { return NextResponse.json({ error: 'Character history unavailable' }, { status: 500 }); }
+}
+
+async function readHistory(folder: string) {
     const currentPath = path.join(folder, 'character.json');
     const current = migrateCharacterDraft(JSON.parse(await readFile(currentPath, 'utf8')));
     const currentStamp = current.updatedAt ?? (await stat(currentPath)).mtime.toISOString();
@@ -27,6 +36,5 @@ export async function GET(_: Request, context: { params: Promise<{ idName: strin
     } catch {}
     const versions = [{ versionId: 'current', filename: 'character.json', updatedAt: currentStamp, name: current.utilities.name, properName: current.utilities.properName, libraryTags: current.utilities.libraryTags ?? [], isCurrent: true }, ...archived]
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-    return NextResponse.json({ idName, versions });
-  } catch { return NextResponse.json({ error: 'Character not found' }, { status: 404 }); }
+    return versions.map(version => ({ ...version, idName: path.basename(folder) }));
 }

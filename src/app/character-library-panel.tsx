@@ -1,4 +1,5 @@
 'use client';
+import { useViewState, useSessionView } from '@/hooks/use-session-view';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, Search, SlidersHorizontal } from 'lucide-react';
@@ -35,6 +36,7 @@ export type FileCharacter = {
   updatedAt: string;
   characterId?: string;
   versionCount?: number;
+  variationCount?: number;
   childOfStrife?: boolean;
   strifePairingId?: string | null;
   strifeFatherLineageId?: string | null;
@@ -44,7 +46,7 @@ export type FileCharacter = {
   temperance?: number;
 };
 
-type FileCharacterVersion = { versionId: string; filename: string; updatedAt: string; name: string; properName: string; libraryTags: string[]; isCurrent: boolean };
+type FileCharacterVersion = { idName: string; versionId: string; filename: string; updatedAt: string; name: string; properName: string; libraryTags: string[]; isCurrent: boolean };
 
 type SortColumn = 'filename' | 'name' | 'ancestry' | 'profession' | 'updated' | 'tags' | 'temperance';
 type SortDirection = 'asc' | 'desc';
@@ -91,27 +93,30 @@ export default function CharacterLibraryPanel({
   campaignFilter?: string;
   tagFilter?: string;
 }) {
-  const [showArchived, setShowArchived] = useState(false);
+  const [showArchived, setShowArchived] = useViewState('character-library-panel.showArchived', false);
   const [archiving, setArchiving] = useState(false);
   const [characters, setCharacters] = useState<FileCharacter[]>([]);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useViewState<Filters>('character-library-panel.filters', EMPTY_FILTERS);
   const [sort, setSort] = useState(DEFAULT_SORT);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [mobileColumn, setMobileColumn] = useState<ColumnId>(DEFAULT_COLUMNS[0]);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useViewState('character-library-panel.mobileFiltersOpen', false);
+  const [mobileColumn, setMobileColumn] = useViewState<ColumnId>('character-library-panel.mobileColumn', DEFAULT_COLUMNS[0]);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [visibleColumns, setVisibleColumns] = useState<ColumnId[]>(adminMode ? DEFAULT_ADMIN_COLUMNS : DEFAULT_COLUMNS);
-  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useViewState('character-library-panel.columnsOpen', false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [tagEditing, setTagEditing] = useState(false);
-  const [pendingTags, setPendingTags] = useState<Record<string, string[]>>({});
-  const [saveTagsConfirmOpen, setSaveTagsConfirmOpen] = useState(false);
-  const [exportConfirmOpen, setExportConfirmOpen] = useState(false);
+  const [tagEditing, setTagEditing] = useViewState('character-library-panel.tagEditing', false);
+  const [pendingTags, setPendingTags] = useViewState<Record<string, string[]>>('character-library-panel.pendingTags', {});
+  const [saveTagsConfirmOpen, setSaveTagsConfirmOpen] = useViewState('character-library-panel.saveTagsConfirmOpen', false);
+  const [exportConfirmOpen, setExportConfirmOpen] = useViewState('character-library-panel.exportConfirmOpen', false);
   const [exporting, setExporting] = useState(false);
   const [expandedVersions, setExpandedVersions] = useState<Record<string, FileCharacterVersion[]>>({});
   const [loadingVersions, setLoadingVersions] = useState<Set<string>>(new Set());
   const [savingTags, setSavingTags] = useState(false);
+  useSessionView('library.selected', () => [...selectedIds], ids => setSelectedIds(new Set(ids)));
+  const restoreVersions = useRef<string[]>([]);
+  useSessionView('library.history', () => Object.keys(expandedVersions), ids => { restoreVersions.current = ids; });
   const exportFrame = useRef<HTMLIFrameElement>(null);
   const exportFrameReady = useRef(false);
 
@@ -181,7 +186,13 @@ export default function CharacterLibraryPanel({
     window.addEventListener(ADMIN_SETTINGS_EVENT, syncTags as EventListener);
     return () => window.removeEventListener(ADMIN_SETTINGS_EVENT, syncTags as EventListener);
   }, []);
-  useEffect(() => { void reloadCharacters(); }, [refreshKey]);
+  useEffect(() => { setExpandedVersions({}); void reloadCharacters(); }, [refreshKey]);
+  useEffect(() => {
+    if (!characters.length || !restoreVersions.current.length) return;
+    const ids = restoreVersions.current;
+    restoreVersions.current = [];
+    for (const id of ids) if (characters.some(row => row.idName === id)) void setVersionsOpen(id, true);
+  }, [characters]);
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source === exportFrame.current?.contentWindow && event.data?.type === 'dxd-character-sheet-ready') exportFrameReady.current = true;
@@ -292,19 +303,19 @@ export default function CharacterLibraryPanel({
     return <Accordion type="single" collapsible value={isOpen ? 'versions' : ''} onValueChange={(value) => void setVersionsOpen(entry.idName, value === 'versions')} className="w-full">
       <AccordionItem value="versions" className="border-0">
         <AccordionTrigger className="w-full px-3 py-2 text-sm hover:no-underline">
-          <span className="flex min-w-0 items-center gap-2 text-left"><span className="font-medium">{entry.versionCount} versions</span><span className="truncate text-xs font-normal text-muted-foreground">Saved history</span></span>
+          <span className="flex min-w-0 items-center gap-2 text-left"><span className="font-medium">{entry.variationCount ? entry.variationCount + (entry.variationCount === 1 ? ' variation' : ' variations') : entry.versionCount + ' versions'}</span><span className="truncate text-xs font-normal text-muted-foreground">{entry.variationCount ? entry.versionCount + ' saves' : 'Saved history'}</span></span>
         </AccordionTrigger>
         <AccordionContent className="pb-0">
           <div className="border-t">
             {loadingVersions.has(entry.idName) && <div className="w-full px-3 py-3 text-xs text-muted-foreground">Loading saved versions…</div>}
             {!loadingVersions.has(entry.idName) && versions.map((version) => {
               const stamp = updatedTimestamp(version.updatedAt);
-              return <div key={version.versionId} className="grid w-full grid-cols-1 items-center gap-2 border-b px-3 py-2.5 text-left last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_minmax(120px,.8fr)_auto_auto] sm:gap-4">
-                <span className="min-w-0"><span className="block font-medium">{version.isCurrent ? 'Current version' : 'Saved version'}</span><span className="block truncate text-xs text-muted-foreground">{version.name || entry.name || 'Unnamed character'}{version.properName && version.properName !== version.name ? ` · ${version.properName}` : ''}</span></span>
+              return <div key={version.idName + ':' + version.versionId} className="grid w-full grid-cols-1 items-center gap-2 border-b px-3 py-2.5 text-left last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_minmax(120px,.8fr)_auto_auto] sm:gap-4">
+                <span className="min-w-0"><span className="block font-medium">{version.isCurrent ? version.idName === entry.idName ? 'Current version' : 'Variation' : 'Saved version'}</span><span className="block truncate text-xs text-muted-foreground">{version.name || entry.name || 'Unnamed character'}{version.properName && version.properName !== version.name ? ` · ${version.properName}` : ''}</span></span>
                 <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground" title={version.filename}>{version.filename}</span>
                 <span className="flex min-w-0 flex-wrap gap-1">{sortLibraryTags(version.libraryTags ?? []).map((tag) => <span key={tag} className="rounded-full border bg-muted px-2 py-0.5 text-[10px]">{tag}</span>)}{!(version.libraryTags ?? []).length && <span className="text-[11px] text-muted-foreground">No tags</span>}</span>
                 <span className="text-right text-xs text-muted-foreground"><span className="block">{stamp.date}</span><span className="block whitespace-nowrap">{stamp.time}</span></span>
-                {loadEnabled && <Button className="justify-self-end" size="sm" onClick={() => void open(entry.idName, version.versionId)}>Load</Button>}
+                {loadEnabled && <Button className="justify-self-end" size="sm" onClick={() => void open(version.idName ?? entry.idName, version.versionId)}>Load</Button>}
               </div>;
             })}
           </div>

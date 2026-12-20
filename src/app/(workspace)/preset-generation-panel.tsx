@@ -1,9 +1,9 @@
 'use client';
+import { useViewState } from '@/hooks/use-session-view';
 
 import { isLegacyImportedCharacter } from '@/lib/character-draft';
 import { setDesignOverride } from '@/lib/rules/design-overrides';
 import Link from 'next/link';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { localCampaign } from '@/lib/local-campaigns';
 import { originEligibility } from '@/lib/campaign-origins';
@@ -17,10 +17,10 @@ export default function PresetGenerationPanel() {
   const { data, draft, setDraft, setMessage } = useWorkspace();
   const context = workspaceCreationContext(draft);
   const presets = mechanicalPresets(data);
-  const [tag, setTag] = useState('all');
-  const [presetId, setPresetId] = useState(context.presetId ?? presets[0]?.id ?? '');
-  const [speciesId, setSpeciesId] = useState('');
-  const [lineageId, setLineageId] = useState('');
+  const [tag, setTag] = useViewState('preset-generation-panel.tag', 'all');
+  const [presetId, setPresetId] = useViewState('preset-generation-panel.presetId', context.presetId ?? presets[0]?.id ?? '');
+  const [speciesId, setSpeciesId] = useViewState('preset-generation-panel.speciesId', '');
+  const [lineageId, setLineageId] = useViewState('preset-generation-panel.lineageId', '');
   const groups = data.species.filter(family => family.selectable).flatMap(family => family.groups.filter(group => group.selectable));
   const group = groups.find(item => item.catalogId === speciesId);
   const filteredPresets = presets.filter(preset => tag === 'all' || preset.tags.includes(tag));

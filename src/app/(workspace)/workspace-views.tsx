@@ -1,6 +1,6 @@
 'use client';
+import { useViewState } from '@/hooks/use-session-view';
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/confirm-dialog';
 import SuspenseSpinner from '@/components/suspense-spinner';
@@ -16,7 +16,7 @@ import { useWorkspace } from './workspace-provider';
 
 export function ForgeWorkspaceView({ view = 'design' }: { view?: 'design' | 'profile' }) {
   const { data, draft, setDraft, activeFileId, dirty, message, availableTags, saving, reverting, save, revert, reset, isAccountCharacter, hasAccountRecord } = useWorkspace();
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useViewState('workspace-views.confirmOpen', false);
   return <>
     <div data-forge-modal-background className="mx-auto mb-3 hidden max-w-[1440px] lg:flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
       <div className="min-w-0 text-sm">
@@ -42,9 +42,9 @@ export function SheetWorkspaceView() {
 
 export function LibraryWorkspaceView() {
   const { data, libraryRefresh, loadDraft, loadAccountDraft, saveAccount, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, saving, archivedEntries, setEntryArchived, localEntries, guestEntries, accountStorageOwner, importGuestDraft, openLocalDraft } = useWorkspace();
-  const [filter, setFilter] = useState<string>('all');
-  const [tag, setTag] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
+  const [filter, setFilter] = useViewState<string>('workspace-views.filter', 'all');
+  const [tag, setTag] = useViewState('workspace-views.tag', '');
+  const [showArchived, setShowArchived] = useViewState('workspace-views.showArchived', false);
   const archivedDrafts = localEntries.filter(entry => archivedEntries.includes(`draft:${entry.id}`));
   const matches = localEntries.filter(entry => archivedDrafts.includes(entry) === showArchived && (entry.accountTargetCampaignId === filter || campaignMatches(entry.draft.campaignId, filter)) && libraryTagMatches(entry.draft.utilities.libraryTags, tag));
   return <div className="space-y-4">

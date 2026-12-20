@@ -808,6 +808,15 @@ import {
     const baseHeight = baseWidth * 21 / 16;
     setSheetZoom(Math.min(1, Math.max(.5, (window.innerHeight - toolbarHeight - 36) / baseHeight)));
   });
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== "dxd-restore-view") return;
+    const view = event.data.view;
+    const tab = sheetTabs.find(item => item.dataset.page === view?.side);
+    if (!tab || !Number.isFinite(view.zoom)) return;
+    activateSheetPage(tab);
+    setSheetZoom(view.zoom);
+    requestAnimationFrame(() => window.scrollTo(view.x, view.y));
+  });
   window.addEventListener("resize", resizeEquipmentRows);
   document.querySelector("#character-select").addEventListener("change", (event) => {
     switchCharacter(event.currentTarget.value);

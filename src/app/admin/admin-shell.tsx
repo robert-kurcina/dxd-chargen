@@ -1,4 +1,5 @@
 'use client';
+import { useViewScroll } from '@/hooks/use-session-view';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -13,6 +14,7 @@ const tabs = [
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
+  useViewScroll();
   const pathname = usePathname();
   return <main className="min-h-screen p-2 md:p-4">
     <div className="mx-auto max-w-[1440px]">

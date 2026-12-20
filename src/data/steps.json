@@ -106,7 +106,7 @@
       {
         "title": "Imported Traits, Skills, and Talents",
         "value": "proficiencies-imported-traits-skills-talents",
-        "description": "Compare read-only imported capabilities against Granted plus Additional capabilities. Imported entries are reconciliation references only and never contribute to final character output."
+        "description": "Edit the active character or keep each difference as a historical reference. Save to retain your decisions."
       },
       {
         "title": "Assign Languages",

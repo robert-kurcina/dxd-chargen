@@ -31,6 +31,26 @@ test('clearing a dropdown preserves ranks and stays cleared across default sync 
 });
 const herbal = (patch = {}) => ({ id:'herbal', name:'Herbalism X > Environ', catalogId:'trait-herbalism-x-environ', source:'player', level:4, ...patch });
 
+test('a reference review survives reload and expires when either rank changes', async () => {
+  const { importReviews, assessProficiencyStep } = await import('../src/lib/rules/proficiencies.ts');
+  const step = 'proficiencies-imported-traits-skills-talents';
+  const draft = createEmptyCharacterDraft();
+  draft.proficiencies.granted = [{ id: 'grant', name: 'Climb X', source: 'trade', level: 1 }];
+  draft.proficiencies.importedCapabilities = [{ id: 'old', name: 'Climb X', source: 'player', level: 3 }];
+  const before = skillpointBudget(draft, data);
+  assert.equal(assessProficiencyStep(step, draft, data).status, 'warning');
+  draft.proficiencies.importReviews = { old: { comparison: importReviews(draft, data)[0].comparison, note: 'Historical rank' } };
+  const saved = migrateCharacterDraft(JSON.parse(JSON.stringify(draft)));
+  assert.equal(assessProficiencyStep(step, saved, data).status, 'complete');
+  assert.equal(importReviews(saved, data)[0].note, 'Historical rank');
+  assert.deepEqual(skillpointBudget(saved, data), before);
+  saved.proficiencies.granted[0].level = 2;
+  assert.equal(assessProficiencyStep(step, saved, data).status, 'warning');
+  saved.proficiencies.granted[0].level = 1;
+  saved.proficiencies.importedCapabilities[0].level = 4;
+  assert.equal(assessProficiencyStep(step, saved, data).status, 'warning');
+});
+
 test('Expert uses one weapon qualifier at every rank and preserves extra saved choices for review', () => {
   const draft = createEmptyCharacterDraft();
   for (const label of ['Weapon', 'Technical Weapon']) {

@@ -234,11 +234,11 @@ export function buildForgeDiagnostics(data: StaticData): ForgeDiagnostic[] {
   ));
 
   const pointBuy = new Map(data.pointBuyCosts.map((entry) => [entry.value, entry.cost]));
-  const missingPointBuy = Array.from({ length: 7 }, (_, i) => i + 6).filter((value) => !pointBuy.has(value));
+  const missingPointBuy = Array.from({ length: 30 }, (_, i) => i + 1).filter((value) => !pointBuy.has(value));
   tests.push(result(
-    'point-buy-range', 'Attributes', 'Player Point Buy range 6–12 is represented',
+    'point-buy-range', 'Attributes', 'Point Buy range 1 to 30 is represented',
     missingPointBuy.length ? 'fail' : 'pass',
-    missingPointBuy.length ? `Missing Point Buy costs for: ${missingPointBuy.join(', ')}` : 'All player-character Point Buy values 6 through 12 have costs; Forge applies the 75-point cap in the UI.',
+    missingPointBuy.length ? `Missing Point Buy costs for: ${missingPointBuy.join(', ')}` : 'All rolls from 1 through 30 have costs. The Point Buy budget is 75.',
     missingPointBuy.map(String),
   ));
 

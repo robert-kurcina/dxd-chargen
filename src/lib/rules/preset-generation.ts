@@ -55,7 +55,7 @@ function readInput(draft: CharacterDraft, path: string): unknown {
   if (path.startsWith('edit.')) return undefined;
   if (path.startsWith('attribute.')) {
     const attribute = draft.intrinsics.attributes.find(a => a.name === path.slice(10));
-    return attribute ? { name: attribute.name, base: attribute.base, adjustments: attribute.adjustments.filter(a => a.source === 'player') } : null;
+    return attribute ? { ...attribute, adjustments: attribute.adjustments.filter(a => a.source === 'player') } : null;
   }
   if (path === 'proficiencies.languages')
     return draft.proficiencies.languages.filter(l => l.kind !== 'default').map(({ baseLevel: _base, level: _level, ...input }) => input);

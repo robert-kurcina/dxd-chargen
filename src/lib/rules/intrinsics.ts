@@ -464,19 +464,22 @@ function syncIntrinsicGrantedSelections(draft: CharacterDraft, data: StaticData)
   return { ...draft, proficiencies: { ...draft.proficiencies, granted: [...retained, ...grants] } };
 }
 
-export function editImportedAttributes(draft: CharacterDraft, change: boolean | { name: RolledAttribute; delta: -1 | 1 }): CharacterDraft {
+export function editImportedAttributes(draft: CharacterDraft, change: boolean | { name: RolledAttribute; delta: -1 | 1 | 'restore' }): CharacterDraft {
   if (draft.intrinsics.attributeMethod !== 'imported') return draft;
   const enabled = typeof change === 'boolean' ? change : draft.intrinsics.overrideImportedAttributes;
   if (typeof change !== 'boolean' && !enabled) return draft;
   const attributes = draft.intrinsics.attributes.map(entry => {
-    if (entry.recordedValue == null || !(ROLLED_ATTRIBUTES as readonly string[]).includes(entry.name)) return entry;
+    if (!(ROLLED_ATTRIBUTES as readonly string[]).includes(entry.name)) return entry;
     if (typeof change !== 'boolean' && change.name !== entry.name) return entry;
-    const legacy = entry.recordedOverride?.legacy ?? entry.recordedValue;
-    const value = (entry.recordedOverride?.value ?? legacy) + (typeof change === 'boolean' ? 0 : change.delta);
+    if (entry.recordedValue == null && typeof change === 'boolean') return entry;
+    const previous = entry.recordedValue ?? getFinalAttributeValue(entry.name, draft) ?? entry.base;
+    const legacy = entry.recordedOverride?.legacy ?? previous;
+    const delta = typeof change === 'boolean' ? 0 : change.delta;
+    const value = delta === 'restore' ? legacy : (entry.recordedOverride?.value ?? legacy) + delta;
     const recordedValue = enabled ? value : legacy;
     // Keep the original reconstruction offsets even if lineage or age changed since import.
-    const base = entry.base + (recordedValue - entry.recordedValue);
-    return { ...entry, base, recordedValue, recordedOverride: { legacy, value } };
+    const base = entry.base + (recordedValue - previous);
+    return { ...entry, base, recordedValue, ...(entry.recordedValue == null ? { recordedValueEstimated: true } : {}), recordedOverride: { legacy, value } };
   });
   return { ...draft, intrinsics: { ...draft.intrinsics, overrideImportedAttributes: enabled, attributes } };
 }
@@ -496,6 +499,7 @@ function rebuildAttributeAdjustments(draft: CharacterDraft, data: StaticData): C
       name,
       base: reconstructedBase,
       ...(recordedValue == null ? {} : { recordedValue, recordedRollDerived: true }),
+      ...(existing?.recordedValueEstimated ? { recordedValueEstimated: true } : {}),
       ...(existing?.recordedOverride ? { recordedOverride: existing.recordedOverride } : {}),
       adjustments: [...sourced, ...player],
     } satisfies DraftAttribute;
@@ -792,9 +796,9 @@ export function assessIntrinsicStep(stepValue: string, draft: CharacterDraft, da
       return { status: 'incomplete', messages: ['Generate and assign all nine Attribute Rolls.'] };
     }
     if (draft.intrinsics.attributeMethod === 'point-buy') {
-      const values = draft.intrinsics.attributes.map((entry) => entry.base);
-      if (values.some((value) => value < 6 || value > 12)) {
-        return { status: 'warning', messages: ['Player-character point-buy Attribute Rolls must remain from 6 through 12.'] };
+      const values = draft.intrinsics.attributes.filter(entry => ROLLED_ATTRIBUTES.some(name => name === entry.name)).map(entry => entry.base);
+      if (values.some((value) => value < 1 || value > 30)) {
+        return { status: 'warning', messages: ['Player-character point-buy Attribute Rolls must remain from 1 through 30.'] };
       }
       const spent = pointBuySpent(draft, data);
       if (spent == null) return { status: 'warning', messages: ['Assign all nine rolls using values in the Point Buy table.'] };

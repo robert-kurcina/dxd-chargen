@@ -31,8 +31,36 @@ test('point equivalents use only the nine raw rolls, including negative costs', 
     assert.deepEqual(result.unpriced, []);
   }
   const result = rawRollCosts(rolls([13,14,19,7,7,7,7,7,7]), data);
-  assert.deepEqual(result.unpriced, ['REF']);
-  assert.equal(result.total, 89);
+  assert.deepEqual(result.unpriced, []);
+  assert.equal(result.total, 193);
+  const edges = rawRollCosts(rolls([1,2,3,30,0,31,7,7,7]), data);
+  assert.equal(edges.total, 240);
+  assert.deepEqual(edges.unpriced, ['KNO','PRE']);
+});
+
+test('Skillpoint equivalents count mixed Skills once and retain negative costs', async () => {
+  const { skillpointTallies } = await import('../src/lib/rules/proficiencies.ts');
+  const draft = rolls([19,7,7,7,7,7,7,7,7]);
+  draft.proficiencies.granted = ['Athletics X', 'v-Analytics X', 'Amorphous X', 'v-Celerity']
+    .map((name, i) => ({ id: String(i), source: 'species', name, level: i ? 1 : 2 }));
+  draft.background.disabilities = [{ id: 'aff', name: '[Affliction X > Type]', source: 'player', level: 2 }];
+  draft.proficiencies.importedCapabilities = [draft.proficiencies.granted[0]];
+  assert.deepEqual(skillpointTallies(draft, data), {
+    totals: { Attributes: 104, Skills: 9, Traits: 10, Disabilities: -20, Virtuosities: 10 },
+    total: 113, unpriced: [],
+  });
+});
+
+test('missing imported scores retain their estimated provenance through edit and restore', () => {
+  const draft = rolls(Array(9).fill(7), 'imported');
+  delete draft.intrinsics.attributes[0].recordedValue;
+  const edited = editImportedAttributes(editImportedAttributes(draft, true), { name: 'CCA', delta: 1 });
+  assert.equal(edited.intrinsics.attributes[0].recordedValue, 9);
+  const restored = editImportedAttributes(edited, { name: 'CCA', delta: 'restore' });
+  const row = restored.intrinsics.attributes[0];
+  assert.equal(row.recordedValueEstimated, true);
+  assert.equal(row.recordedValue, 8);
+  assert.equal(row.base, 7);
 });
 
 test('all editable Design steps start locked and respond to their section locks', () => {
