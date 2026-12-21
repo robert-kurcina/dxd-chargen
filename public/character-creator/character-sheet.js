@@ -391,9 +391,9 @@ export function calculateCharacterSheet(source, decals = []) {
     const agilityIndex = overrideOr(source.ForgeAgility, movement - 16);
     const agilityDecade = Math.floor(agilityIndex / 10);
     set("ScalarAgility", Number((SCALAR_UC[agilityIndex - 10 * agilityDecade] * 10 ** (agilityDecade + 1)).toPrecision(12)));
-    const jumpUp = overrideOr(source.ForgeUp, Math.max(movement - 21, strength - size - 6));
+    const jumpUp = overrideOr(source.ForgeUp, Math.max(movement - 24, strength - size - 6));
     const jumpBroad = overrideOr(source.ForgeBroad, Math.floor(jumpUp + stature / 10));
-    const jumpDown = overrideOr(source.ForgeDown, Math.max(jumpUp + 3, movement - 12));
+    const jumpDown = overrideOr(source.ForgeDown, Math.max(movement - 20, jumpUp + 3));
     set("IndexUp", jumpUp);
     set("ScalarUp", getScalarValue(jumpUp));
     set("IndexBroad", jumpBroad);

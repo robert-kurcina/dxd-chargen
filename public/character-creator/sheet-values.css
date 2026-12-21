@@ -116,7 +116,7 @@
   font-weight: 700;
 }
 #front .field-group-attributes .field:nth-child(n + 13) { font-size: 1.95cqw; }
-#front .affinity-decal { position: absolute; top: 33.6%; width: 3.2%; height: auto; z-index: 6; display: none; transform: translateX(-50%); }
+#front .affinity-decal { position: absolute; top: 33.25%; width: 2.8%; height: auto; z-index: 6; display: none; transform: translateX(-50%); }
 
 /* Background and History & Notes. */
 #front .field-group-background {
@@ -137,17 +137,26 @@
   top: 19% !important;
   height: 13.71%;
 }
-#front .field-group-background [data-field="Personality"] {
+#front .field-group-background [data-field="Personality"],
+#front .field-group-background .personality-list {
   position: absolute;
   grid-area: auto !important;
   top: 57.5% !important;
   height: 10.5%;
 }
-#front .field-group-background [data-field="Features"] {
+#front .field-group-background [data-field="Features"],
+#front .field-group-background .feature-list {
   position: absolute;
   grid-area: auto !important;
   top: 78% !important;
   height: 14%;
+}
+#front .field-group-background :is(.feature-list, .personality-list) { overflow: hidden; }
+#front .sheet-list-entry {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  overflow-wrap: anywhere;
 }
 #front .field-group-history-notes {
   left: 36.25%; top: 48.95%; width: 59%; height: 27.25%;
@@ -186,7 +195,8 @@
   field-sizing: content;
   line-height: 1.18;
 }
-#front .field-group-history-notes .history-value.rich-hidden { display: none; }
+#front .field-group textarea[readonly]:has(+ [data-rich-field]),
+#front .field-group textarea:not([readonly]) + [data-rich-field] { display: none; }
 #front .field-group-history-notes .history-rich { flex: 1 1 0; min-width: 0; padding-left: .28cqw; font-family: "Comic Neue", cursive; font-weight: 700; line-height: 1.18; color: #000000; }
 #front .field-group-history-notes .history-rich .unresolved-specialization { color: #990000; }
 

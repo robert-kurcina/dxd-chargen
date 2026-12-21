@@ -108,13 +108,18 @@ test('Youth modifiers are separate from the imported final scores', () => {
   assert.ok(!projectCharacterSheet(draft, data).adjustments.some(item => item.source.startsWith('Youth')));
 });
 
-test('recorded ZED, imported Leap and recorded Manapool survive a library round trip', () => {
+test('Beyond Zucked combines with Zucked on base Manapool without changing imported scores', () => {
   const draft = fixture('66f68ff5-giovanna-manroad');
   const saved = JSON.parse(JSON.stringify(exportCharacter(createLibraryEntry(draft))));
   const restored = importCharacter(saved).draft;
   const sheet = projectCharacterSheet(restored, data);
   assert.equal(sheet.attributes.find(x => x.name === 'ZED').value, 12);
-  assert.equal(sheet.miscellaneous.find(x => x.name === 'Manapool').value, 8);
+  assert.equal(restored.properties.calculated.manapool, 8);
+  assert.equal(sheet.miscellaneous.find(x => x.name === 'Manapool').value, 11);
+  const mana = sheet.adjustments.filter(a => a.target === 'Manapool');
+  assert.deepEqual(mana.map(a => [a.amount, a.filename]), [[-4, 'decal-minus-4.png']]);
+  assert.match(mana[0].label, /Beyond Zucked -3, Zucked -1/);
+  assert.deepEqual(sheet.adjustments.filter(a => a.target === 'Resistance').map(a => a.amount), [-1]);
   assert.equal(nonPlayerAdjustmentsForAttribute('ZED', restored, data)
     .find(x => x.sourceDetail === 'Genetically Female').amount, -1);
   assert.match(sheet.history.skills, /Leap/);
@@ -126,6 +131,15 @@ test('recorded ZED, imported Leap and recorded Manapool survive a library round 
   assert.deepEqual(sheet.adjustments.filter(entry => entry.family === 'allometric').map(entry => entry.target),
     ['Carrying', 'Jumping']);
   assert.ok(!sheet.adjustments.some(entry => entry.source === 'Genetically Female'));
+  const zucked = restored.background.disabilities.find(a => a.catalogId === 'trait-zucked-x');
+  zucked.level = 2;
+  const amounts = () => projectCharacterSheet(restored, data).adjustments.filter(a => a.target === 'Manapool').map(a => a.amount);
+  assert.deepEqual(amounts(), [-5]);
+  restored.background.disabilities = restored.background.disabilities.filter(a => a !== zucked);
+  assert.deepEqual(amounts(), [-3]);
+  restored.background.demographicSelections = restored.background.demographicSelections.filter(a => !a.name.startsWith('Beyond Zucked'));
+  assert.deepEqual(amounts(), []);
+  assert.equal(projectCharacterSheet(restored, data).miscellaneous.find(x => x.name === 'Manapool').value, 8);
   restored.properties.calculated.manapool = 0;
   assert.equal(projectCharacterSheet(restored, data).miscellaneous.find(x => x.name === 'Manapool').value, 0);
 });
@@ -137,6 +151,9 @@ test('browser and script use Forge indexes, including zero, without replaying Br
   assert.equal(result.siz, 5);
   assert.equal(result.lift, -2);
   assert.equal(result.upward, -8);
+  assert.equal(result.downward, -5);
+  assert.equal(result.scalars.downward, '3');
+  assert.equal(result.agilityFeet, 8);
   const input = { ...sheetPhysicalIndexes(result), SIZ: 5, STR: 3, Stature: 21, AllometricCarryAdjustment: 2, BrawnLevel: 6 };
   for (const { calculateCharacterSheet } of [browser, script]) {
     const { values } = calculateCharacterSheet(input);
@@ -145,6 +162,18 @@ test('browser and script use Forge indexes, including zero, without replaying Br
     }
     assert.equal(values.MOV, 15);
     assert.equal(calculateCharacterSheet(values).values.IndexUp, -8);
+  }
+});
+
+test('Downward uses the higher of MOV minus 20 and standing Upward plus 3', () => {
+  for (const { calculateCharacterSheet } of [browser, script]) {
+    for (const [strength, up, down] of [[3, -11, -7], [10, -8, -5]]) {
+      const { values } = calculateCharacterSheet({
+        STR: strength, SIZ: 12, Stature: 50, ForgeWalk: 7, ForgeJog: 10, ForgeRun: 13,
+      });
+      assert.equal(values.IndexUp, up);
+      assert.equal(values.IndexDown, down);
+    }
   }
 });
 

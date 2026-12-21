@@ -29,8 +29,28 @@ try {
   draft.proficiencies.granted.push({ id: 'genetic', name: 'Leap', source: 'species', level: 1 });
   draft.proficiencies.additionalSkills.push({ id: 'learned', name: 'Leap', source: 'player', level: 3 });
   const { adjustments } = projectCharacterSheet(draft, data);
-  const payload = { Name: 'Test', PML: 3, AffinityAttribute: 'REF', Adjustments: adjustments };
+  const payload = { Name: 'Test', PML: 3, AffinityAttribute: 'REF', Adjustments: adjustments,
+    HistoryNotes: 'Equipment; Sword, Broad; Long Bow\nLanguages; [Coro 1], [Heimneshi 1], +[Stask 1], [Barter Stask 1], [War Stask 1], Pidgin-3 { War Vasikha }',
+    SkillsTerms: [{ text: 'Expert 2 > Long swords', unresolved: true }, { text: 'Courtly Etiquette' }],
+    TraitsTerms: [{ text: 'Sense of Duty' }, { text: '[Strange-2 > Disarming]' }],
+    Features: 'Quick of Wite, [Claustrophobia], Beyond Zucked -3 ZED' };
   await send(payload);
+  await page.evaluate(() => document.fonts.ready);
+  const features = await page.locator('#front .feature-list span').evaluateAll(items =>
+    items.map(item => ({ text: item.textContent, top: item.offsetTop, height: item.offsetHeight })));
+  assert.equal(features[2].text, 'Beyond Zucked -3 ZED');
+  assert.ok(features[2].top > features[1].top);
+  assert.equal(features[2].height, features[0].height);
+  const entries = name => page.locator('[data-rich-field="' + name + '"] > .sheet-list-entry');
+  assert.deepEqual(await entries('Skills').allTextContents(), ['Expert 2 > Long swords,', 'Courtly Etiquette']);
+  assert.equal(await entries('Skills').locator('.unresolved-specialization').textContent(), 'Expert 2 > Long swords');
+  assert.deepEqual(await entries('Traits').allTextContents(), ['Sense of Duty,', '[Strange-2 > Disarming]']);
+  assert.deepEqual(await entries('Equipment').allTextContents(), ['Long Bow,', 'Sword, Broad']);
+  const languages = await entries('Languages').evaluateAll(items => items.map(item =>
+    ({ text: item.textContent, top: item.offsetTop, height: item.offsetHeight })));
+  assert.equal(languages.at(-1).text, 'Pidgin-3 { War Vasikha }');
+  assert.ok(languages.at(-1).top > languages.at(-2).top);
+  assert.equal(languages.at(-1).height, languages[0].height);
   await send(payload);
   assert.equal(await page.locator('.adjustment-stamp').count(), adjustments.length);
   assert.equal(await page.locator('#pml-stars img').count(), 3);
@@ -79,13 +99,33 @@ try {
     }
     await page.click('#front-tab');
   }
-  const download = async () => {
+  const download = async (verifyAffinity = false) => {
     const result = page.waitForEvent('download', { timeout: 12000 });
     await page.click('#export-pdf');
     const pdf = readFileSync(await (await result).path()).toString('latin1');
     assert.equal(pdf.match(/\/Type \/Page\b/g)?.length, 2);
+    if (verifyAffinity) {
+      // Inspect the embedded front JPEG. A visible preview alone did not
+      // catch the previous exporter's hard-coded canvas dimensions.
+      const start = pdf.indexOf('stream\n') + 7;
+      const jpeg = Buffer.from(pdf.slice(start, pdf.indexOf('endstream', start)), 'latin1');
+      const hasInk = await page.evaluate(async data => {
+        const front = document.querySelector('#front').getBoundingClientRect();
+        const mark = document.querySelector('#affinity-decal').getBoundingClientRect();
+        const image = new Image();
+        image.src = 'data:image/jpeg;base64,' + data;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const sx = image.width / front.width, sy = image.height / front.height;
+        ctx.drawImage(image, (mark.x-front.x)*sx, (mark.y-front.y)*sy, mark.width*sx, mark.height*sy, 0, 0, 32, 32);
+        const pixels = ctx.getImageData(0, 0, 32, 32).data;
+        return pixels.some((r, i) => i % 4 === 0 && r > pixels[i+1] + 60 && pixels[i+2] > pixels[i+1] + 60);
+      }, jpeg.toString('base64'));
+      assert.ok(hasInk, 'Affinity symbol must be visible in the exported front page');
+    }
   };
-  await download();
+  await download(true);
   await send({ Adjustments: [-6, 6].map(amount => projectAdjustment({
     target: amount < 0 ? 'Resistance' : 'Endurance', source: 'Test', amount, family: 'skill',
   })) });

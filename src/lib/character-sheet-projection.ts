@@ -49,7 +49,7 @@ function sheetDecals(draft: CharacterDraft, data: StaticData, entries: SheetAdju
   const decals: SheetAdjustment[] = [];
   const represented = new Set<string>();
   for (const entry of entries) {
-    if (entry.ageGroup || entry.family === 'allometric') {
+    if (entry.ageGroup || entry.family === 'allometric' || entry.source === 'Beyond Zucked') {
       decals.push(entry);
       continue;
     }
@@ -114,7 +114,7 @@ export function projectAdjustment(input: SheetAdjustment) {
   const signed = `${entry.amount > 0 ? '+' : ''}${entry.amount}`;
   const detail = entry.condition ?? (input.inclusion === 'recorded'
     ? 'Recorded score preserved. No adjustment added by the Forge.' : 'Apply separately to the displayed value.');
-  return { ...entry, filename, signed, label: `${entry.target} ${signed} (${entry.source}). ${detail}` };
+  return { ...entry, filename, signed, label: `${entry.target} ${signed} (${entry.breakdown ?? entry.source}). ${detail}` };
 }
 
 export type CharacterSheetData = {
@@ -344,7 +344,9 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
   const base = hasRecordedPhysique(draft) ? null : derived;
   const adjustments = sheetDecals(draft, data, derived?.adjustments ?? []);
   const recordedMana = calculated.Manapool ?? calculated.manapool;
-  const useRecordedMana = hasRecordedPhysique(draft) && recordedMana != null
+  // Legacy Beyond Zucked sheets can already include the feature penalty.
+  const useRecordedMana = !adjustments.some(a => a.source === 'Beyond Zucked')
+    && hasRecordedPhysique(draft) && recordedMana != null
     && String(recordedMana).trim() !== '' && Number.isFinite(Number(recordedMana));
   const mov = (derived?.mov ?? numberCalc('MOV')) || 0;
   const siz = draft.properties.siz ?? 0;

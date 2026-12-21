@@ -318,7 +318,7 @@ import {
           label.textContent = `${name};`;
           input.classList.add("history-value");
           historyField.append(label, input);
-          if (name === "Skills" || name === "Traits") {
+          if (name !== "Tragedy") {
             const rich = document.createElement("div");
             rich.className = "history-rich";
             rich.dataset.richField = name;
@@ -332,6 +332,12 @@ import {
           caption.textContent = ({ Physicality: "Physicality", GaspLimit: "Gasp Limit", SleepLimit: "Sleep Limit", ScalarAgility: "Agility", ScalarMphRun: "MPH" })[name] ?? name;
           row.append(caption, input);
           container.append(row);
+        } else if (name === "Features" || name === "Personality") {
+          const list = document.createElement("div");
+          list.className = name === "Features" ? "field feature-list" : "field personality-list";
+          list.dataset.richField = name;
+          list.setAttribute("aria-label", name === "Features" ? "Notable Features" : name);
+          container.append(input, list);
         } else if (name === "BackNotes") {
           const cell = document.createElement("div");
           cell.className = "back-notes-cell";
@@ -476,6 +482,52 @@ import {
     syncActions();
   }
 
+  // Split only at list boundaries, preserving commas inside specializations,
+  // language groups and item descriptions.
+  function listTerms(line) {
+    const terms = [];
+    let start = 0, depth = 0;
+    for (let i = 0; i < line.length; i++) {
+      if ("[{(".includes(line[i])) depth++;
+      if ("]})".includes(line[i])) depth = Math.max(0, depth - 1);
+      if (!depth && line[i] === "," && /\s/.test(line[i + 1])) {
+        terms.push({ text: line.slice(start, i) });
+        start = i + 1;
+      }
+    }
+    terms.push({ text: line.slice(start) });
+    return terms;
+  }
+
+  function renderSheetList(list, sections) {
+    const name = list.dataset.richField;
+    let terms = state[name + "Terms"];
+    // Inventory entries are semicolon-delimited at the source. Their names
+    // can contain commas, so use the parsed boundaries while still unedited.
+    if (["Equipment", "Weapons", "Armor"].includes(name) && sections[name].join(", ") === state[name]) {
+      terms = sections[name].map(text => ({ text }));
+    }
+    const lines = Array.isArray(terms) ? [terms] : String(state[name] ?? "").split(/\r?\n/).map(listTerms);
+    list.replaceChildren();
+    lines.forEach((items, lineIndex) => {
+      if (lineIndex) list.append(document.createElement("br"));
+      items.forEach((term, index) => {
+        const span = document.createElement("span");
+        span.className = "sheet-list-entry";
+        const text = String(term.text ?? "").trim();
+        if (term.unresolved) {
+          const warning = document.createElement("span");
+          warning.className = "unresolved-specialization";
+          warning.textContent = text;
+          span.append(warning);
+        } else span.textContent = text;
+        if (index < items.length - 1) span.append(",");
+        if (index) list.append(" ");
+        list.append(span);
+      });
+    });
+  }
+
   function syncDerived() {
     syncAdjustmentStamps(characterData.Adjustments ?? []);
     document.querySelectorAll("[data-field]").forEach((input) => {
@@ -488,20 +540,13 @@ import {
     const attributeOrder = ["CCA", "RCA", "REF", "INT", "KNO", "PRE", "POW", "STR", "FOR", "MOV", "SIZ", "ZED"];
     const affinityIndex = attributeOrder.indexOf(String(state.AffinityAttribute ?? "").toUpperCase());
     affinity.style.display = affinityIndex < 0 ? "none" : "block";
-    if (affinityIndex >= 0) affinity.style.left = `${5.7 + affinityIndex * 8.5 + 3.975}%`;
-    for (const name of ["Skills", "Traits"]) {
-      const input = document.querySelector(`[data-field="${name}"]`);
-      const rich = document.querySelector(`[data-rich-field="${name}"]`);
-      const terms = state[`${name}Terms`];
-      if (!rich || !Array.isArray(terms)) continue;
-      input.classList.add("rich-hidden");
-      rich.replaceChildren(...terms.flatMap((term, index) => {
-        const span = document.createElement("span");
-        span.textContent = String(term.text ?? "");
-        if (term.unresolved) span.className = "unresolved-specialization";
-        return index ? [document.createTextNode(", "), span] : [span];
-      }));
+    if (affinityIndex >= 0) {
+      // Grid tracks are percentages of the attribute group, not of the page.
+      const halfTrack = affinityIndex === attributeOrder.length - 1 ? 3.25 : 3.975;
+      affinity.style.left = `${5.7 + 0.906 * (affinityIndex * 8.5 + halfTrack)}%`;
     }
+    const sections = parseHistoryNotes(characterData.HistoryNotes);
+    document.querySelectorAll("#front [data-rich-field]").forEach(list => renderSheetList(list, sections));
   }
 
   function syncAllFields() {
@@ -667,10 +712,13 @@ import {
       context.restore();
     }
 
-    for (const star of page.querySelectorAll(".pml-stars img")) {
-      const rect = star.getBoundingClientRect();
+    for (const decal of page.querySelectorAll(".pml-stars img, #affinity-decal")) {
+      if (!decal.getClientRects().length) continue;
+      await decal.decode();
+      const rect = decal.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
       context.drawImage(
-        await loadImage(star.src),
+        decal,
         (rect.x - pageRect.x) * scaleX,
         (rect.y - pageRect.y) * scaleY,
         rect.width * scaleX,

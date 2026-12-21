@@ -26,6 +26,7 @@ export type SheetAdjustment = {
     | 'Favor Dice' | 'Carrying' | 'Jumping' | 'Movement' | 'Throwing' | 'ZED';
   source: string;
   ageGroup?: boolean;
+  breakdown?: string;
   amount: number;
   family: 'ordinary' | 'allometric' | 'skill';
   unit: 'property' | 'index' | 'test DM';
@@ -342,7 +343,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
 
   const upward = Math.max(attr('STR') - siz - 6, mov - 24);
   const broad = Math.trunc(upward + physical.finalStature / 10);
-  const downward = Math.max(mov - 12, upward + 3);
+  const downward = Math.max(mov - 20, upward + 3);
 
   // Primary Mutations increase these properties only at completed PML intervals.
   const reserveBonus = Math.floor(pml / 2);
@@ -390,7 +391,6 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   add('Resilience', 'Weak-minded', -weakMinded);
   add('Resilience', 'Insufferable', -insufferableTypes);
   add('Resistance', 'Zucked', -zucked);
-  add('Manapool', 'Zucked', -zucked, 'index');
   add('Favor Dice', 'Deity', deity);
   for (const target of ['Carrying', 'Jumping'] as const) {
     add(target, 'Allometric Scaling', allometric, 'index', undefined, 'allometric');
@@ -405,14 +405,26 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   for (const entry of movementSources) add('Movement', entry.sourceDetail, entry.amount, 'index');
   // Accept only catalog features or their exact legacy label with the same
   // signed value. Free-form notes are never interpreted as mechanical input.
+  let beyondZucked = 0;
   for (const feature of data.notableFeatures) {
     const modifier = /^([+-]\d+) ZED$/.exec(feature.attributes);
     if (!modifier) continue;
     const selected = draft.background.demographicSelections.some(entry =>
       (entry.sourceDetail === 'Notable feature' || entry.sourceDetail === `Notable feature D66 ${feature.d66}`)
       && (entry.name === feature.feature || entry.name === `${feature.feature} ${feature.attributes}`));
-    if (selected) add('ZED', feature.feature, Number(modifier[1]), 'test DM', 'Related Tests only, unless Distracted');
+    if (!selected) continue;
+    if (feature.feature === 'Beyond Zucked') beyondZucked = Number(modifier[1]);
+    else add('ZED', feature.feature, Number(modifier[1]), 'test DM', 'Related Tests only, unless Distracted');
   }
+  // Both penalties belong to the same Manapool decal. Only the actual
+  // Zucked rank affects Resistance. Never grant a rank from the feature text.
+  if (beyondZucked) {
+    adjustments.push({
+      target: 'Manapool', source: 'Beyond Zucked', amount: beyondZucked - zucked,
+      family: 'ordinary', unit: 'index', duration: 'permanent', inclusion: 'conditional',
+      breakdown: `Beyond Zucked ${beyondZucked}` + (zucked ? `, Zucked ${-zucked}` : ''),
+    });
+  } else add('Manapool', 'Zucked', -zucked, 'index');
   const maxAdvantage = Math.max(1, 1 + Math.trunc((pml - 1) / 3));
   const infatigible = effectiveTraitLevel(draft, 'v-Infatigible');
   const swim = effectiveTraitLevel(draft, 'Swim');
