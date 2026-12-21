@@ -1,6 +1,7 @@
 'use client';
 import { useViewState } from '@/hooks/use-session-view';
 
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/confirm-dialog';
 import SuspenseSpinner from '@/components/suspense-spinner';
@@ -40,14 +41,15 @@ export function SheetWorkspaceView() {
   return <div className="mx-auto h-full min-h-0 w-full max-w-[1200px]"><ExpandedCharacterSheet draft={draft} data={data} filename={activeFileId ?? undefined} /></div>;
 }
 
-export function LibraryWorkspaceView() {
+export function LibraryWorkspaceView({ adminMode = false }: { adminMode?: boolean }) {
   const { data, libraryRefresh, loadDraft, loadAccountDraft, saveAccount, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, saving, archivedEntries, setEntryArchived, localEntries, guestEntries, accountStorageOwner, importGuestDraft, openLocalDraft } = useWorkspace();
   const [filter, setFilter] = useViewState<string>('workspace-views.filter', 'all');
   const [tag, setTag] = useViewState('workspace-views.tag', '');
   const [showArchived, setShowArchived] = useViewState('workspace-views.showArchived', false);
+  const [panels, setPanels] = useViewState<string[]>('admin.libraryPanels', []);
   const archivedDrafts = localEntries.filter(entry => archivedEntries.includes(`draft:${entry.id}`));
   const matches = localEntries.filter(entry => archivedDrafts.includes(entry) === showArchived && (entry.accountTargetCampaignId === filter || campaignMatches(entry.draft.campaignId, filter)) && libraryTagMatches(entry.draft.utilities.libraryTags, tag));
-  return <div className="space-y-4">
+  const filters = <div className="flex flex-wrap items-center gap-3">
     <label className="flex flex-wrap items-center gap-2 text-sm font-medium">Campaign
       <select className="h-11 max-w-full rounded-md border bg-background px-3" value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="all">All campaigns</option><option value="unassigned">Unassigned only</option>{LOCAL_CAMPAIGNS.map(campaign => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}
@@ -56,26 +58,43 @@ export function LibraryWorkspaceView() {
     <label className="flex flex-wrap items-center gap-2 text-sm font-medium">Library tag
       <input aria-label="Library tag" value={tag} onChange={event => setTag(event.target.value)} placeholder="Any tag" className="h-11 max-w-full rounded-md border bg-background px-3" />
     </label>
-    <p className="text-xs text-muted-foreground">Campaign and tag filters apply to browser drafts and saved files. Tags match exactly, ignoring case.</p>
-    {accountStorageOwner && guestEntries.length > 0 && <section className="space-y-2 rounded-lg border bg-card p-3" aria-labelledby="guest-drafts-heading">
-      <h2 id="guest-drafts-heading" className="font-semibold">Guest drafts on this device</h2>
-      <p className="text-xs text-muted-foreground">These drafts are separate from your account. Choose a draft to create a new account-scoped browser copy; the guest source stays unchanged.</p>
-      <ul className="grid gap-2 sm:grid-cols-2">{guestEntries.map(entry => <li key={entry.id}><Button variant="outline" className="h-auto min-h-14 w-full min-w-0 flex-col items-start whitespace-normal py-2 text-left" onClick={() => importGuestDraft(entry.id)}><span>Copy {entry.draft.utilities.name || 'Unnamed character'} into this account</span><span className="text-xs text-muted-foreground">{campaignLabel(entry.draft.campaignId)}</span></Button></li>)}</ul>
-    </section>}
-    <section className="rounded-lg border bg-card p-3"><div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Browser drafts</h2>
-        <Button size="sm" variant="outline" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>
-          {showArchived ? 'Show active drafts' : `Archived drafts (${archivedDrafts.length})`}
-        </Button>
-      </div><p className="mb-3 text-xs text-muted-foreground">Saved in this browser. Legacy and unassigned characters appear under Default Campaign.</p>
-      <div className="grid gap-2 sm:grid-cols-2">{matches.map(entry => <div key={entry.id} className="flex min-w-0 items-center gap-2">
-        <Button variant="outline" className="flex-1 h-auto min-h-14 min-w-0 flex-col items-start whitespace-normal py-2 text-left" onClick={() => openLocalDraft(entry.id)}><span>{entry.draft.utilities.name || 'Unnamed character'}</span><span className="text-xs text-muted-foreground">{entry.accountTargetCampaignName ? `For ${entry.accountTargetCampaignName} · ${campaignLabel(entry.draft.campaignId)}` : campaignLabel(entry.draft.campaignId)}</span><span className="text-xs text-muted-foreground">{entry.draft.utilities.libraryTags.join(', ') || 'No tags'}</span></Button>
-        <Button variant="outline" size="sm" aria-label={`${showArchived ? 'Restore' : 'Archive'} draft ${entry.draft.utilities.name || 'Unnamed character'}`}
-          onClick={() => setEntryArchived(`draft:${entry.id}`, !showArchived)}>{showArchived ? 'Restore' : 'Archive'}</Button>
-      </div>)}</div>
-      {!matches.length && <p className="py-3 text-sm text-muted-foreground">No browser drafts match these filters.</p>}
-    </section>
-    <AccountCharacterLibraryPanel archivedEntries={archivedEntries} setEntryArchived={setEntryArchived} data={data} refreshKey={libraryRefresh} campaignFilter={filter} tagFilter={tag} accountPrivate={accountPrivate} setAccountPrivate={setAccountPrivate} saving={saving} accountDirty={accountDirty} hasAccountRecord={hasAccountRecord} onSave={saveAccount} onOpen={loadAccountDraft} />
+  </div>;
+  if (adminMode) return <div className="space-y-2">
+    {panels.length > 0 && filters}
+    <Accordion type="multiple" value={panels} onValueChange={setPanels} className="space-y-2">
+      <AccordionItem value="drafts" className="rounded-lg border bg-card px-3">
+        <AccordionTrigger className="py-3 font-semibold">Browser drafts</AccordionTrigger>
+        <AccordionContent className="space-y-3">
+          {accountStorageOwner && guestEntries.length > 0 && <section className="space-y-2 rounded-lg border bg-card p-3" aria-labelledby="guest-drafts-heading">
+            <h2 id="guest-drafts-heading" className="font-semibold">Guest drafts on this device</h2>
+            <p className="text-xs text-muted-foreground">These drafts are separate from your account. Choose a draft to create a new account-scoped browser copy; the guest source stays unchanged.</p>
+            <ul className="grid gap-2 sm:grid-cols-2">{guestEntries.map(entry => <li key={entry.id}><Button variant="outline" className="h-auto min-h-14 w-full min-w-0 flex-col items-start whitespace-normal py-2 text-left" onClick={() => importGuestDraft(entry.id)}><span>Copy {entry.draft.utilities.name || 'Unnamed character'} into this account</span><span className="text-xs text-muted-foreground">{campaignLabel(entry.draft.campaignId)}</span></Button></li>)}</ul>
+          </section>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button size="sm" variant="outline" aria-pressed={showArchived} onClick={() => setShowArchived(value => !value)}>
+              {showArchived ? 'Show active drafts' : `Archived drafts (${archivedDrafts.length})`}
+            </Button>
+          </div><p className="mb-3 text-xs text-muted-foreground">Saved in this browser. Legacy and unassigned characters appear under Default Campaign.</p>
+          <div className="grid gap-2 sm:grid-cols-2">{matches.map(entry => <div key={entry.id} className="flex min-w-0 items-center gap-2">
+            <Button variant="outline" className="flex-1 h-auto min-h-14 min-w-0 flex-col items-start whitespace-normal py-2 text-left" onClick={() => openLocalDraft(entry.id)}><span>{entry.draft.utilities.name || 'Unnamed character'}</span><span className="text-xs text-muted-foreground">{entry.accountTargetCampaignName ? `For ${entry.accountTargetCampaignName} · ${campaignLabel(entry.draft.campaignId)}` : campaignLabel(entry.draft.campaignId)}</span><span className="text-xs text-muted-foreground">{entry.draft.utilities.libraryTags.join(', ') || 'No tags'}</span></Button>
+            <Button variant="outline" size="sm" aria-label={`${showArchived ? 'Restore' : 'Archive'} draft ${entry.draft.utilities.name || 'Unnamed character'}`}
+              onClick={() => setEntryArchived(`draft:${entry.id}`, !showArchived)}>{showArchived ? 'Restore' : 'Archive'}</Button>
+          </div>)}</div>
+          {!matches.length && <p className="py-3 text-sm text-muted-foreground">No browser drafts match these filters.</p>}
+        </AccordionContent>
+      </AccordionItem>
+      <AccordionItem value="account" className="rounded-lg border bg-card px-3">
+        <AccordionTrigger className="py-3 font-semibold">Account Library</AccordionTrigger>
+        <AccordionContent className="space-y-3">
+          <AccountCharacterLibraryPanel archivedEntries={archivedEntries} setEntryArchived={setEntryArchived} data={data} refreshKey={libraryRefresh} campaignFilter={filter} tagFilter={tag} accountPrivate={accountPrivate} setAccountPrivate={setAccountPrivate} saving={saving} accountDirty={accountDirty} hasAccountRecord={hasAccountRecord} onSave={saveAccount} onOpen={loadAccountDraft} />
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+    <CharacterLibraryPanel data={data} adminMode refreshKey={libraryRefresh} />
+  </div>;
+  return <div className="space-y-4">
+    {filters}
+    <p className="text-xs text-muted-foreground">Tags match exactly, ignoring case.</p>
     <CharacterLibraryPanel data={data} refreshKey={libraryRefresh} onOpen={loadDraft} campaignFilter={filter} tagFilter={tag} />
   </div>;
 }

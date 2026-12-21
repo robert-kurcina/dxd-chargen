@@ -1,3 +1,4 @@
+import WorkspaceBoundary from './workspace-boundary';
 import type { Metadata } from 'next';
 import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
@@ -23,7 +24,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased min-h-screen bg-gray-100">
-        {children}
+        <WorkspaceBoundary>{children}</WorkspaceBoundary>
         <Toaster />
       </body>
     </html>

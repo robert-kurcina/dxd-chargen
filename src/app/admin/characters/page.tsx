@@ -1,8 +1,5 @@
-import { Suspense } from 'react';
-import sarnaLenData from '@/data';
-import CharacterLibraryPanel from '@/app/character-library-panel';
-import AdminTabSpinner from '../tab-spinner';
+import { LibraryWorkspaceView } from '@/app/(workspace)/workspace-views';
 
 export default function AdminCharactersPage() {
-  return <Suspense fallback={<AdminTabSpinner />}><CharacterLibraryPanel data={sarnaLenData} adminMode /></Suspense>;
+  return <LibraryWorkspaceView adminMode />;
 }

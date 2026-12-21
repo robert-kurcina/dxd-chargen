@@ -301,6 +301,7 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
               {!imported && <th className="px-3 py-2 text-center">Purchased</th>}
               <th className="px-3 py-2 text-center">{imported ? 'Current' : 'Final'}</th>
               <th className="px-3 py-2 text-center">DM</th>
+              <th scope="col" className="px-3 py-2 text-right" title="Raw roll Skillpoints" aria-label="Raw roll Skillpoints">SP</th>
             </tr>
           </thead>
           <tbody>
@@ -330,7 +331,6 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                   <td data-label={imported ? 'Reconstructed roll' : 'Raw roll'} className="px-3 py-2 text-center font-mono">
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
                       <span>{values[attribute]}<EditMarker label={`${attribute} roll`} original={original?.base} value={record?.base} /></span>
-                      {!imported && <span className="text-xs text-muted-foreground" title="Point Buy equivalent">{costs.has(attribute) ? `${costs.get(attribute)} SP` : 'Unpriced'}</span>}
                       {outOfGamut && <Badge variant="outline" className="border-yellow-600 bg-yellow-100 text-[10px] uppercase tracking-wide text-yellow-900">Out of Gamut</Badge>}
                     </div>
                   </td>
@@ -390,6 +390,9 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                     </span>}
                   </td>
                   <td data-label="DM" className="px-3 py-2 text-center">{formatSigned(getAttributeDm(finalValue))}</td>
+                  <td data-label="Raw roll SP" className="px-3 py-2 text-right tabular-nums">
+                    {costs.get(attribute) ?? <span title="Unpriced raw roll" aria-label="Unpriced raw roll">—</span>}
+                  </td>
                 </tr>
               );
             })}

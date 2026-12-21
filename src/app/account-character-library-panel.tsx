@@ -113,8 +113,8 @@ export default function AccountCharacterLibraryPanel({
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Saved version could not be loaded.'); }
   };
 
-  return <section className="space-y-3 rounded-lg border bg-card p-3" aria-labelledby="account-library-heading">
-    <header><h2 id="account-library-heading" className="font-semibold">Account Library</h2><p className="text-xs text-muted-foreground">Shared, non-private campaign characters and your private characters. Server permissions decide what appears and whether you can edit it.</p></header>
+  return <section className="space-y-3" aria-label="Account characters">
+    <header><p className="text-xs text-muted-foreground">Shared, non-private campaign characters and your private characters. Server permissions decide what appears and whether you can edit it.</p></header>
     <div className="flex flex-wrap items-center gap-3">
       <Button variant="outline" className="min-h-11" disabled={saving || savingCopy || (hasAccountRecord && !accountDirty)} onClick={() => void saveCurrent()}>{saving || savingCopy ? 'Saving…' : hasAccountRecord ? 'Save Account character' : 'Save current character to Account Library'}</Button>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={accountPrivate} disabled={saving || savingCopy} onChange={event => setAccountPrivate(event.target.checked)} />Private</label>

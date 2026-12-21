@@ -134,8 +134,8 @@ try {
   assert.equal(saved[0].current_version, 1);
   connection.close(); connection = undefined;
 
-  await page.goto(`${baseUrl}/library`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: 'Account Library', exact: true }).waitFor();
+  await page.goto(`${baseUrl}/admin/characters`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Account Library', exact: true }).click();
   await page.getByText('Default Campaign · Version 1', { exact: false }).waitFor();
   await page.getByRole('button', { name: 'Open to edit', exact: true }).click();
   await page.waitForURL(`${baseUrl}/`);
@@ -144,7 +144,8 @@ try {
   const competingPage = await context.newPage();
   const competingErrors = [];
   competingPage.on('pageerror', error => competingErrors.push(error.message));
-  await competingPage.goto(`${baseUrl}/library`, { waitUntil: 'domcontentloaded' });
+  await competingPage.goto(`${baseUrl}/admin/characters`, { waitUntil: 'domcontentloaded' });
+  await competingPage.getByRole('button', { name: 'Account Library', exact: true }).click();
   await competingPage.getByRole('button', { name: 'Open to edit', exact: true }).click();
   await competingPage.waitForURL(`${baseUrl}/`);
   await competingPage.getByRole('status').filter({ hasText: 'Opened Account Library version 1.' }).waitFor();
@@ -168,18 +169,22 @@ try {
   await competingPage.locator('summary[aria-label="Workspace menu"]').click();
   assert.equal(await competingPage.getByLabel('Private in Account Library').isChecked(), true);
   await competingPage.locator('summary[aria-label="Workspace menu"]').click();
-  await competingPage.goto(`${baseUrl}/library`, { waitUntil: 'domcontentloaded' });
+  await competingPage.goto(`${baseUrl}/admin/characters`, { waitUntil: 'domcontentloaded' });
+  await competingPage.getByRole('button', { name: 'Browser drafts', exact: true }).click();
   await competingPage.getByRole('button', { name: /Conflicted local edits/ }).waitFor();
+  await competingPage.getByRole('button', { name: 'Account Library', exact: true }).click();
   await competingPage.getByRole('button', { name: 'Open to edit', exact: true }).click();
   await competingPage.waitForURL(`${baseUrl}/`);
   await competingPage.getByRole('status').filter({ hasText: 'Opened Account Library version 2.' }).waitFor();
-  await competingPage.goto(`${baseUrl}/library`, { waitUntil: 'domcontentloaded' });
+  await competingPage.goto(`${baseUrl}/admin/characters`, { waitUntil: 'domcontentloaded' });
+  await competingPage.getByRole('button', { name: 'Browser drafts', exact: true }).click();
   await competingPage.getByRole('button', { name: /Conflicted local edits/ }).click();
   await competingPage.waitForURL(`${baseUrl}/`);
   await competingPage.locator('summary[aria-label="Workspace menu"]').click();
   await assertEventuallyChecked(competingPage.getByLabel('Private in Account Library'));
 
-  await page.goto(`${baseUrl}/library`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${baseUrl}/admin/characters`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Account Library', exact: true }).click();
   await page.getByRole('button', { name: 'Show version history', exact: true }).click();
   await page.getByRole('button', { name: 'Restore version 1', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Restore version 1', exact: true }).click();

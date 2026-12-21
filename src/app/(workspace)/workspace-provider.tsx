@@ -3,7 +3,8 @@ import { ViewScope } from '@/hooks/use-session-view';
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import SuspenseSpinner from '@/components/suspense-spinner';
-import { useRouter } from 'next/navigation';
+import sarnaLenData from '@/data';
+import { useRouter, usePathname } from 'next/navigation';
 import type { StaticData } from '@/data';
 import { createEmptyCharacterDraft, migrateCharacterDraft, type CharacterDraft } from '@/lib/character-draft';
 import { attributeBaseline, createLibraryEntry, importCharacter, exportCharacter, activeLibraryEntry, browserPersistedLibrary, preserveAccountConflict, CHARACTER_LIBRARY_STORAGE_KEY, LEGACY_DRAFT_STORAGE_KEY, characterLibraryStorageKey, legacyDraftStorageKey, characterHistoryStoragePrefix, CHARACTER_STORAGE_OWNER_KEY, isCharacterStorageOwner, readCharacterStorageOwner, rememberCharacterStorageOwner, migrateCharacterLibrary, PENDING_FILE_LOAD_STORAGE_KEY, updateActiveDraft, type CharacterLibraryState, type CharacterLibraryEntry } from '@/lib/character-library';
@@ -81,6 +82,10 @@ type WorkspaceContextValue = {
 };
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+export function ForgeWorkspace({ children }: { children: React.ReactNode }) {
+  return <WorkspaceProvider data={sarnaLenData}>{children}</WorkspaceProvider>;
+}
 
 export function WorkspaceProvider({ data, children }: { data: StaticData; children: React.ReactNode }) {
   const router = useRouter();
@@ -285,7 +290,8 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
   const accountDirty = Boolean(activeEntry?.serverRecord && (serialized !== savedAccountSnapshot || accountPrivateChoice !== savedAccountPrivate));
   const dirty = activeFileId ? serialized !== savedSnapshot : activeEntry?.serverRecord ? accountDirty : activeEntry?.accountTargetCampaignId ? true : serialized !== comparableDraft(normalizeDraft(createEmptyCharacterDraft(), data));
   const setAccountPrivate = (value: boolean) => setAccountPrivateChoice(value);
-  useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => event.preventDefault(); window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }, [dirty]);
+  const inAdmin = usePathname() === '/admin/characters';
+  useEffect(() => { if (inAdmin || !dirty) return; const warn = (event: BeforeUnloadEvent) => event.preventDefault(); window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn); }, [dirty, inAdmin]);
 
   const setDraft: Dispatch<SetStateAction<CharacterDraft>> = (action) => {
     const current = libraryRef.current;
