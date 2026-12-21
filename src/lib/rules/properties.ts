@@ -25,6 +25,7 @@ export type SheetAdjustment = {
   target: 'Bodypoints' | 'Recovery Rate' | 'Endurance' | 'Resilience' | 'Resistance' | 'Manapool'
     | 'Favor Dice' | 'Carrying' | 'Jumping' | 'Movement' | 'Throwing' | 'ZED';
   source: string;
+  ageGroup?: boolean;
   amount: number;
   family: 'ordinary' | 'allometric' | 'skill';
   unit: 'property' | 'index' | 'test DM';
@@ -148,10 +149,10 @@ export function physicalBreakdown(draft: CharacterDraft, data: StaticData) {
   const statureScale = scaleRow(finalStature, data);
   const buildScale = scaleRow(build, data);
   const bodyBuildScale = scaleRow(weightAdjustment > 0 ? baseBuild : build, data);
+  // Age still affects stature and build. Its direct Bodypoints modifier is a decal.
   const bodyAdjustment = num(baseline.bodypoints)
     + num(lineage?.bodypoints)
     + num(female?.bodypoints)
-    + num(age?.Bodypoints)
     + num(trade?.adjustments.bodypoints)
     + num(specialization?.adjustments.bodypoints);
 
@@ -301,7 +302,7 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const deity = effectiveTraitLevel(draft, 'Deity');
   const regenerate = effectiveTraitLevel(draft, 'v-Regenerate');
   const regeneration = effectiveTraitLevel(draft, 'Regeneration');
-  // Reference rate uses the higher applicable bonus, not their sum.
+  // The decal shows the higher applicable bonus.
   // The GM chooses the applicable Trait for a particular recovery.
   const regenerationRecoveryBonus = Math.max(regeneration, regenerate);
   const robust = effectiveTraitLevel(draft, 'Robust');
@@ -322,63 +323,67 @@ export function calculateProperties(draft: CharacterDraft, data: StaticData) {
   const movDm = getAttributeDm(mov);
   const agilityIndex = mov - 16 + Math.floor(effectiveTraitLevel(draft, 'Tall') / 2) - 3 * Math.min(3, effectiveTraitLevel(draft, 'Lumbering'));
 
-  const brawnThrow = brawn / 2;
-  const trainedThrow = thrower / 2;
-  const lob = Math.trunc(attr('STR') - 15 + brawnThrow + trainedThrow);
-  const pitch = Math.trunc(attr('STR') - 12 + brawnThrow + trainedThrow);
-  const hurl = Math.trunc(attr('STR') + siz - 12 + brawnThrow + trainedThrow);
+  // Compute unstamped indexes before rounding, limits and scalar lookups.
+  const brawnThrow = Math.floor(brawn / 2);
+  const trainedThrow = Math.floor(thrower / 2);
+  const lob = Math.trunc(attr('STR') - 15);
+  const pitch = Math.trunc(attr('STR') - 12);
+  const hurl = Math.trunc(attr('STR') + siz - 12);
 
   const physicality = Math.max(attr('STR'), siz);
-  const lift = Math.trunc(siz + attr('STR') / 2 - 9) + allometric;
-  const baseShoulder = physicality - 9 + allometric;
+  const lift = Math.trunc(siz + attr('STR') / 2 - 9);
+  const shoulder = physicality - 9;
   const shoulderBonus = Math.floor(brawn / 3);
-  const shoulder = baseShoulder + shoulderBonus;
-  const carry = Math.min(attr('STR'), physicality - 9) - 3 + allometric;
-  const maxEffortBonus = 5 + dm('FOR') + brawn;
+  const carry = Math.min(attr('STR'), physicality - 9) - 3;
+  const maxEffortBonus = 5 + dm('FOR');
   const maxLift = lift + maxEffortBonus;
-  const maxShoulder = baseShoulder + maxEffortBonus;
+  const maxShoulder = shoulder + maxEffortBonus;
   const maxCarry = carry + maxEffortBonus;
 
-  const baseUpward = Math.max(attr('STR') - siz - 6, mov - 24) + allometric;
-  const upward = baseUpward + geneticLeap;
-  const broad = Math.trunc(baseUpward + physical.finalStature / 10) + geneticLeap;
-  const downward = Math.max(mov - 12, baseUpward + 3) + geneticLeap;
+  const upward = Math.max(attr('STR') - siz - 6, mov - 24);
+  const broad = Math.trunc(upward + physical.finalStature / 10);
+  const downward = Math.max(mov - 12, upward + 3);
 
   // Primary Mutations increase these properties only at completed PML intervals.
   const reserveBonus = Math.floor(pml / 2);
   const recoveryBonus = Math.floor(pml / 3);
   const hitpoints = Math.max(1, 10 + dm('REF') + dm('POW') + dm('PRE') + movDm + pml * 3);
-  const recovery = Math.max(1, Math.trunc(3 + dm('POW') + dm('FOR') + siz / 5 + recoveryBonus)) + regenerationRecoveryBonus;
+  const recovery = Math.max(1, Math.trunc(3 + dm('POW') + dm('FOR') + siz / 5 + recoveryBonus));
   const ageRank = data.ageGroups.find((row) => row.ageGroup === draft.background.ageGroup)?.rank;
   const femaleConcernBonus = draft.background.geneticallyFemale && Number(ageRank) >= 1 ? 1 : 0;
-  const endurance = Math.max(1, Math.trunc(3 + attr('FOR') + reserveBonus) + athletics + sprint - affliction - prissy + femaleConcernBonus);
+  const endurance = Math.max(1, Math.trunc(3 + attr('FOR') + reserveBonus) + femaleConcernBonus);
   const resilienceAge = num(data.characteristicModifiers.find((row) => row.Group === draft.background.ageGroup)?.Resilience);
-  const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + reserveBonus) + focused + grit - weakMinded - insufferableTypes + resilienceAge + femaleConcernBonus);
-  const resistance = Math.max(1, Math.trunc(3 + (4 * siz) / 3 + reserveBonus) - zucked);
-  const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(physical.bodySiz) - zucked);
+  const resilience = Math.max(1, Math.trunc(3 + (2 * attr('POW')) / 3 + reserveBonus) + femaleConcernBonus);
+  const resistance = Math.max(1, Math.trunc(3 + (4 * siz) / 3 + reserveBonus));
+  const manapool = Math.max(0, (draft.intrinsics.zed ?? 0) + getAttributeDm(physical.bodySiz));
   const cellburn = Math.max(1, dm('PRE') + dm('KNO') + dm('POW'));
-  const favorDice = Math.max(0, pml + deity);
+  const favorDice = Math.max(0, pml);
 
-  // Contributions describe the existing formulas before rounding and minima.
+  // Direct decals are separate from the base. Structural contributions stay in the formula.
   // A recorded score has unknown historical inclusion. Never replay these
   // amounts against it. PML already has its own star row.
   const adjustments: SheetAdjustment[] = [];
   function add(target: SheetAdjustment['target'], source: string, amount: number,
-    unit: SheetAdjustment['unit'] = 'property', condition?: string, family: SheetAdjustment['family'] = 'ordinary') {
+    unit: SheetAdjustment['unit'] = 'property', condition?: string, family: SheetAdjustment['family'] = 'ordinary', ageGroup = false) {
     if (!amount || !Number.isFinite(amount)) return;
-    const recorded = unit === 'property' || target === 'Manapool';
-    adjustments.push({ target, source, amount, family, unit, condition,
+    const structural = (target === 'Bodypoints' && !ageGroup) || source === 'Genetically Female'
+      || (target === 'Movement' && !condition);
+    const recorded = (unit === 'property' || target === 'Manapool') && hasRecordedPhysique(draft);
+    adjustments.push({ target, source, amount, family, unit, condition, ageGroup,
       duration: condition ? 'situational' : 'permanent',
-      inclusion: condition ? 'conditional' : recorded && hasRecordedPhysique(draft) ? 'recorded' : 'calculated' });
+      inclusion: recorded ? 'recorded' : structural ? 'calculated' : 'conditional' });
   }
-  for (const line of physical.lines) add('Bodypoints', line.label, line.bodypoints ?? 0);
+  const ageLabel = draft.background.ageGroup + ' Age Group';
+  for (const line of physical.lines) {
+    add('Bodypoints', line.label, line.bodypoints ?? 0, 'property', undefined, 'ordinary', line.label === ageLabel);
+  }
   add('Recovery Rate', regeneration >= regenerate ? 'Regeneration' : 'v-Regenerate', regenerationRecoveryBonus);
   add('Endurance', 'Athletics', athletics);
   add('Endurance', 'Sprint', sprint);
   add('Endurance', 'Affliction', -affliction);
   add('Endurance', 'Prissy', -prissy);
   add('Endurance', 'Genetically Female', femaleConcernBonus);
-  add('Resilience', String(draft.background.ageGroup), resilienceAge);
+  add('Resilience', ageLabel, resilienceAge, 'property', undefined, 'ordinary', true);
   add('Resilience', 'Genetically Female', femaleConcernBonus);
   add('Resilience', 'v-Focused', focused);
   add('Resilience', 'Grit', grit);

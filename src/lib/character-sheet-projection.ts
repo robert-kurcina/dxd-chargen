@@ -22,7 +22,7 @@ import {
   specializationRequirement,
   traitDefinitionForSelection,
 } from '@/lib/rules/proficiencies';
-import { calculateProperties, hasRecordedPhysique, type SheetAdjustment } from '@/lib/rules/properties';
+import { calculateProperties, effectiveTraitLevel, hasRecordedPhysique, type SheetAdjustment } from '@/lib/rules/properties';
 import { displayInventoryQuantity, displayMagicItemSelection, displaySpellName, magicItemInventoryForm, resolveWornArmor } from '@/lib/rules/utilities';
 
 // Keep Forge results separate from editable legacy fields, which the iframe
@@ -38,7 +38,7 @@ export function sheetPhysicalIndexes(result: ReturnType<typeof calculateProperti
   };
 }
 
-// Only catalog capabilities and Allometric Scaling get property decals.
+// Show direct age modifiers alongside catalog capabilities and Allometric Scaling.
 // Mixed categories (e.g. Skill|Genetic) retain the Trait artwork.
 function sheetDecals(draft: CharacterDraft, data: StaticData, entries: SheetAdjustment[]) {
   const catalog = new Map(data.traits.map(item => [
@@ -49,7 +49,7 @@ function sheetDecals(draft: CharacterDraft, data: StaticData, entries: SheetAdju
   const decals: SheetAdjustment[] = [];
   const represented = new Set<string>();
   for (const entry of entries) {
-    if (entry.family === 'allometric') {
+    if (entry.ageGroup || entry.family === 'allometric') {
       decals.push(entry);
       continue;
     }
@@ -67,6 +67,8 @@ function sheetDecals(draft: CharacterDraft, data: StaticData, entries: SheetAdju
     for (const name of ['Athletics', 'Brawn', 'Deity', 'Grit', 'v-Focused', 'Leap', 'Sprint', 'Thrower']) {
       const definition = catalog.get(name);
       if (!definition || represented.has(name)) continue;
+      // A rank-one Thrower rounds to zero. An older rank must not replace it.
+      if (name === 'Thrower' && effectiveTraitLevel(draft, name) > 0) continue;
       const matches = references.filter(item => item.catalogId === definition.catalogId ||
         (!item.catalogId && item.name.trim().replace(/ X$/, '') === name));
       const rank = matches.length === 1 ? matches[0].level : undefined;
@@ -98,18 +100,20 @@ function sheetDecals(draft: CharacterDraft, data: StaticData, entries: SheetAdju
       }
     }
   }
-  return decals.map(projectAdjustment);
+  return decals.map(projectAdjustment).filter(entry => entry.amount !== 0);
 }
 
-export function projectAdjustment(entry: SheetAdjustment) {
+export function projectAdjustment(input: SheetAdjustment) {
+  // Round each source independently, including imported ranks.
+  const entry = { ...input, amount: Math.floor(input.amount), inclusion: 'conditional' as const };
   const magnitude = Math.abs(entry.amount);
   const sign = entry.amount < 0 ? 'minus' : 'plus';
   const prefix = { ordinary: '', allometric: 'allo-', skill: 'skill-' }[entry.family];
   const stem = entry.family === 'allometric' && entry.amount === -5 ? 'allo-minu-5' : `${prefix}${sign}-${magnitude}`;
   const filename = Number.isInteger(magnitude) && magnitude >= 1 && magnitude <= 6 ? `decal-${stem}.png` : null;
   const signed = `${entry.amount > 0 ? '+' : ''}${entry.amount}`;
-  const detail = entry.condition ?? (entry.inclusion === 'recorded'
-    ? 'Recorded score preserved. Historical inclusion unknown.' : 'Included in the calculation before limits and rounding.');
+  const detail = entry.condition ?? (input.inclusion === 'recorded'
+    ? 'Recorded score preserved. No adjustment added by the Forge.' : 'Apply separately to the displayed value.');
   return { ...entry, filename, signed, label: `${entry.target} ${signed} (${entry.source}). ${detail}` };
 }
 
@@ -336,6 +340,8 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
   };
   const numberCalc = (key: string) => Number(calculated[key] ?? calculatedAliases[key]?.map((alias) => calculated[alias]).find((value) => value != null)) || 0;
   const derived = calculateProperties(draft, data);
+  // Batch exports can read files saved before decals were separated from base scores.
+  const base = hasRecordedPhysique(draft) ? null : derived;
   const adjustments = sheetDecals(draft, data, derived?.adjustments ?? []);
   const recordedMana = calculated.Manapool ?? calculated.manapool;
   const useRecordedMana = hasRecordedPhysique(draft) && recordedMana != null
@@ -426,18 +432,18 @@ export function projectCharacterSheet(draft: CharacterDraft, data: StaticData): 
     },
     performance: [
       { name: 'Hitpoints', value: numberCalc('Hitpoints') },
-      { name: 'Bodypoints', value: numberCalc('Bodypoints') },
-      { name: 'Recovery Rate', value: numberCalc('Recovery') },
-      { name: 'Endurance', value: numberCalc('Endurance') },
-      { name: 'Resilience', value: numberCalc('Resilience') },
-      { name: 'Resistance', value: numberCalc('Resistance') },
+      { name: 'Bodypoints', value: base?.bodypoints ?? numberCalc('Bodypoints') },
+      { name: 'Recovery Rate', value: base?.recovery ?? numberCalc('Recovery') },
+      { name: 'Endurance', value: base?.endurance ?? numberCalc('Endurance') },
+      { name: 'Resilience', value: base?.resilience ?? numberCalc('Resilience') },
+      { name: 'Resistance', value: base?.resistance ?? numberCalc('Resistance') },
     ],
     concerns: ['Superficial', 'Injury', 'Fatigue', 'Weariness', 'Stress', 'Rads'].map((name) => ({ name, value: 0 })),
     miscellaneous: [
       { name: 'Wealth Rank', value: draft.intrinsics.wealthRank ?? numberCalc('wealthRank') },
       { name: 'Social Rank', value: Number(draft.background.socialRank ?? calculated.socialRank) || 0 },
       { name: 'Trade Rank', value: draft.intrinsics.tradeRank ?? 0 },
-      { name: 'Favor Dice', value: numberCalc('FavorDice') },
+      { name: 'Favor Dice', value: base?.favorDice ?? numberCalc('FavorDice') },
       { name: 'Cellburn Limit', value: numberCalc('Cellburn') },
       { name: 'Manapool', value: useRecordedMana ? Number(recordedMana) : derived?.manapool ?? numberCalc('Manapool') },
     ],

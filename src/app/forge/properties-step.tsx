@@ -63,7 +63,7 @@ function HeightWeightStep({ draft, data, setDraft }: { draft: CharacterDraft; da
           <section className="space-y-3">
             <div>
               <h3 className="font-semibold">Physical derivation</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Stature begins from Species. Build begins from final Stature. Sex-specific adjustments are intentionally outside the current generator scope.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Stature begins from Species. Build begins from final Stature. Age adjustments in the Body column are separate decals.</p>
             </div>
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
@@ -97,14 +97,15 @@ function CalculationsStep({ draft, data }: { draft: CharacterDraft; data: Static
     <div className="space-y-7">
       <section className="space-y-3">
         <h3 className="font-semibold">General & managed concerns</h3>
+        <p className="text-xs text-muted-foreground">Apply sheet decals separately. They change with age, size, Skills and Traits.</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Hitpoints" value={c.hitpoints} note={`10 + REF DM ${dm(c.dms.REF)} + POW DM ${dm(c.dms.POW)} + PRE DM ${dm(c.dms.PRE)} + MOV DM ${dm(c.dms.MOV)} + 3×${draft.proficiencies.pml ?? 1}`} />
           <Metric label="Bodypoints" value={c.bodypoints} note={`SIZ ${c.bodySiz} + body adjustments ${signed(c.bodyAdjustment)}`} />
-          <Metric label="Recovery" value={c.recovery} note={`3 + POW DM ${dm(c.dms.POW)} + FOR DM ${dm(c.dms.FOR)} + SIZ ${c.siz}/5 + PML ${(draft.proficiencies.pml ?? 1)}/3 + Regeneration ${c.regenerationRecoveryBonus}`} />
+          <Metric label="Recovery" value={c.recovery} note={`3 + POW DM ${dm(c.dms.POW)} + FOR DM ${dm(c.dms.FOR)} + SIZ ${c.siz}/5 + PML ${(draft.proficiencies.pml ?? 1)}/3`} />
           <Metric label="Physicality" value={c.physicality} note="higher of STR or SIZ" />
-          <Metric label="Endurance" value={c.endurance} note={`base FOR formula; Trait net ${signed(c.traitAdjustments.athletics + c.traitAdjustments.sprint - c.traitAdjustments.affliction - c.traitAdjustments.prissy)}`} />
-          <Metric label="Resilience" value={c.resilience} note={`PML + Age; Trait net ${signed(c.traitAdjustments.focused + c.traitAdjustments.grit - c.traitAdjustments.weakMinded - c.traitAdjustments.insufferableTypes)}`} />
-          <Metric label="Resistance" value={c.resistance} note={`PML + SIZ formula − Zucked ${c.traitAdjustments.zucked}`} />
+          <Metric label="Endurance" value={c.endurance} note="FOR and PML base" />
+          <Metric label="Resilience" value={c.resilience} note="POW and PML base" />
+          <Metric label="Resistance" value={c.resistance} note="SIZ and PML base" />
           <Metric label="Max Advantage" value={`+${c.maxAdvantage}`} />
         </div>
       </section>
@@ -112,8 +113,8 @@ function CalculationsStep({ draft, data }: { draft: CharacterDraft; data: Static
       <section className="space-y-3">
         <h3 className="font-semibold">Magic resources</h3>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Metric label="Favor dice" value={c.favorDice} note={merchant ? "PML + Deity Trait; Merchant has +1 additional conditional Iaxxil Favor die when used for an aligned Domain" : "PML + Deity Trait"} />
-          <Metric label="Manapool" value={c.manapool} note="ZED + SIZ DM before Overweight − Zucked" />
+          <Metric label="Favor dice" value={c.favorDice} note={merchant ? "PML base. Add one Iaxxil Favor die for an aligned Domain." : "PML base"} />
+          <Metric label="Manapool" value={c.manapool} note="ZED + SIZ DM before Overweight" />
           <Metric label="Cellburn Limit" value={c.cellburn} note="max(1, PRE DM + KNO DM + POW DM)" />
         </div>
       </section>
@@ -149,7 +150,7 @@ function CalculationsStep({ draft, data }: { draft: CharacterDraft; data: Static
         <div className="font-medium">Limits</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-2"><span>Gasp Limit: {c.gaspTurnsScalar} Turns</span><span>Sleep Limit: {c.sleepHoursScalar} Hours</span></div>
         {c.attentiveRegenerationBonus > 0 && <p className="mt-2 text-xs text-muted-foreground">v-Regenerate provides +{c.attentiveRegenerationBonus} Hitpoints while Attentive; this conditional bonus is not folded into base Hitpoints.</p>}
-        {c.regenerationRecoveryBonus > 0 && <p className="mt-1 text-xs text-muted-foreground">Recovery includes the higher available Regeneration bonus (Genetic +{c.geneticRegenerationLevel}, magical +{c.magicalRegenerationLevel}). Use only the applicable Trait for each recovery.</p>}
+        {c.regenerationRecoveryBonus > 0 && <p className="mt-1 text-xs text-muted-foreground">The Recovery decal shows the higher available Regeneration bonus (Genetic +{c.geneticRegenerationLevel}, magical +{c.magicalRegenerationLevel}). Use only the applicable Trait for each recovery.</p>}
         {c.robustRecoveryBonus > 0 && <p className="mt-1 text-xs text-muted-foreground">Robust provides +{c.robustRecoveryBonus} Recovery for non-Severe injuries/wounds; the conditional bonus is not folded into base Recovery.</p>}
       </section>
     </div>

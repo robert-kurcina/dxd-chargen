@@ -75,6 +75,20 @@ test('Zhoriki shows separate size and maximum-effort stamps without promoting im
   assert.deepEqual(calculateProperties(draft, data), withReference);
 });
 
+test('Brawn throws floor per source and leave the printed indexes unchanged', () => {
+  const draft = fixture('720b1724-margiela');
+  const base = calculateProperties(draft, data);
+  for (const [level, expected] of [[1, []], [3, [1]], [5, [2]]]) {
+    draft.proficiencies.additionalSkills = [{ id: 'brawn', source: 'player', name: 'Brawn', level }];
+    const result = calculateProperties(draft, data);
+    assert.deepEqual([result.lob, result.pitch, result.hurl, result.shoulder, result.maxCarry],
+      [base.lob, base.pitch, base.hurl, base.shoulder, base.maxCarry]);
+    const stamps = projectCharacterSheet(draft, data).adjustments.filter(a => a.target === 'Throwing');
+    assert.deepEqual(stamps.map(a => a.amount), expected);
+    assert.ok(stamps.every(a => a.filename && a.inclusion === 'conditional'));
+  }
+});
+
 test('Youth modifiers are separate from the imported final scores', () => {
   const draft = fixture('720b1724-margiela');
   const result = calculateProperties(draft, data);
@@ -85,7 +99,11 @@ test('Youth modifiers are separate from the imported final scores', () => {
   assert.equal(sheet.performance.find(row => row.name === 'Bodypoints').value, 10);
   assert.equal(sheet.performance.find(row => row.name === 'Resilience').value, 8);
   assert.equal(sheet.miscellaneous.find(row => row.name === 'Manapool').value, 6);
-  assert.ok(!sheet.adjustments.some(item => item.source.startsWith('Youth') || item.source === 'Vanyrai lineage'));
+  assert.deepEqual(sheet.adjustments.map(a => [a.target, a.amount, a.filename]), [
+    ['Bodypoints', -2, 'decal-minus-2.png'], ['Resilience', 2, 'decal-plus-2.png'],
+  ]);
+  assert.equal(result.resilience, 8);
+  assert.equal(result.bodypoints, 10);
   draft.background.ageGroup = 'Adult';
   assert.ok(!projectCharacterSheet(draft, data).adjustments.some(item => item.source.startsWith('Youth')));
 });
@@ -117,8 +135,8 @@ test('browser and script use Forge indexes, including zero, without replaying Br
   const result = calculateProperties(draft, data);
   assert.equal(result.allometric, 2);
   assert.equal(result.siz, 5);
-  assert.equal(result.lift, 0);
-  assert.equal(result.upward, -6);
+  assert.equal(result.lift, -2);
+  assert.equal(result.upward, -8);
   const input = { ...sheetPhysicalIndexes(result), SIZ: 5, STR: 3, Stature: 21, AllometricCarryAdjustment: 2, BrawnLevel: 6 };
   for (const { calculateCharacterSheet } of [browser, script]) {
     const { values } = calculateCharacterSheet(input);
@@ -126,19 +144,20 @@ test('browser and script use Forge indexes, including zero, without replaying Br
       assert.equal(values['Index' + key], input['Forge' + key], key);
     }
     assert.equal(values.MOV, 15);
-    assert.equal(calculateCharacterSheet(values).values.IndexUp, -6);
+    assert.equal(calculateCharacterSheet(values).values.IndexUp, -8);
   }
 });
 
 test('acquired Leap requires facilitating conditions and never replaces genetic Leap', () => {
   const draft = fixture('66f68ff5-giovanna-manroad');
   const initial = calculateProperties(draft, data);
+  assert.equal(projectCharacterSheet(draft, data).adjustments.find(a => a.source === 'Imported Leap')?.amount, 1);
   draft.proficiencies.additionalSkills.push({ name: 'Leap', id: 'learned', source: 'player', level: 3 });
   const learned = calculateProperties(draft, data);
   assert.equal(learned.conditionalLeap, 1);
   assert.equal(learned.upward, initial.upward);
   draft.proficiencies.granted.push({ name: 'Leap', id: 'genetic', source: 'species', level: 1 });
-  assert.equal(calculateProperties(draft, data).upward, initial.upward + 1);
+  assert.equal(calculateProperties(draft, data).upward, initial.upward);
   const entries = projectCharacterSheet(draft, data).adjustments;
   const jumps = stampLayout(entries).filter(({ entry }) => entry.target === 'Jumping');
   assert.deepEqual(jumps.map(({ entry, caption }) => [entry.filename, caption]), [
@@ -171,7 +190,7 @@ test('legacy ranks annotate the sheet using Skill-only and mixed Trait colors', 
     item.source === 'Athletics').filename, 'decal-skill-plus-4.png');
 });
 
-test('signed artwork resolves exactly, with no rounding or clamping for unsupported values', () => {
+test('decal amounts floor before artwork selection and never clamp large integers', () => {
   const entry = { target: 'Jumping', family: 'allometric', source: 'Allometric Scaling' };
   for (const family of ['allometric', 'ordinary', 'skill']) {
     for (const amount of [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]) {
@@ -181,10 +200,45 @@ test('signed artwork resolves exactly, with no rounding or clamping for unsuppor
       assert.ok(readFileSync(new URL('../data/decals/' + filename, import.meta.url)).length > 0);
     }
   }
-  for (const amount of [-8, .5, 7]) {
+  assert.equal(projectAdjustment({ ...entry, amount: 1.5 }).amount, 1);
+  assert.equal(projectAdjustment({ ...entry, amount: -1.5 }).amount, -2);
+  for (const amount of [-8, 7]) {
     const projected = projectAdjustment({ ...entry, amount });
     assert.equal(projected.filename, null);
     assert.equal(Number(projected.signed), amount);
+  }
+});
+
+test('changing ranks updates decals independently of generated base scores', async () => {
+  const { createEmptyCharacterDraft } = await import('../src/lib/character-draft.ts');
+  const { generatePreset, mechanicalPresets, normalizeGeneratedDraft } = await import('../src/lib/rules/preset-generation.ts');
+  const { syncProperties } = await import('../src/lib/rules/properties.ts');
+  const human = data.species.flatMap(f => f.groups).find(g => g.name === 'Human');
+  const draft = generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(), data), data, {
+    presetId: mechanicalPresets(data)[0].id, speciesId: human.catalogId,
+  });
+  draft.proficiencies.granted = [];
+  draft.proficiencies.additionalSkills = [];
+  draft.background.disabilities = [];
+  const base = projectCharacterSheet(syncProperties(draft, data), data);
+  const indexes = sheetPhysicalIndexes(calculateProperties(draft, data));
+  const stale = structuredClone(draft);
+  Object.assign(stale.properties.calculated, { Resilience: 123, Endurance: 123, FavorDice: 123 });
+  const exported = projectCharacterSheet(stale, data);
+  assert.deepEqual(exported.performance, base.performance);
+  assert.deepEqual(exported.miscellaneous, base.miscellaneous);
+  for (const [name, target] of [['Grit','Resilience'], ['Athletics','Endurance'], ['Deity','Favor Dice'],
+    ['Zucked','Resistance'], ['Zucked','Manapool'], ['Regeneration','Recovery Rate'], ['Thrower','Throwing']]) {
+    for (const level of [1, 3, 2, 0]) {
+      draft.proficiencies.additionalSkills = level ? [{ name, level, source: 'player', id: name }] : [];
+      const sheet = projectCharacterSheet(syncProperties(draft, data), data);
+      assert.deepEqual(sheet.performance, base.performance);
+      assert.deepEqual(sheet.miscellaneous, base.miscellaneous);
+      assert.deepEqual(sheetPhysicalIndexes(calculateProperties(draft, data)), indexes);
+      const expected = name === 'Thrower' ? Math.floor(level / 2) : name === 'Zucked' ? -level : level;
+      assert.deepEqual(sheet.adjustments.filter(a => a.source === name && a.target === target).map(a => a.amount),
+        expected ? [expected] : [], name + ' ' + level);
+    }
   }
 });
 

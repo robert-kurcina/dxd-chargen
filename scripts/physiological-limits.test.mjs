@@ -53,7 +53,7 @@ test('Infatigible is selectable at a PML milestone and updates the derived sheet
  assert.equal(calculateProperties(removed,data).sleepHours,calculateProperties(before,data).sleepHours);
 });
 
-test('Regeneration and v-Regenerate improve Recovery without stacking',()=>{
+test('Regeneration and v-Regenerate give a separate non-stacking Recovery decal',()=>{
  const preset=mechanicalPresets(data).find(p=>p.name==='Wizard > Necromancer');
  const human=data.species.flatMap(f=>f.groups).find(g=>g.name==='Human');
  const draft=generatePreset(normalizeGeneratedDraft(createEmptyCharacterDraft(),data),data,{presetId:preset.id,speciesId:human.catalogId});
@@ -69,9 +69,10 @@ test('Regeneration and v-Regenerate improve Recovery without stacking',()=>{
  const genetic=calculateProperties(withTraits(['Regeneration X',3]),data);
  const magical=calculateProperties(withTraits(['v-Regenerate X',2]),data);
  const both=calculateProperties(withTraits(['Regeneration X',3],['v-Regenerate X',2]),data);
- assert.equal(genetic.recovery,base.recovery+3);
- assert.equal(magical.recovery,base.recovery+2);
- assert.equal(both.recovery,base.recovery+3);
+ assert.equal(genetic.recovery,base.recovery);
+ assert.equal(magical.recovery,base.recovery);
+ assert.equal(both.recovery,base.recovery);
+ assert.deepEqual([genetic,magical,both].map(c=>c.adjustments.filter(a=>a.target==='Recovery Rate').map(a=>a.amount)),[[3],[2],[3]]);
  assert.equal(both.attentiveRegenerationBonus,2*(draft.proficiencies.pml??1));
  assert.equal(both.hitpoints,base.hitpoints);
  assert.equal(syncProperties(withTraits(['Regeneration X',3]),data).properties.calculated.Recovery,genetic.recovery);
@@ -103,7 +104,8 @@ test('Intrinsic and Skill Sprint contribute separately to situational MOV',()=>{
  assert.equal(result.mov,base.mov);
  assert.equal(result.run,base.run);
  assert.equal(result.jog,base.jog);
- assert.equal(result.endurance,base.endurance+14);
+ assert.equal(result.endurance,base.endurance);
+ assert.equal(result.adjustments.find(a=>a.target==='Endurance'&&a.source==='Sprint').amount,14);
 });
 
 test('Tall and Lumbering adjust Agility Index without changing MOV',()=>{
@@ -136,7 +138,7 @@ test('Mixed Leap sources retain conditional learned Jump bonus',()=>{
  const mixed=calculateProperties(draft,data);
  assert.equal(mixed.geneticLeap,3);
  assert.equal(mixed.conditionalLeap,2);
- assert.equal(mixed.upward,before.upward+3);
+ assert.equal(mixed.upward,before.upward);
 });
 
 test('Respiration Adaptation and Weakness adjust Gasp Turns once without changing Sleep Limit',()=>{
