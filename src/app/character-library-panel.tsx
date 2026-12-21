@@ -2,7 +2,7 @@
 import { useViewState, useSessionView } from '@/hooks/use-session-view';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, Star, ChevronsUpDown, Columns3, Search, SlidersHorizontal } from 'lucide-react';
 import type { StaticData } from '@/data';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -271,7 +271,12 @@ export default function CharacterLibraryPanel({
     const value = await response.json();
     if (onOpen) return onOpen(idName, value.draft);
     if (adminMode) {
-      window.localStorage.setItem(PENDING_FILE_LOAD_STORAGE_KEY, JSON.stringify({ idName, draft: value.draft }));
+      try {
+        window.sessionStorage.setItem(PENDING_FILE_LOAD_STORAGE_KEY, JSON.stringify({ idName, versionId, draft: value.draft }));
+      } catch {
+        setError('Unable to open this file. Check available browser storage.');
+        return;
+      }
       window.location.assign('/');
     }
   };
@@ -296,6 +301,30 @@ export default function CharacterLibraryPanel({
       setLoadingVersions((current) => { const next = new Set(current); next.delete(idName); return next; });
     }
   };
+  const [promotion, setPromotion] = useViewState<{ parent: string; version: FileCharacterVersion } | null>('library.primary', null);
+  const [promoting, setPromoting] = useState(false);
+  const makePrimary = async () => {
+    if (!promotion || promoting) return;
+    const { parent, version } = promotion;
+    setPromoting(true);
+    setError('');
+    try {
+      const response = await fetch('/api/character-files', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idName: parent, promote: { idName: version.idName, versionId: version.versionId } }),
+      });
+      if (!response.ok) throw new Error();
+      restoreVersions.current = Object.keys(expandedVersions);
+      setExpandedVersions({});
+      await reloadCharacters();
+      setMessage((version.name || parent) + ' is now primary. Previous saves remain in history.');
+    } catch {
+      setError('Could not make this version primary. Refresh history and try again.');
+    } finally {
+      setPromoting(false);
+      setPromotion(null);
+    }
+  };
   const versionAccordion = (entry: FileCharacter) => {
     if (!entry.versionCount || entry.versionCount <= 1) return null;
     const isOpen = Object.prototype.hasOwnProperty.call(expandedVersions, entry.idName);
@@ -310,12 +339,18 @@ export default function CharacterLibraryPanel({
             {loadingVersions.has(entry.idName) && <div className="w-full px-3 py-3 text-xs text-muted-foreground">Loading saved versions…</div>}
             {!loadingVersions.has(entry.idName) && versions.map((version) => {
               const stamp = updatedTimestamp(version.updatedAt);
+              const primary = version.isCurrent && version.idName === entry.idName;
               return <div key={version.idName + ':' + version.versionId} className="grid w-full grid-cols-1 items-center gap-2 border-b px-3 py-2.5 text-left last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_minmax(120px,.8fr)_auto_auto] sm:gap-4">
-                <span className="min-w-0"><span className="block font-medium">{version.isCurrent ? version.idName === entry.idName ? 'Current version' : 'Variation' : 'Saved version'}</span><span className="block truncate text-xs text-muted-foreground">{version.name || entry.name || 'Unnamed character'}{version.properName && version.properName !== version.name ? ` · ${version.properName}` : ''}</span></span>
+                <span className="min-w-0"><span className="block font-medium">{primary ? <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-2 py-0.5 text-xs text-background"><Star aria-hidden className="size-3 fill-current" /> Primary</span> : version.isCurrent ? 'Variation' : 'Saved version'}</span><span className="block truncate text-xs text-muted-foreground">{version.name || entry.name || 'Unnamed character'}{version.properName && version.properName !== version.name ? ` · ${version.properName}` : ''}</span></span>
                 <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground" title={version.filename}>{version.filename}</span>
                 <span className="flex min-w-0 flex-wrap gap-1">{sortLibraryTags(version.libraryTags ?? []).map((tag) => <span key={tag} className="rounded-full border bg-muted px-2 py-0.5 text-[10px]">{tag}</span>)}{!(version.libraryTags ?? []).length && <span className="text-[11px] text-muted-foreground">No tags</span>}</span>
                 <span className="text-right text-xs text-muted-foreground"><span className="block">{stamp.date}</span><span className="block whitespace-nowrap">{stamp.time}</span></span>
-                {loadEnabled && <Button className="justify-self-end" size="sm" onClick={() => void open(version.idName ?? entry.idName, version.versionId)}>Load</Button>}
+                {loadEnabled && <div className="flex flex-wrap items-center justify-end gap-2">
+                  {!primary &&
+                    <Button variant="outline" size="sm" disabled={promoting || tagEditing}
+                      onClick={() => setPromotion({ parent: entry.idName, version })}>Make primary</Button>}
+                  <Button size="sm" onClick={() => void open(version.idName, version.versionId)}>Load</Button>
+                </div>}
               </div>;
             })}
           </div>
@@ -561,6 +596,10 @@ export default function CharacterLibraryPanel({
     </div>
 
     {adminMode && <iframe ref={exportFrame} title="Character PDF renderer" src="/character-creator/index.html?embed=1&batch=1" onLoad={() => { exportFrameReady.current = true; }} className="pointer-events-none fixed -left-[10000px] top-0 h-[1576px] w-[1201px] opacity-0" aria-hidden="true" tabIndex={-1} />}
+    {promotion && <ConfirmDialog open title="Make this version primary?" confirmLabel="Make primary" busy={promoting}
+      onCancel={() => setPromotion(null)} onConfirm={() => void makePrimary()}>
+      <p><strong>{promotion.version.name}</strong> from {new Date(promotion.version.updatedAt).toLocaleString()} will load by default. The previous primary stays in saved history.</p>
+    </ConfirmDialog>}
     <ConfirmDialog open={saveTagsConfirmOpen} title="Update character tags?" busy={savingTags} onCancel={() => setSaveTagsConfirmOpen(false)} onConfirm={() => void saveTagUpdates()}><p>Update Library tags for {changedTagEntries.length} character{changedTagEntries.length === 1 ? '' : 's'}? Other character data will not be changed.</p></ConfirmDialog>
     <ConfirmDialog open={exportConfirmOpen} title="Export selected characters" confirmLabel="Proceed" busy={exporting} onCancel={() => setExportConfirmOpen(false)} onConfirm={() => void exportSelectedCharacters()}><p>Build one multi-page PDF containing the front and back sheets for {selectedIds.size} selected character{selectedIds.size === 1 ? '' : 's'}, ordered alphanumerically by character name.</p></ConfirmDialog>
   </div>;

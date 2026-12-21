@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Undo2, Redo2 } from 'lucide-react';
+import { ShieldCheck, Menu, Undo2, Redo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { cn } from '@/lib/utils';
@@ -24,9 +24,9 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
   const activeTab = workspaceTab(pathname);
   const sheet = activeTab === '/sheet';
   const character = activeTab === '/' || activeTab === '/profile';
-  const { draft, dirty, saving, reverting, save, saveAs, saveAccount, isAccountCharacter, accountServerOnly, hasAccountRecord, accountPrivate, setAccountPrivate, online, reset, activeFileId, canUndo, canRedo, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, storageScopeNotice, accountStorageOwner, message, selectedCampaign, downloadBackup, restoreBackup, setMessage } = useWorkspace();
+  const { adminMode, exitAdmin, draft, dirty, saving, reverting, save, saveAs, saveAccount, isAccountCharacter, accountServerOnly, hasAccountRecord, accountPrivate, setAccountPrivate, online, reset, activeFileId, canUndo, canRedo, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, storageScopeNotice, accountStorageOwner, message, selectedCampaign, downloadBackup, restoreBackup, setMessage } = useWorkspace();
   const [copyName, setCopyName] = useViewState<string | null>('workspace-shell.copyName', null);
-  const [confirm, setConfirm] = useViewState<'save' | 'reset' | null>('workspace-shell.confirm', null);
+  const [confirm, setConfirm] = useViewState<'save' | 'reset' | 'exit' | null>('workspace-shell.confirm', null);
   const backupInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -62,7 +62,14 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
     {tabs.map(tab => <Link key={tab.href} href={tab.href} scroll={false} aria-current={activeTab === tab.href ? 'page' : undefined} className={cn('flex min-h-11 items-center justify-center rounded-md px-3 text-sm font-medium', activeTab === tab.href ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>{tab.label}</Link>)}
   </nav>;
   return <main className={cn(sheet ? 'h-dvh overflow-hidden' : 'min-h-screen', 'p-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:p-8')}><div className={cn('w-full', sheet && 'flex h-full min-h-0 flex-col')}>
-    <header data-forge-modal-background className="sticky top-0 z-50 h-14 shrink-0 bg-background py-1.5 print:hidden">
+    <header data-forge-modal-background className="sticky top-0 z-50 shrink-0 bg-background py-1.5 print:hidden">
+      {adminMode && <div className="mx-auto mb-1.5 flex max-w-[1080px] items-center gap-2 rounded-md bg-zinc-950 px-3 text-xs text-white">
+        <ShieldCheck aria-hidden className="size-4 shrink-0 text-amber-300" />
+        <strong className="shrink-0 text-amber-300">Administrator</strong>
+        <span className="min-w-0 flex-1 truncate" title={activeFileId ?? ''}>{activeFileId}</span>
+        <button type="button" className="min-h-10 shrink-0 rounded px-2 font-semibold hover:bg-white/15" disabled={saving || reverting}
+          onClick={() => dirty ? setConfirm('exit') : exitAdmin()}>Exit admin</button>
+      </div>}
       <div className="relative mx-auto flex h-11 w-full max-w-[1080px] items-center gap-2">
         <details data-view-details="workspace-menu" ref={menu} className="shrink-0" onKeyDown={event => { if (event.key === 'Escape') { closeMenu(); menu.current?.querySelector('summary')?.focus(); } }}>
           <summary aria-label="Workspace menu" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border [&::-webkit-details-marker]:hidden"><Menu className="h-5 w-5" /></summary>
@@ -89,7 +96,7 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
           <div className="truncate text-xs text-muted-foreground">{!character && !sheet ? selectedCampaign.name : saving ? 'Saving…' : activeFileId ? (dirty ? 'Unsaved file changes' : 'File saved') : isAccountCharacter ? (dirty ? 'Unsaved Account Library changes' : 'Account Library character') : dirty ? 'Unsaved file changes' : 'Local draft'}</div>
         </div>
         <div className="hidden min-w-0 flex-1 lg:block">{navigation(false)}</div>
-        <Button className={cn("h-11 shrink-0", !character && !sheet && "hidden")} disabled={!dirty || saving} onClick={() => setConfirm('save')}>Save</Button>
+        <Button className={cn("h-11 shrink-0", !character && !sheet && "hidden")} disabled={!dirty || saving} onClick={() => setConfirm('save')}>{adminMode ? 'Save as admin' : 'Save'}</Button>
         {(character || sheet) && <Button variant="outline" className="h-11 shrink-0 px-2" disabled={saving || reverting} onClick={() => setCopyName(draft.utilities.name ? draft.utilities.name + ' (copy)' : 'New character')}>Save As...</Button>}
       </div>
     </header>
@@ -128,7 +135,10 @@ export default function WorkspaceShell({ children: _children }: { children: Reac
         </label>
         {!copyName.trim() && <p role="alert">Enter a name for the copy.</p>}
       </ConfirmDialog>, document.body)}
-    <ConfirmDialog open={confirm === 'save'} title="Save character?" confirmLabel="Save" busy={saving} onCancel={() => setConfirm(null)} onConfirm={() => { void save().then(ok => { if (ok) setConfirm(null); }); }}><p>{isAccountCharacter && !activeFileId ? hasAccountRecord ? 'Save a new version to the Account Library.' : 'Save this character to your Account Library.' : `Write the current character to ${activeFileId || 'a new character file'}.`}</p></ConfirmDialog>
+    <ConfirmDialog open={confirm === 'exit'} title="Exit Administrator mode?" confirmLabel="Exit without saving" onCancel={() => setConfirm(null)} onConfirm={exitAdmin}>
+      <p>Your changes remain in the browser draft. Loading the file again replaces that draft. Cancel and save first to keep your edits in file history.</p>
+    </ConfirmDialog>
+    <ConfirmDialog open={confirm === 'save'} title={adminMode ? 'Save as Administrator?' : 'Save character?'} confirmLabel="Save" busy={saving} onCancel={() => setConfirm(null)} onConfirm={() => { void save().then(ok => { if (ok) setConfirm(null); }); }}><p>{isAccountCharacter && !activeFileId ? hasAccountRecord ? 'Save a new version to the Account Library.' : 'Save this character to your Account Library.' : `Write the current character to ${activeFileId || 'a new character file'}.`}</p></ConfirmDialog>
     <ConfirmDialog open={confirm === 'reset'} title="Reset character?" confirmLabel="Reset" onCancel={() => setConfirm(null)} onConfirm={() => { reset(); setConfirm(null); }}><p>Start a new empty draft in the selected campaign. Your current draft remains available in the Library.</p></ConfirmDialog>
   </div></main>;
 }

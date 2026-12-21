@@ -40,4 +40,18 @@ test('Save As groups sibling variations and keeps separate histories', async t =
   assert.deepEqual(versions.map(row => row.idName).sort(), [parent, first, first, second].sort());
   assert.equal(versions.find(row => !row.isCurrent).idName, first);
   assert.equal(versions.find(row => row.idName === parent).name, 'Original');
+  const promote = (idName, versionId) => POST(new Request('http://localhost/', {
+    method: 'POST', body: JSON.stringify({ idName: parent, promote: { idName, versionId } }),
+  }));
+  const result = await promote(second, 'current');
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).idName, parent);
+  assert.equal((await (await GET()).json()).characters[0].name, 'Second');
+  const saved = (await (await history.GET(null, { params: { idName: parent } })).json()).versions;
+  assert.equal(saved.length, 5);
+  const original = saved.find(row => row.name === 'Original' && !row.isCurrent);
+  assert.equal((await promote(parent, original.versionId)).status, 200);
+  assert.equal((await (await GET()).json()).characters[0].name, 'Original');
+  assert.equal((await promote(first, '../invalid')).status, 400);
+  assert.equal((await promote(first, 'missing')).status, 404);
 });

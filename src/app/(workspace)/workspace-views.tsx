@@ -15,7 +15,7 @@ import PresetGenerationPanel from './preset-generation-panel';
 import { useWorkspace } from './workspace-provider';
 
 export function ForgeWorkspaceView({ view = 'design' }: { view?: 'design' | 'profile' }) {
-  const { data, draft, setDraft, activeFileId, dirty, message, availableTags, saving, reverting, save, revert, reset, isAccountCharacter, hasAccountRecord } = useWorkspace();
+  const { adminMode, data, draft, setDraft, activeFileId, dirty, message, availableTags, saving, reverting, save, revert, reset, isAccountCharacter, hasAccountRecord } = useWorkspace();
   const [confirmOpen, setConfirmOpen] = useViewState('workspace-views.confirmOpen', false);
   return <>
     <div data-forge-modal-background className="mx-auto mb-3 hidden max-w-[1440px] lg:flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
@@ -26,12 +26,12 @@ export function ForgeWorkspaceView({ view = 'design' }: { view?: 'design' | 'pro
       </div>
       <div className="ml-auto flex gap-2">
         <Button variant="outline" disabled={!activeFileId || !dirty || reverting || saving} onClick={() => void revert()}>{reverting ? <SuspenseSpinner compact label="Reverting…" className="text-current" /> : 'Revert'}</Button>
-        <Button disabled={!dirty || saving || reverting} onClick={() => setConfirmOpen(true)}>{saving ? <SuspenseSpinner compact label="Saving…" className="text-current" /> : 'Save'}</Button>
+        <Button disabled={!dirty || saving || reverting} onClick={() => setConfirmOpen(true)}>{saving ? <SuspenseSpinner compact label="Saving…" className="text-current" /> : adminMode ? 'Save as admin' : 'Save'}</Button>
       </div>
     </div>
     {view === 'design' && <PresetGenerationPanel />}
-    <Worksheet view={view} data={data} draft={draft} setDraft={setDraft} onReset={reset} />
-      <ConfirmDialog open={confirmOpen} title="Save character?" confirmLabel="Save" busy={saving} onCancel={() => setConfirmOpen(false)} onConfirm={() => { setConfirmOpen(false); void save(); }}><p>{isAccountCharacter && !activeFileId ? hasAccountRecord ? 'Save a new version to the Account Library.' : 'Save this character to your Account Library.' : <>Approve to write the current Forge state to {activeFileId ? <span className="font-mono">{activeFileId}</span> : 'a new character file'}.</>} Cancel leaves the current changes unsaved.</p></ConfirmDialog>
+    <Worksheet adminMode={adminMode} view={view} data={data} draft={draft} setDraft={setDraft} onReset={reset} />
+      <ConfirmDialog open={confirmOpen} title={adminMode ? "Save as Administrator?" : "Save character?"} confirmLabel="Save" busy={saving} onCancel={() => setConfirmOpen(false)} onConfirm={() => { setConfirmOpen(false); void save(); }}><p>{isAccountCharacter && !activeFileId ? hasAccountRecord ? 'Save a new version to the Account Library.' : 'Save this character to your Account Library.' : <>Approve to write the current Forge state to {activeFileId ? <span className="font-mono">{activeFileId}</span> : 'a new character file'}.</>} Cancel leaves the current changes unsaved.</p></ConfirmDialog>
   </>;
 }
 

@@ -7,7 +7,8 @@ import { arrow, autoUpdate, flip, offset, shift, useFloating } from '@floating-u
 import { CircleHelp, X } from 'lucide-react';
 
 /** Keep essential actions inline. Use this for optional explanations and breakdowns. */
-export default function ContextHelp({ title, children, preview }: {
+export default function ContextHelp({ title, children, preview, icon }: {
+  icon?: ReactNode;
   title: string;
   children: ReactNode;
   preview?: ReactNode;
@@ -42,7 +43,7 @@ export default function ContextHelp({ title, children, preview }: {
       onPointerEnter={event => {
         if (event.pointerType === 'mouse' && matchMedia('(hover: hover)').matches && mode === 'closed') setMode('preview');
       }}
-      onPointerLeave={hidePreview} onBlur={hidePreview}
+      onFocus={() => { if (mode === 'closed') setMode('preview'); }} onPointerLeave={hidePreview} onBlur={hidePreview}
       onKeyDown={event => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -50,7 +51,7 @@ export default function ContextHelp({ title, children, preview }: {
         }
       }}
       onClick={event => { event.currentTarget.focus({ preventScroll: true }); setMode('dialog'); }}>
-      <CircleHelp aria-hidden="true" className="size-4" />
+      {icon ?? <CircleHelp aria-hidden="true" className="size-4" />}
     </span>
     {mode === 'preview' && createPortal(
       <div ref={refs.setFloating} style={floatingStyles} role="tooltip" id={id}

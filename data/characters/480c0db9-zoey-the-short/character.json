@@ -1,6 +1,6 @@
 {
   "schemaVersion": 11,
-  "updatedAt": "2026-12-19T18:17:23.792Z",
+  "updatedAt": "2026-12-21T16:21:10.258Z",
   "completedSteps": [
     "background-region-settlement",
     "background-demographics",
@@ -103,9 +103,13 @@
     "attributes": [
       {
         "name": "CCA",
-        "base": 13,
-        "recordedValue": 17,
+        "base": 12,
+        "recordedValue": 16,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 17,
+          "value": 16
+        },
         "adjustments": [
           {
             "amount": 4,
@@ -136,9 +140,13 @@
       },
       {
         "name": "RCA",
-        "base": 19,
-        "recordedValue": 18,
+        "base": 12,
+        "recordedValue": 11,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 18,
+          "value": 11
+        },
         "adjustments": [
           {
             "amount": 2,
@@ -167,6 +175,10 @@
         "base": 9,
         "recordedValue": 12,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 12,
+          "value": 12
+        },
         "adjustments": [
           {
             "amount": 3,
@@ -190,6 +202,10 @@
         "base": 9,
         "recordedValue": 7,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 7,
+          "value": 7
+        },
         "adjustments": [
           {
             "amount": -4,
@@ -213,6 +229,10 @@
         "base": 9,
         "recordedValue": 3,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 3,
+          "value": 3
+        },
         "adjustments": [
           {
             "amount": -7,
@@ -231,6 +251,10 @@
         "base": 11,
         "recordedValue": 10,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 10,
+          "value": 10
+        },
         "adjustments": [
           {
             "amount": -2,
@@ -249,6 +273,10 @@
         "base": 9,
         "recordedValue": 3,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 3,
+          "value": 3
+        },
         "adjustments": [
           {
             "amount": -1,
@@ -277,6 +305,10 @@
         "base": 7,
         "recordedValue": -3,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": -3,
+          "value": -3
+        },
         "adjustments": [
           {
             "amount": -4,
@@ -300,6 +332,10 @@
         "base": 9,
         "recordedValue": 6,
         "recordedRollDerived": true,
+        "recordedOverride": {
+          "legacy": 6,
+          "value": 6
+        },
         "adjustments": [
           {
             "amount": -1,
@@ -330,7 +366,24 @@
     "affinityAttribute": "RCA",
     "zedPurchasedIncrease": 0,
     "zed": 10,
-    "wealthRank": 4
+    "wealthRank": 4,
+    "overrideImportedAttributes": true,
+    "wealthOverride": {
+      "enabled": true,
+      "legacy": 4,
+      "value": 4
+    },
+    "zedOverride": {
+      "enabled": true,
+      "legacy": {
+        "zed": 10,
+        "affinityAttribute": "RCA"
+      },
+      "value": {
+        "zed": 10,
+        "affinityAttribute": "RCA"
+      }
+    }
   },
   "proficiencies": {
     "pml": 2,
@@ -853,6 +906,7 @@
   "characterId": "480c0db9",
   "creation": {
     "version": 1,
+    "designLocks": true,
     "presetId": null,
     "locks": [
       "background.regionId",
@@ -890,22 +944,13 @@
       "intrinsics.strifeMotherLineageId",
       "intrinsics.strifeAttributeRolls",
       "intrinsics.strifeBonusParent",
-      "intrinsics.attributeMethod",
-      "intrinsics.attributeArrayId",
-      "attribute.CCA",
-      "attribute.RCA",
-      "attribute.REF",
-      "attribute.INT",
-      "attribute.KNO",
-      "attribute.PRE",
-      "attribute.POW",
-      "attribute.STR",
-      "attribute.FOR",
-      "intrinsics.zedPurchasedIncrease",
       "intrinsics.tradeId",
       "intrinsics.specializationId",
       "intrinsics.tradeRank",
+      "edit.zed",
       "intrinsics.affinityAttribute",
+      "intrinsics.zedPurchasedIncrease",
+      "edit.wealthRank",
       "proficiencies.pml",
       "proficiencies.pmlVirtuosityChoices",
       "proficiencies.grantSpecializations",
@@ -920,12 +965,35 @@
       "properties.statureAdjustment",
       "properties.buildAdjustment",
       "properties.weightAdjustment",
+      "edit.startingGear",
+      "edit.weapons",
+      "edit.armor",
+      "edit.equipment",
+      "edit.relationships",
+      "edit.notes",
+      "edit.backstory",
+      "edit.portrait",
       "utilities.nameLanguageId",
       "utilities.nameStyle",
       "utilities.name",
-      "utilities.properName"
+      "utilities.properName",
+      "intrinsics.attributeMethod",
+      "intrinsics.attributeArrayId",
+      "attribute.CCA",
+      "attribute.RCA",
+      "attribute.REF",
+      "attribute.INT",
+      "attribute.KNO",
+      "attribute.PRE",
+      "attribute.POW",
+      "attribute.STR",
+      "attribute.FOR"
     ],
     "seed": 1599011594,
     "sequence": 0
+  },
+  "designOverrides": {
+    "enabled": true,
+    "fields": {}
   }
 }

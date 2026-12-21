@@ -1,5 +1,6 @@
 'use client';
 
+import { TriangleAlert as AlteredIcon } from 'lucide-react';
 import ContextHelp from '@/components/context-help';
 
 import FieldChange from '@/app/forge/field-change';
@@ -312,6 +313,7 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
               const sourcedAdjustments = record?.adjustments.filter((adjustment) => adjustment.source !== 'player') ?? [];
               const sourced = sourcedAdjustments.reduce((sum, adjustment) => sum + adjustment.amount, 0);
               const finalValue = getFinalAttributeValue(attribute, draft) ?? values[attribute];
+              const originalScore = legacy ?? record?.recordedValue;
               const stored = baseline?.values[attribute];
               const changedByAge = previousAge && typeof stored === 'number' && stored !== finalValue
                 && nonPlayerAdjustmentsForAttribute(attribute, previousAge, data).reduce((sum, adjustment) => sum + adjustment.amount, 0) !== sourced;
@@ -348,8 +350,8 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                     </div>
                   </td>}
                   <td data-label="Adjustments" className="px-3 py-2 text-center">
-                    <div className="flex items-center justify-center tabular-nums">
-                      {formatSigned(sourced)}
+                    <div className="inline-grid grid-cols-[3ch_1.75rem] items-center justify-items-start align-middle tabular-nums">
+                      <span className="justify-self-end">{formatSigned(sourced)}</span>
                       {sourcedAdjustments.length > 0 && <ContextHelp title={`${attribute} adjustments (${formatSigned(sourced)})`}>
                         <ul className="space-y-1.5 text-left">
                           {sourcedAdjustments.map((item, i) => <li key={i} className="flex justify-between gap-3">
@@ -371,7 +373,14 @@ function AttributeRows({ data, draft, setDraft, editing }: Omit<IntrinsicsStepPr
                   <td data-label={imported ? 'Current' : 'Final'} className="px-3 py-2 text-center font-semibold">
                     <div className="flex flex-wrap items-center justify-center gap-1">
                       {imported && editable && <Button type="button" variant="outline" size="icon" className="size-8" aria-label={`Decrease ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: -1 }))}> <Minus className="size-4" /></Button>}
-                      <span aria-live="polite" className={legacy != null && legacy !== record?.recordedValue ? 'underline decoration-amber-500 underline-offset-4' : ''}>{finalValue}</span>
+                      <div className="inline-grid grid-cols-[3ch_1.75rem] items-center justify-items-start tabular-nums">
+                        <span className="justify-self-end" aria-live="polite">{finalValue}</span>
+                        {imported && originalScore != null && originalScore !== finalValue && (
+                          <ContextHelp title={attribute + ' altered'} icon={<AlteredIcon aria-hidden="true" className="size-4 fill-black text-white dark:ring-1 dark:ring-white" />}>
+                            <p>{attribute} changed from {originalScore} ({estimated.includes(attribute) ? 'estimated original' : 'canon import'}) to {finalValue}.</p>
+                          </ContextHelp>
+                        )}
+                      </div>
                       {imported && editable && <Button type="button" variant="outline" size="icon" className="size-8" aria-label={`Increase ${attribute} recorded value`} onClick={() => setDraft(current => editImportedAttributes(current, { name: attribute, delta: 1 }))}><Plus className="size-4" /></Button>}
                     </div>
                     {imported && editable && legacy != null && legacy !== record?.recordedValue &&

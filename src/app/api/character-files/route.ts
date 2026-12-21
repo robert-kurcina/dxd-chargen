@@ -105,7 +105,24 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   const blocked = blockLegacyCharacterApi();
   if (blocked) return blocked;
-  const body = await request.json() as { idName?: string | null; variationOf?: string | null; draft?: CharacterDraft };
+  const body = await request.json() as { idName?: string | null; variationOf?: string | null; promote?: { idName: string; versionId: string }; draft?: CharacterDraft };
+  if (body.promote) {
+    const parentId = safeId(body.idName);
+    const sourceId = safeId(body.promote.idName);
+    const version = safeId(body.promote.versionId);
+    const source = sourceId && await locateCharacter(ROOT, sourceId);
+    if (!source || !version || body.variationOf || path.basename(source.parent) !== parentId ||
+        (version === 'current' && sourceId === parentId)) {
+      return NextResponse.json({ error: 'Choose a different version of this character.' }, { status: 400 });
+    }
+    const file = version === 'current' ? path.join(source.folder, 'character.json')
+      : path.join(source.folder, 'versions', version + '.json');
+    try {
+      body.draft = JSON.parse(await readFile(file, 'utf8'));
+    } catch {
+      return NextResponse.json({ error: 'Version unavailable.' }, { status: 404 });
+    }
+  }
   let draft = normalizeCharacterDraftForStorage(migrateCharacterDraft(body.draft));
   await mkdir(ROOT, { recursive: true });
   const sourceId = safeId(body.variationOf);
@@ -121,7 +138,7 @@ export async function POST(request: Request) {
   const previous = discoveredPrevious ? await locateCharacter(ROOT, discoveredPrevious) : null;
   if (requestedPrevious && !previous) return NextResponse.json({ error: 'Character not found' }, { status: 404 });
   draft = { ...draft, characterId: stableId, updatedAt: new Date().toISOString() };
-  const idName = `${stableId}-${safeName(draft.utilities.name)}`;
+  const idName = body.promote ? requestedPrevious! : `${stableId}-${safeName(draft.utilities.name)}`;
   const container = origin ? path.join(origin.parent, 'variations') : previous ? path.dirname(previous.folder) : ROOT;
   const folder = path.join(container, idName);
   if (previous) {

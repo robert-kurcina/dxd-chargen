@@ -54,6 +54,8 @@ type WorkspaceContextValue = {
   data: StaticData;
   draft: CharacterDraft;
   setDraft: Dispatch<SetStateAction<CharacterDraft>>;
+  adminMode: boolean;
+  exitAdmin: () => void;
   activeFileId: string | null;
   dirty: boolean;
   message: string;
@@ -118,6 +120,8 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     } catch { setStorageWarning('Could not save the history preference. Changes remain only in memory.'); }
   };
   const [hydrated, setHydrated] = useState(false);
+  // Local file editing context only. This grants no platform privileges.
+  const [adminEntry, setAdminEntry] = useState<string | null>(null);
   const [activeFileId, setActiveFileId] = useState<string | null>(null);
   const [accountPrivateChoice, setAccountPrivateChoice] = useState(false);
   const [savedAccountPrivate, setSavedAccountPrivate] = useState(false);
@@ -186,8 +190,10 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
       setGuestEntries(nextGuestEntries);
 
       try {
-        const pendingRaw = window.localStorage.getItem(PENDING_FILE_LOAD_STORAGE_KEY);
-        const pending = pendingRaw ? JSON.parse(pendingRaw) as { idName?: unknown; draft?: unknown } : null;
+        let adminLoad: string | null = null;
+        try { adminLoad = window.sessionStorage.getItem(PENDING_FILE_LOAD_STORAGE_KEY); } catch { /* Local drafts still work. */ }
+        const pendingRaw = adminLoad ?? window.localStorage.getItem(PENDING_FILE_LOAD_STORAGE_KEY);
+        const pending = pendingRaw ? JSON.parse(pendingRaw) as { idName?: unknown; draft?: unknown; versionId?: string } : null;
         if (pending && typeof pending.idName === 'string' && pending.draft) {
           const loaded = normalizeDraft(migrateCharacterDraft(pending.draft), data);
           const id = loaded.characterId ? `file:${loaded.characterId}` : `file:${pending.idName}`;
@@ -195,10 +201,16 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
           const merged = { ...nextLibrary, activeId: id, entries: [...nextLibrary.entries.filter(item => item.id !== id), entry] };
           setLibrary(merged);
           setActiveFileId(pending.idName);
-          setSavedSnapshot(comparableDraft(loaded));
+          setSavedSnapshot(pending.versionId && pending.versionId !== 'current' ? '' : comparableDraft(loaded));
+          if (adminLoad) setAdminEntry(id);
           setMessage(`Loaded ${pending.idName}`);
-          window.localStorage.removeItem(PENDING_FILE_LOAD_STORAGE_KEY);
-        } else setLibrary(nextLibrary);
+          (adminLoad ? window.sessionStorage : window.localStorage).removeItem(PENDING_FILE_LOAD_STORAGE_KEY);
+        } else {
+          setLibrary(nextLibrary);
+          try {
+            if (sessionStorage.getItem('dxd-admin-entry') === nextLibrary.activeId) setAdminEntry(nextLibrary.activeId);
+          } catch { /* Tab storage is optional. */ }
+        }
       } catch {
         setLibrary(nextLibrary);
         setMessage('The pending character could not be loaded. Existing local drafts were preserved.');
@@ -256,6 +268,15 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
 
   const draft = activeLibraryEntry(library)?.draft ?? createEmptyCharacterDraft();
   const serialized = comparableDraft(draft);
+  const adminMode = !!activeFileId && !!adminEntry && adminEntry === library.activeId;
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!adminMode) setAdminEntry(null);
+    try {
+      if (adminMode) sessionStorage.setItem('dxd-admin-entry', library.activeId);
+      else sessionStorage.removeItem('dxd-admin-entry');
+    } catch { /* The current editor remains usable without reload persistence. */ }
+  }, [hydrated, adminMode, library.activeId]);
   const activeEntry = activeLibraryEntry(library);
   const isAccountCharacter = Boolean(activeEntry?.serverRecord || activeEntry?.accountTargetCampaignId);
   const accountServerOnly = activeEntry?.serverRecord?.mode === 'server';
@@ -303,6 +324,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     const entry = { ...createLibraryEntry(loaded, id), fileId: idName };
     const next = { ...current, activeId: id, entries: [...current.entries.filter(item => item.id !== id), entry] };
     setLibrary(next); restoreHistory(next);
+    setAdminEntry(null);
     setActiveFileId(idName); setAccountPrivateChoice(false); setSavedAccountPrivate(false); setSavedAccountSnapshot(''); setSavedSnapshot(comparableDraft(loaded)); setMessage(`Loaded ${idName}`); router.push('/');
   };
   const saveAccount = () => writeAccount();
@@ -427,6 +449,7 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
           return true;
         }
         const entry = { ...createLibraryEntry(savedDraft), fileId: value.idName };
+        if (adminMode) setAdminEntry(entry.id);
         setLibrary({ ...current, activeId: entry.id, entries: [...current.entries, entry] });
         setHistory(emptyHistory());
         setActiveFileId(value.idName);
@@ -545,7 +568,11 @@ export function WorkspaceProvider({ data, children }: { data: StaticData; childr
     } catch (error) { setMessage(`Import failed. Existing drafts are unchanged. ${error instanceof Error ? error.message : 'Choose a valid Forge backup.'}`); }
   };
 
-  const value = useMemo<WorkspaceContextValue>(() => ({ attributeBaseline: activeEntry?.attributeBaseline, downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, archivedEntries: library.archivedEntries ?? [], setEntryArchived, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAs, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
+  const value = useMemo<WorkspaceContextValue>(() => ({ adminMode, exitAdmin: () => {
+    try { sessionStorage.removeItem('dxd-admin-entry'); } catch { /* Storage unavailable. */ }
+    setAdminEntry(null);
+    router.push('/admin/characters');
+  }, attributeBaseline: activeEntry?.attributeBaseline, downloadBackup, restoreBackup, selectedCampaign, selectCampaign, createInCampaign, createAccountCampaignDraft, archivedEntries: library.archivedEntries ?? [], setEntryArchived, localEntries: library.entries.filter(entry => entry.serverRecord?.mode !== 'server'), guestEntries, accountStorageOwner, storageScopeNotice, importGuestDraft, openLocalDraft, canUndo: history.past.length > 0, canRedo: history.future.length > 0, undo, redo, rememberHistory, setRememberHistory, historyNotice, storageWarning, data, draft, setDraft, activeFileId, dirty, message, setMessage, availableTags, libraryRefresh, saving, reverting, save, saveAs, saveAccount, loadAccountDraft, isAccountCharacter, accountServerOnly, hasAccountRecord, accountDirty, accountPrivate, setAccountPrivate, online, revert, reset, loadDraft }), [adminMode, data, draft, activeFileId, dirty, message, availableTags, libraryRefresh, saving, reverting, history, rememberHistory, historyNotice, storageWarning, storageScopeNotice, selectedCampaign, library, guestEntries, accountStorageOwner, accountPrivateChoice, savedAccountPrivate, savedAccountSnapshot, online]);
   if (!hydrated) return <SuspenseSpinner panel label="Loading character workspace…" className="mx-auto mt-4 max-w-[1440px]" />;
   return <WorkspaceContext.Provider value={value}><ViewScope.Provider value={JSON.stringify([accountStorageOwner, library.activeId])}>{children}</ViewScope.Provider></WorkspaceContext.Provider>;
 }

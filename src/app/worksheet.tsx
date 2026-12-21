@@ -572,12 +572,14 @@ function DesignPanel({ side, collapsed, onToggle, mobileOpen, profile, children 
 }
 
 export default function Worksheet({
+  adminMode = false,
   data,
   draft,
   setDraft,
   onReset,
   view = "design",
 }: {
+  adminMode?: boolean;
   data: StaticData;
   draft: CharacterDraft;
   setDraft: Dispatch<SetStateAction<CharacterDraft>>;
@@ -1074,7 +1076,7 @@ export default function Worksheet({
                 Step {activeIndex + 1} of {allSteps.length}
               </span>
               <div className="ml-auto flex items-center gap-2">
-                {importedAttributes || proficiencyEditor ? (
+                {importedAttributes || proficiencyEditor || (adminMode && protectedSection) ? (
                   <Button type="button" size="sm" variant="outline" aria-pressed={editing} onClick={() => {
                     if (!editing) {
                       if (!unlocked) toggleSectionLock();
@@ -1082,7 +1084,7 @@ export default function Worksheet({
                       setEditingStep(stepId);
                     } else toggleSectionLock();
                   }}>
-                    <Pencil className="size-4" /> {editing ? "Done and lock" : importedAttributes ? "Edit attributes" : reviewingImports ? "Edit references" : "Edit choices"}
+                    <Pencil className="size-4" /> {editing ? "Done and lock" : importedAttributes ? "Edit attributes" : reviewingImports ? "Edit references" : adminMode ? "Edit section" : "Edit choices"}
                   </Button>
                 ) : <>
                 {stepLocks.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={toggleSectionLock}>
