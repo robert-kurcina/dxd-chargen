@@ -1,6 +1,6 @@
 {
   "schemaVersion": 11,
-  "updatedAt": "2026-12-14T23:02:20.080Z",
+  "updatedAt": "2026-12-16T22:35:09.428Z",
   "completedSteps": [
     "background-region-settlement",
     "background-demographics",
@@ -32,12 +32,12 @@
     {
       "step": "proficiencies-granted-skills-traits-talents",
       "code": "unresolved-broad-specializations",
-      "message": "Granted Skill/Trait specializations still require review: Expert, History, Nightvision, Poisons, Studies."
+      "message": "Granted Skill/Trait specializations still require review: Courtcraft, Expert, Title."
     },
     {
       "step": "proficiencies-imported-traits-skills-talents",
       "code": "imported-capability-exceptions",
-      "message": "22 imported capability exceptions require reconciliation in Additional Traits and Skills."
+      "message": "19 imported capability exceptions require reconciliation in Additional Traits and Skills."
     }
   ],
   "background": {
@@ -352,10 +352,7 @@
     "pmlVirtuosityChoices": [],
     "grantSpecializations": {
       "heritage-society-aristocrats:trait-read-x-language:8": "Coro",
-      "heritage-society-aristocrats:trait-riding-x-type:9": "Horse",
-      "grant-trade-rogue-assassin-expert-x-weapon-1": "Swords",
-      "heritage-society-aristocrats:trait-title-x-region:11": "Argeleb Twins > Balun",
-      "heritage-society-aristocrats:trait-enemies-x-settlement:2": "Corom"
+      "heritage-society-aristocrats:trait-riding-x-type:9": "Horse"
     },
     "grantSpecializationRanks": {
       "heritage-society-aristocrats:trait-history-x-region:6": {
@@ -370,12 +367,8 @@
       "heritage-environs-swamp:trait-survival-x-environ:3": {
         "Swamp": 1
       },
-      "grant-trade-rogue-assassin-expert-x-weapon-1": {},
-      "heritage-society-aristocrats:trait-gambling-x-game:5": {},
-      "heritage-society-aristocrats:trait-section-courtcraft-x-skill:3": {
-        "Suss": 1,
-        "History": 1,
-        "Read": 1
+      "grant-alef-group-baseline-survival-1": {
+        "Swamp": 1
       }
     },
     "granted": [
@@ -443,23 +436,6 @@
         "source": "heritage",
         "sourceDetail": "culture: Wildling; maturity *1",
         "level": 1
-      },
-      {
-        "id": "heritage-society-aristocrats:trait-coward-x:1",
-        "catalogId": "trait-coward-x",
-        "name": "[Coward X]",
-        "source": "heritage",
-        "sourceDetail": "society: Aristocrats; maturity *1",
-        "level": 2
-      },
-      {
-        "id": "heritage-society-aristocrats:trait-enemies-x-settlement:2",
-        "catalogId": "trait-enemies-x-settlement",
-        "name": "[Enemies X > Settlement]",
-        "source": "heritage",
-        "sourceDetail": "society: Aristocrats; maturity *1",
-        "level": 2,
-        "specialization": "Any"
       },
       {
         "id": "heritage-society-aristocrats:trait-section-courtcraft-x-skill:3",
@@ -584,7 +560,7 @@
       {
         "id": "grant-alef-group-baseline-nightvision-0",
         "catalogId": "trait-nightvision-x-type",
-        "name": "Nightvision",
+        "name": "Nightvision X > Type",
         "source": "species",
         "sourceDetail": "Alef Group baseline",
         "level": 2
@@ -592,7 +568,7 @@
       {
         "id": "grant-alef-group-baseline-survival-1",
         "catalogId": "trait-survival-x-environ",
-        "name": "Survival",
+        "name": "Survival X > Environ",
         "source": "species",
         "sourceDetail": "Alef Group baseline",
         "level": 1
@@ -604,15 +580,6 @@
         "source": "species",
         "sourceDetail": "Alef Group baseline; maturity *2",
         "level": 1
-      },
-      {
-        "id": "grant-alef-group-baseline-strange-disarming-3",
-        "catalogId": "trait-strange-x-prejudice",
-        "name": "Strange",
-        "source": "species",
-        "sourceDetail": "Alef Group baseline",
-        "level": 2,
-        "specialization": "Disarming"
       },
       {
         "id": "grant-akrunai-line-v-compass-0",
@@ -674,7 +641,7 @@
       {
         "id": "grant-trade-rogue-assassin-expert-x-weapon-1",
         "catalogId": "trait-expert-x-technical-weapon",
-        "name": "Expert X > Weapon",
+        "name": "Expert X > Technical Weapon",
         "source": "trade",
         "sourceDetail": "Rogue — Assassin; maturity rank 3",
         "level": 2
@@ -942,10 +909,7 @@
         "name": "Nightvision X > Type",
         "source": "player",
         "level": 1,
-        "catalogId": "trait-nightvision-x-type",
-        "specializationRanks": {
-          "Infravision": 1
-        }
+        "catalogId": "trait-nightvision-x-type"
       },
       {
         "id": "import-peerage",
@@ -979,8 +943,7 @@
         "name": "Poison X > Type",
         "source": "player",
         "level": 4,
-        "catalogId": "trait-poison-x-type",
-        "specialization": "Dread Lotus"
+        "catalogId": "trait-poison-x-type"
       },
       {
         "id": "import-prestidigitation",
@@ -1106,7 +1069,7 @@
     "stature": 41,
     "build": 31,
     "baseBuild": 37,
-    "weightAdjustment": 0,
+    "weightAdjustment": -6,
     "heightInches": 58,
     "weightPounds": 45,
     "siz": 6,
@@ -1145,8 +1108,8 @@
       "RangeDefend": 5,
       "manapool": 13
     },
-    "statureAdjustment": 0,
-    "buildAdjustment": -1
+    "statureAdjustment": -2,
+    "buildAdjustment": -2
   },
   "utilities": {
     "spells": [],
@@ -1246,12 +1209,5 @@
     "gpSpent": 0,
     "pendingSpentGp": 0
   },
-  "characterId": "87fcb323",
-  "creation": {
-    "version": 1,
-    "presetId": null,
-    "locks": [],
-    "seed": 838149141,
-    "sequence": 0
-  }
+  "characterId": "87fcb323"
 }
